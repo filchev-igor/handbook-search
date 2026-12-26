@@ -1,0 +1,34 @@
+---
+paths:
+  - "**/eslint.config.*"
+  - "**/package.json"
+---
+
+# ESLint: which rules of `code-style.md` it enforces
+
+ESLint 9 flat config in the repository root, shared by all TypeScript apps of the repository. Packages (each added after my OK, as the plan of stage 1 lists them): `eslint`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-unicorn`, `eslint-plugin-simple-import-sort`; for the web also `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`. Check each rule name against the installed version before writing the config.
+
+| Rule in `code-style.md` | ESLint rule |
+| --- | --- |
+| arrow functions only (generators as function expressions) | `func-style: ["error", "expression"]` (allows `const name = async function* () {}`), `prefer-arrow-callback`, `react/function-component-definition` (arrow) |
+| a named function has braces and `return` | `arrow-body-style` is not used for this (it cannot tell short callbacks apart): kept by review |
+| `type`, not `interface` | `@typescript-eslint/consistent-type-definitions: ["error", "type"]` |
+| `Type[]`, not `Array<Type>` | `@typescript-eslint/array-type: ["error", { default: "array" }]` |
+| no `any` | `@typescript-eslint/no-explicit-any`, `no-unsafe-*` from the type-checked config |
+| the body of an `if` in braces | `curly: ["error", "all"]` |
+| no nested ternary | `no-nested-ternary` |
+| at most two parameters | `max-params: ["error", 2]` |
+| booleans start with `is`, `has`, `are` | `@typescript-eslint/naming-convention` for `variable`, `parameter`, `property` with `types: ["boolean"]` and `prefix: ["is", "has", "are"]` |
+| no abbreviations | `unicorn/prevent-abbreviations` with `e` and `i` allowed and library names in the allow list |
+| numeric separators from 1000 | `unicorn/numeric-separators-style` (`onlyIfContainsSeparator: false`, minimum digits 4) |
+| empty line before a guard `if`, `try`, `return` | `padding-line-between-statements` for `if`, `try` and `return` after other statements (partial) |
+| import order | `simple-import-sort/imports` |
+| no `console.log` in the logic | `no-console` (off for `src/scripts/`) |
+| no floating promises | `@typescript-eslint/no-floating-promises` |
+| hooks rules | `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps` |
+| accessibility basics | `jsx-a11y` recommended |
+| file length about 120 lines | `max-lines: ["warn", { max: 150, skipBlankLines: true, skipComments: true }]` (a warning: a sign to suggest a refactor) |
+
+Kept by review (ESLint cannot check them well): positive names, `handle` / `on` naming, the order of a file and of a component, no expression inside a call, descriptive names, where files live, `styles.ts` and `constants.ts`, the `Card` rule.
+
+When a review keeps finding the same mistake that a rule could catch, propose the rule (with its name) instead of a new line in the rules.

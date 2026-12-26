@@ -1,0 +1,11 @@
+#!/bin/sh
+# Blocks commits that contain my personal files. Installed in stage 1 into .git/hooks/pre-commit.
+PERSONAL='^(CLAUDE\.local\.md|START-HERE\.md|BRIEF\.md|INTERVIEW-PREP\.md|interview/|\.claude/settings\.local\.json|\.claude/commands/worklog\.md|\.env)$|^interview/|^worklog/|^\.claude/skills/|^\.env\.'
+STAGED=$(git diff --cached --name-only | grep -E "$PERSONAL" | grep -v '^\.env\.example$')
+if [ -n "$STAGED" ]; then
+  echo "Commit blocked: personal files are staged:"
+  echo "$STAGED"
+  echo "Unstage them with: git restore --staged <file>   (before the first commit: git rm --cached <file>)"
+  exit 1
+fi
+exit 0
