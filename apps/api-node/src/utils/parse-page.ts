@@ -1,6 +1,8 @@
 import { parse } from 'yaml';
 import { z } from 'zod';
 
+import { decodeEntities } from './decode-entities';
+
 const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)/;
 
 const frontmatterSchema = z.object({
@@ -50,5 +52,7 @@ export const parsePage = (fileContent: string): Page => {
     throw new PageParseError('The page has no title in its frontmatter');
   }
 
-  return { title: parsedFrontmatter.data.title, body: text.slice(frontmatterBlock.length) };
+  const title = decodeEntities(parsedFrontmatter.data.title);
+
+  return { title, body: text.slice(frontmatterBlock.length) };
 };

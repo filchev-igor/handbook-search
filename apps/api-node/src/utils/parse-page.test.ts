@@ -18,6 +18,10 @@ describe('parsePage', () => {
     expect(parsePage(createFile('title: 2026')).title).toBe('2026');
   });
 
+  it('decodes HTML entities in the title', () => {
+    expect(parsePage(createFile('title: Templates &amp; Tools')).title).toBe('Templates & Tools');
+  });
+
   it('reads a file with Windows line endings and a byte order mark', () => {
     const fileContent = `\uFEFF${createFile('title: Support').replaceAll('\n', '\r\n')}`;
 
