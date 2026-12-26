@@ -18,6 +18,10 @@ ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the reposit
 | the body of an `if` in braces | `curly: ["error", "all"]` |
 | no nested ternary | `no-nested-ternary` |
 | at most two parameters | `max-params: ["error", 2]` |
+| no expression inside a call | `no-restricted-syntax`: a calculation, a ternary, `&&` / `\|\|` / `??` or a template string with values as an argument. A call inside a call is kept by review (zod chains are fine) |
+| all parameters in one object | `no-restricted-syntax`: a destructured object next to another parameter. An object that is not destructured is kept by review |
+| a long callback is a named function | `no-restricted-syntax`: a callback with more than one statement (it counts statements, not lines); off in tests |
+| no change of an existing object | `no-restricted-syntax`: an assignment to a field. Methods such as `push` are kept by review |
 | booleans start with `is`, `has`, `are` | `@typescript-eslint/naming-convention` for `variable`, `parameter`, `property` with `types: ["boolean"]` and `prefix: ["is", "has", "are"]` |
 | no abbreviations | `unicorn/name-replacements` (called `prevent-abbreviations` before eslint-plugin-unicorn 81) with `e` and `i` allowed and library names in the allow list |
 | numeric separators from 1000 | `unicorn/numeric-separators-style` (`onlyIfContainsSeparator: false`, minimum digits 4) |
@@ -29,6 +33,6 @@ ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the reposit
 | accessibility basics | `jsx-a11y` recommended |
 | file length about 120 lines | `max-lines: ["warn", { max: 150, skipBlankLines: true, skipComments: true }]` (a warning: a sign to suggest a refactor) |
 
-Kept by review (ESLint cannot check them well): positive names, `handle` / `on` naming, the order of a file and of a component, no expression inside a call, descriptive names, where files live, `styles.ts` and `constants.ts`, the `Card` rule.
+Kept by review (ESLint cannot check them well): positive names, `handle` / `on` naming, the order of a file and of a component, no call inside a call, descriptive names, where files live, `styles.ts` and `constants.ts`, the `Card` rule.
 
 When a review keeps finding the same mistake that a rule could catch, propose the rule (with its name) instead of a new line in the rules.

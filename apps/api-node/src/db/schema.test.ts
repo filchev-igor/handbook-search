@@ -18,7 +18,8 @@ const createDocument = () => {
 
 describe.skipIf(!testDatabaseUrl)('documents and chunks', () => {
   // The pool connects on the first query, so an empty URL of a skipped run opens nothing.
-  const connection = createDatabaseConnection(testDatabaseUrl ?? '');
+  const connectionUrl = testDatabaseUrl ?? '';
+  const connection = createDatabaseConnection(connectionUrl);
   const { database } = connection;
 
   const insertDocument = async () => {

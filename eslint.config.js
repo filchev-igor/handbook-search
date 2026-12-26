@@ -8,6 +8,28 @@ import tseslint from 'typescript-eslint';
 
 const BOOLEAN_PREFIXES = ['is', 'has', 'are'];
 
+// Patterns of code-style.md without a rule of their own. A selector is a CSS-like query over the syntax tree.
+const RESTRICTED_PATTERNS = [
+  {
+    selector:
+      ':matches(CallExpression, NewExpression) > :matches(BinaryExpression, LogicalExpression, ConditionalExpression, TemplateLiteral[expressions.length>0]).arguments',
+    message: 'Put the expression in a constant with a descriptive name and pass the constant.'
+  },
+  {
+    selector: 'ArrowFunctionExpression[params.length>1] > ObjectPattern.params',
+    message: 'A function that takes an object takes all its parameters in that object.'
+  },
+  {
+    selector: 'AssignmentExpression > MemberExpression.left',
+    message: 'Create a new object instead of changing a field of an existing one.'
+  }
+];
+
+const LONG_CALLBACK_PATTERN = {
+  selector: 'CallExpression > ArrowFunctionExpression[body.body.length>1].arguments',
+  message: 'A callback with more than one statement is a named function.'
+};
+
 export default defineConfig(
   {
     ignores: [
@@ -43,6 +65,7 @@ export default defineConfig(
       'prefer-arrow-callback': 'error',
       curly: ['error', 'all'],
       'no-nested-ternary': 'error',
+      'no-restricted-syntax': ['error', ...RESTRICTED_PATTERNS, LONG_CALLBACK_PATTERN],
       'max-params': ['error', 2],
       'no-console': 'error',
       'max-lines': ['warn', { max: 150, skipBlankLines: true, skipComments: true }],
@@ -80,6 +103,11 @@ export default defineConfig(
   {
     files: ['**/src/scripts/**'],
     rules: { 'no-console': 'off' }
+  },
+  // `describe` and `it` take long callbacks by design.
+  {
+    files: ['**/*.test.{ts,tsx}'],
+    rules: { 'no-restricted-syntax': ['error', ...RESTRICTED_PATTERNS] }
   },
   {
     files: ['**/*.js'],
