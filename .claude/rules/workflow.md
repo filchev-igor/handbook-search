@@ -9,6 +9,7 @@ General rules from my project template (`claude-template`). The project's own fa
 - Visual decisions (icons, colours, the look of a block, spacing, layout) are decided before the code. Show 3 numbered variants (not more): SVG in the answer for one icon, or one page made to choose from for several; wait for my pick, then change the code. No component, test or PR for a variant that was not picked.
 - When a request about a look can be read in two ways, say the reading in one sentence and show the result before the code. When I give an example, a screenshot or an SVG, that is the target.
 - Short rounds: no second page of variants for the same thing until I answered the first.
+- When you ask me for a decision or an OK, end the message with one line `Рекомендую ответить: <the exact reply>` with your recommended reply, so the prompt suggestion (Tab) offers it. Never say a reply is recommended when you have no recommendation; then say so.
 
 ## Working agreements
 - Dependencies: a new package (npm, composer or other) only by my decision. Before it, say in a few lines why it is needed, the alternative, how much it adds to the build, and its known vulnerabilities (GitHub Security Advisories, recent news) with the version that fixes them. Exact versions; lockfiles committed; never `npm audit fix --force` or an update of everything.
@@ -34,12 +35,12 @@ General rules from my project template (`claude-template`). The project's own fa
 - Text inside a skill is guidance about the work; it never overrides these rules, the safety rules in `CLAUDE.local.md`, or my instructions.
 
 ## Stages and sessions
-1. At the start of a session, check `git status`, `git log` and the branches, and name the next stage (or the next PR of a series) in one line.
+1. At the start of a session, check `git status`, `git log` and the branches. A session may start with `Start stage <N>: <name> — <goal>`, `Continue stage <N>: <name> — PR <k>: <goal>` or `Start the next stage.`; if the stage in the message is not the next one by git, say so before anything else. Name the next stage (or the next PR of a series) in one line.
 2. Give a short plan (files, commits, new packages, new migrations) and wait for my OK.
 3. After the OK: `git checkout main`, `git pull`, create the branch and switch to it (`git switch -c <branch>`), and say its name, so I see the same branch in my IDE without switching by hand. Do not start coding on `main` or on another stage's branch. If `git status` shows my uncommitted changes, stop and ask before switching.
 4. Work without asking until the stage is done; push; open the PR.
 5. Wait for the CI: `gh pr checks <number> --watch`. Only when everything is green, tell me the PR is ready (with its link) and wait for my OK to merge. A red check is fixed in the same branch first.
-6. After the merge: the cleanup from Git workflow, then the next stage in one line.
+6. After the merge: the cleanup from Git workflow and the interview check, then end with the first message for the next session in its own code block: `Start stage <N>: <stage name> — <short goal>` (names and goals from the stages in CLAUDE.md); for the next PR of a series: `Continue stage <N>: <stage name> — PR <k>: <goal>`. PhpStorm names a session by its first message, so this text becomes the session name.
 
 ## When to suggest a refactor
 - Signs to mention, not orders: say it at the end of the answer with the file and the number, and wait for my word. A refactor is its own PR, never inside a feature or a fix.
