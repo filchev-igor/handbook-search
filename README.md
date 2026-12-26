@@ -82,7 +82,7 @@ Without `TEST_DATABASE_URL` these tests are skipped locally; in the CI they alwa
 
 ### Schema changes
 
-Flyway owns the schema: add `db/migrations/V<n>__<description>.sql` (an applied file never changes), run `docker compose run --rm flyway migrate`, then regenerate the Drizzle schema with `pnpm --filter ./apps/api-node db:pull` and commit `apps/api-node/src/db/`.
+Flyway owns the schema: add `db/migrations/V<n>__<description>.sql` (an applied file never changes), run `docker compose run --rm flyway migrate`, then regenerate the Drizzle schema with `pnpm --filter ./apps/api-node db:pull` and commit `apps/api-node/src/db/`. `db:pull` runs Prettier twice on purpose: the second pass still changes the generated file, the third does not, so one pass would fail the drift check in the CI.
 
 The API contract is in [contract/openapi.yaml](contract/openapi.yaml).
 
