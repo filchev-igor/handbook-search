@@ -69,6 +69,17 @@ pnpm lint          # ESLint
 pnpm format:check  # Prettier (pnpm format to fix)
 ```
 
+### Test database
+
+Tests that write to PostgreSQL use a separate database, `handbook_test`, never the main one. Create it once, then set `TEST_DATABASE_URL` in `.env` (see `.env.example`):
+
+```bash
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" handbook_test'
+docker compose run --rm -e FLYWAY_URL=jdbc:postgresql://db:5432/handbook_test flyway migrate   # again after each new migration
+```
+
+Without `TEST_DATABASE_URL` these tests are skipped locally; in the CI they always run.
+
 ### Schema changes
 
 Flyway owns the schema: add `db/migrations/V<n>__<description>.sql` (an applied file never changes), run `docker compose run --rm flyway migrate`, then regenerate the Drizzle schema with `pnpm --filter ./apps/api-node db:pull` and commit `apps/api-node/src/db/`.
