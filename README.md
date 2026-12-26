@@ -47,18 +47,31 @@ docs/decisions.md   decisions and why
 
 ## Running it
 
-Requirements: Node.js 26 LTS (see `engines` in `package.json`) and pnpm 12.30.1 (`corepack enable` picks the version from `packageManager`).
+Requirements: Docker, Node.js 26 LTS (see `engines` in `package.json`) and pnpm 12.30.1 (`corepack enable` picks the version from `packageManager`).
 
 ```bash
+cp .env.example .env                       # then set your own POSTGRES_PASSWORD and DATABASE_URL
+docker compose up -d db                    # PostgreSQL 19 + pgvector on 127.0.0.1:5432
+docker compose run --rm flyway migrate     # apply db/migrations
+docker compose run --rm flyway info        # list applied migrations
 pnpm install --frozen-lockfile
+pnpm --filter ./apps/api-node dev          # API on http://127.0.0.1:3000 (run it in its own terminal)
+curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
+```
+
+Checks (the CI runs the same, plus `pnpm audit --audit-level=high` and a schema drift check):
+
+```bash
 pnpm check         # types and tests
 pnpm lint          # ESLint
 pnpm format:check  # Prettier (pnpm format to fix)
 ```
 
-The CI runs the same steps on every pull request and on push to `main`, plus `pnpm audit --audit-level=high`.
+### Schema changes
 
-Coming in the next PR of stage 2: the database with Docker Compose and Flyway migrations, and `GET /api/health`.
+Flyway owns the schema: add `db/migrations/V<n>__<description>.sql` (an applied file never changes), run `docker compose run --rm flyway migrate`, then regenerate the Drizzle schema with `pnpm --filter ./apps/api-node db:pull` and commit `apps/api-node/src/db/`.
+
+The API contract is in [contract/openapi.yaml](contract/openapi.yaml).
 
 ## Decisions
 
