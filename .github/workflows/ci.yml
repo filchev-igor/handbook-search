@@ -17,6 +17,23 @@ jobs:
     name: Node checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # A throwaway database for the CI only; the password is not a secret.
+    services:
+      db:
+        image: pgvector/pgvector:1.0.0-pg18
+        env:
+          POSTGRES_DB: handbook
+          POSTGRES_USER: handbook
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U handbook -d handbook"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://handbook:ci-only-password@127.0.0.1:5432/handbook
     steps:
       # Actions are pinned to a commit SHA (the tag in the comment): a moved tag cannot change what runs.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -30,11 +47,29 @@ jobs:
           node-version-file: package.json
           cache: pnpm
 
+      - name: Flyway migrate
+        run: >-
+          docker run --rm --network host
+          -v "$PWD/db/migrations:/flyway/sql:ro"
+          -e REDGATE_DISABLE_TELEMETRY=true
+          flyway/flyway:13.15.0-alpine
+          -url=jdbc:postgresql://127.0.0.1:5432/handbook -user=handbook -password=ci-only-password
+          -locations=filesystem:/flyway/sql -cleanDisabled=true -validateMigrationNaming=true
+          migrate
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
       - name: Audit dependencies
         run: pnpm audit --audit-level=high
+
+      # The committed Drizzle schema must match what Flyway built.
+      - name: Drizzle schema matches the migrations
+        run: |
+          pnpm --filter ./apps/api-node db:pull
+          # --porcelain also lists new untracked files, which git diff would miss.
+          drift="$(git status --porcelain -- apps/api-node/src/db)"
+          if [ -n "$drift" ]; then echo "$drift"; git diff -- apps/api-node/src/db; echo "Run pnpm --filter ./apps/api-node db:pull and commit the result."; exit 1; fi
 
       - name: Lint
         run: pnpm lint

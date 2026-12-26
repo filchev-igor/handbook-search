@@ -1,0 +1,67 @@
+openapi: 3.1.0
+info:
+  title: Handbook Search API
+  version: 0.1.0
+  description: >
+    One contract for both backends (apps/api-node and apps/api-laravel).
+    An API change is a change here first, then in both backends.
+servers:
+  - url: http://127.0.0.1:3000
+    description: api-node, local development
+paths:
+  /api/health:
+    get:
+      operationId: getHealth
+      summary: Whether the API and its database work
+      description: >
+        Runs `SELECT 1` on the database within the backend's time limit.
+        The reason of a failure goes to the server log, never into the response.
+      responses:
+        '200':
+          description: The API and the database work.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+              example:
+                status: ok
+                database: up
+        '503':
+          description: The API works but the database does not answer.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthReport'
+              example:
+                status: error
+                database: down
+components:
+  schemas:
+    HealthReport:
+      type: object
+      additionalProperties: false
+      required: [status, database]
+      properties:
+        status:
+          type: string
+          enum: [ok, error]
+        database:
+          type: string
+          enum: [up, down]
+    Error:
+      description: The one error body of every endpoint (also 404 for an unknown route and 500).
+      type: object
+      additionalProperties: false
+      required: [status, code, message]
+      properties:
+        status:
+          type: integer
+          description: The HTTP status, repeated in the body.
+          examples: [400, 404, 500]
+        code:
+          type: string
+          description: A stable machine-readable code.
+          examples: [BAD_REQUEST, NOT_FOUND, INTERNAL_ERROR]
+        message:
+          type: string
+          description: A short message for a person; never the text of an exception.
