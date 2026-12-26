@@ -69,6 +69,19 @@ pnpm lint          # ESLint
 pnpm format:check  # Prettier (pnpm format to fix)
 ```
 
+### Loading the handbook
+
+Clone the handbook next to this project (not into it), then load one section:
+
+```bash
+git clone --depth 1 https://gitlab.com/gitlab-com/content-sites/handbook.git ../gitlab-handbook
+pnpm --filter ./apps/api-node ingest ../gitlab-handbook/content/handbook/support
+```
+
+The command can be repeated and stopped at any time: unchanged pages are skipped (content hash), a changed page replaces its chunks in one transaction, a page whose file is gone is deleted, but only inside the loaded folder. Broken pages are listed and the exit code is 1.
+
+The handbook belongs to GitLab B.V.; its repository has an MIT-style [LICENSE](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its text is not stored in this repository, and every stored page keeps the link to its source.
+
 ### Test database
 
 Tests that write to PostgreSQL use a separate database, `handbook_test`, never the main one. Create it once, then set `TEST_DATABASE_URL` in `.env` (see `.env.example`):
