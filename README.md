@@ -51,13 +51,15 @@ Requirements: Docker, Node.js 26 LTS (see `engines` in `package.json`) and pnpm 
 
 ```bash
 cp .env.example .env                       # then set your own POSTGRES_PASSWORD and DATABASE_URL
-docker compose up -d db                    # PostgreSQL 19 + pgvector on 127.0.0.1:5432
+docker compose up -d db                    # PostgreSQL 18 + pgvector on 127.0.0.1:5432
 docker compose run --rm flyway migrate     # apply db/migrations
 docker compose run --rm flyway info        # list applied migrations
 pnpm install --frozen-lockfile
 pnpm --filter ./apps/api-node dev          # API on http://127.0.0.1:3000 (run it in its own terminal)
 curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 ```
+
+In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
 Checks (the CI runs the same, plus `pnpm audit --audit-level=high` and a schema drift check):
 
