@@ -17,9 +17,10 @@ const copyGeneratedFile = async (fileName: string) => {
   const pulledSource = await readFile(pulledPath, 'utf8');
   const cleanedSource = stripUnusedImports(pulledSource);
   const moduleSource = ensureModule(cleanedSource);
+  const targetSource = GENERATED_HEADER + moduleSource;
 
-  await writeFile(targetPath, GENERATED_HEADER + moduleSource);
-  console.log(`Wrote ${targetPath}`);
+  await writeFile(targetPath, targetSource);
+  console.log('Wrote', targetPath);
 };
 
 for (const fileName of GENERATED_FILES) {

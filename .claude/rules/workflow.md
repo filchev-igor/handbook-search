@@ -58,6 +58,7 @@ General rules from my project template (`claude-template`). The project's own fa
 - Branches are `<P>-N-short-name`; N counts up automatically: before creating a branch, run `git fetch --all`, list remote and local branches matching `<P>-<n>-*`, take the highest n (as numbers) and use n+1. Never reuse a number. If the project has stages, the stage number is said in the PR body, not in N.
 - Never commit directly to `main`, except the very first setup commit.
 - Many small commits in a branch, with conventional messages (`feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`), without asking. Before every commit run `git status` and add files explicitly; never commit `.env` or the personal files listed in `.git/info/exclude`.
+- Before `gh pr create`, reread the diff against `code-style.md` and list in "What was checked" what you found and fixed.
 - When the work is done: push and open a PR with `gh pr create`. Title `<P>-N: <what was done>`. Body in three parts: what was changed (and why), what was deliberately not touched or simplified, what was checked.
 - Always show the full clickable PR link right after creating a PR and whenever a PR is ready for my OK; several open PRs as a table (number, title, link).
 - Merge only after my OK and a green CI, with `gh pr merge <number> --squash` (one commit on `main`; the branch commits stay visible in the PR). Never `--delete-branch`. Then `git checkout main`, `git pull`.

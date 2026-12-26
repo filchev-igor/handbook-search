@@ -6,6 +6,8 @@
 - `type` instead of `interface` everywhere. Array types are `Type[]`, not `Array<Type>`.
 - A function that is not a component does not write an object type inline: the shape gets a named `type` at the top of the file.
 - At most two parameters; with three or more, one object destructured in the parameter list, typed by a named `type`.
+- When a function takes an object, all its parameters are in that object (`isShortSection({ sectionText, shortLength })`, not `isShortSection(sectionText, shortLength)`). Exception: signatures we do not own (a Fastify handler, an array callback).
+- A callback longer than 3 lines is a named function. Exception: `describe` and `it` in tests.
 - Pure helpers live in `utils/`; a function that goes to the network or the disk is not pure and lives in its own module.
 - Types used in several modules live in `types/`; a type used in one module lives in `types.ts` next to it; a type used only inside another type is not exported.
 - Imports: relative (`./name`) only for a file in the same folder; everything else through the `@/` alias (= `src/`) of that app or project.

@@ -10,7 +10,9 @@ const readConfig = () => {
     return parseConfig(process.env);
   } catch (error) {
     if (error instanceof ConfigError) {
-      process.stderr.write(`${error.message}\nCopy .env.example to .env and fill it in.\n`);
+      const helpMessage = `${error.message}\nCopy .env.example to .env and fill it in.\n`;
+
+      process.stderr.write(helpMessage);
       process.exit(1);
     }
 

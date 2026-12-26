@@ -22,7 +22,9 @@ export const findTestDatabaseUrl = (environment: TestEnvironment) => {
   const databaseName = new URL(testDatabaseUrl).pathname;
 
   if (!databaseName.endsWith(TEST_DATABASE_SUFFIX)) {
-    throw new Error(`TEST_DATABASE_URL must name a database that ends with ${TEST_DATABASE_SUFFIX}`);
+    const message = `TEST_DATABASE_URL must name a database that ends with ${TEST_DATABASE_SUFFIX}`;
+
+    throw new Error(message);
   }
 
   return testDatabaseUrl;
