@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+node_modules/
+dist/
+coverage/
+# Personal files and rule docs are not formatted by the project's checks
+CLAUDE.md
+CLAUDE.local.md
+START-HERE.md
+BRIEF.md
+.claude/
+interview/
+worklog/
