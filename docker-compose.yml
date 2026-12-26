@@ -1,0 +1,41 @@
+# Local development. Ports are published on 127.0.0.1 only.
+# Settings come from .env (copy .env.example); compose stops with a clear message when one is missing.
+services:
+  db:
+    image: pgvector/pgvector:1.0.0-pg19
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+    # PostgreSQL 18+ images keep the data in a versioned folder under /var/lib/postgresql.
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-off tool: `docker compose run --rm flyway migrate` (or info, validate).
+  flyway:
+    image: flyway/flyway:13.15.0-alpine
+    command: ['migrate']
+    environment:
+      FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      FLYWAY_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      # `flyway clean` drops every object in the schema: never allowed here.
+      FLYWAY_CLEAN_DISABLED: 'true'
+      FLYWAY_VALIDATE_MIGRATION_NAMING: 'true'
+      REDGATE_DISABLE_TELEMETRY: 'true'
+    volumes:
+      - ./db/migrations:/flyway/sql:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
