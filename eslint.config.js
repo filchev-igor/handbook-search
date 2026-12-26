@@ -1,4 +1,5 @@
 // ESLint flat config shared by all TypeScript apps. The mapping to code-style.md is in .claude/rules/eslint.md.
+import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
 import simpleImportSort from 'eslint-plugin-simple-import-sort';
@@ -11,6 +12,8 @@ export default defineConfig(
   {
     ignores: ['**/node_modules/', '**/dist/', '**/coverage/', 'interview/', 'worklog/', '.claude/']
   },
+  // Core rules first; the typescript-eslint set then turns off the ones TypeScript already checks.
+  js.configs.recommended,
   tseslint.configs.strictTypeChecked,
   {
     languageOptions: {
