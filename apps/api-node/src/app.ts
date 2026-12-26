@@ -1,4 +1,4 @@
-import Fastify, { type FastifyError } from 'fastify';
+import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify';
 
 import type { Config } from '@/config';
 import { registerHealthRoute } from '@/routes/health';
@@ -26,29 +26,31 @@ const createErrorBody = (error: FastifyError): ErrorBody => {
   return { status: HTTP_INTERNAL_ERROR, code: 'INTERNAL_ERROR', message: 'Something went wrong on the server.' };
 };
 
+// eslint-disable-next-line max-params -- Fastify's error handler signature, not ours
+const handleRequestError = (error: FastifyError, request: FastifyRequest, reply: FastifyReply) => {
+  const errorBody = createErrorBody(error);
+
+  if (errorBody.status === HTTP_INTERNAL_ERROR) {
+    request.log.error({ err: error }, 'request failed');
+  }
+
+  return reply.code(errorBody.status).send(errorBody);
+};
+
+const handleUnknownRoute = (_request: FastifyRequest, reply: FastifyReply) => {
+  const errorBody: ErrorBody = { status: HTTP_NOT_FOUND, code: 'NOT_FOUND', message: 'This route does not exist.' };
+
+  return reply.code(HTTP_NOT_FOUND).send(errorBody);
+};
+
 export const buildApp = ({ logLevel, ping }: AppOptions) => {
   const app = Fastify({
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] }
   });
 
-  // eslint-disable-next-line max-params -- Fastify's error handler signature, not ours
-  app.setErrorHandler((error: FastifyError, request, reply) => {
-    const errorBody = createErrorBody(error);
-
-    if (errorBody.status === HTTP_INTERNAL_ERROR) {
-      request.log.error({ err: error }, 'request failed');
-    }
-
-    return reply.code(errorBody.status).send(errorBody);
-  });
-
-  app.setNotFoundHandler((_request, reply) => {
-    const errorBody: ErrorBody = { status: HTTP_NOT_FOUND, code: 'NOT_FOUND', message: 'This route does not exist.' };
-
-    return reply.code(HTTP_NOT_FOUND).send(errorBody);
-  });
-
-  registerHealthRoute(app, { ping });
+  app.setErrorHandler(handleRequestError);
+  app.setNotFoundHandler(handleUnknownRoute);
+  registerHealthRoute({ app, ping });
 
   return app;
 };

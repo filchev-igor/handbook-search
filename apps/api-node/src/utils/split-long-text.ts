@@ -1,6 +1,19 @@
+// From the best place to cut to the worst: lines, sentences, words.
+const BORDERS = [
+  { pattern: /\n/, separator: '\n' },
+  { pattern: /(?<=[.!?])\s+/, separator: ' ' },
+  { pattern: /\s+/, separator: ' ' }
+];
+
 type PackOptions = {
   parts: string[];
   separator: string;
+  maxCharacters: number;
+};
+
+type CutOptions = {
+  text: string;
+  border: (typeof BORDERS)[number];
   maxCharacters: number;
 };
 
@@ -27,33 +40,35 @@ export const packParts = ({ parts, separator, maxCharacters }: PackOptions) => {
   return packedTexts;
 };
 
+const cutAtBorder = ({ text, border, maxCharacters }: CutOptions) => {
+  if (text.length <= maxCharacters) {
+    return [text];
+  }
+
+  const parts = text.split(border.pattern);
+
+  return packParts({ parts, separator: border.separator, maxCharacters });
+};
+
 const cutByLength = (text: string, maxCharacters: number) => {
   const pieces: string[] = [];
 
   for (let i = 0; i < text.length; i += maxCharacters) {
-    pieces.push(text.slice(i, i + maxCharacters));
+    const pieceEnd = i + maxCharacters;
+    const piece = text.slice(i, pieceEnd);
+
+    pieces.push(piece);
   }
 
   return pieces;
 };
 
-/** Cuts a block above the limit at the best border that works: lines, then sentences, then words, then characters. */
-export const splitLongText = (text: string, maxCharacters: number): string[] => {
-  const borders = [
-    { pattern: /\n/, separator: '\n' },
-    { pattern: /(?<=[.!?])\s+/, separator: ' ' },
-    { pattern: /\s+/, separator: ' ' }
-  ];
+/** Cuts a block above the limit at the best border that works; a single word above the limit is cut by characters. */
+export const splitLongText = (text: string, maxCharacters: number) => {
   let pieces = [text];
 
-  for (const { pattern, separator } of borders) {
-    pieces = pieces.flatMap((piece) => {
-      if (piece.length <= maxCharacters) {
-        return [piece];
-      }
-
-      return packParts({ parts: piece.split(pattern), separator, maxCharacters });
-    });
+  for (const border of BORDERS) {
+    pieces = pieces.flatMap((piece) => cutAtBorder({ text: piece, border, maxCharacters }));
   }
 
   return pieces.flatMap((piece) => cutByLength(piece, maxCharacters)).filter((piece) => piece.trim());

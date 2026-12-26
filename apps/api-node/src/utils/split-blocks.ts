@@ -35,7 +35,9 @@ const splitSegments = (markdown: string) => {
   let isInComment = false;
 
   const closeSegment = (isCode: boolean) => {
-    segments.push({ isCode, text: currentLines.join('\n') });
+    const text = currentLines.join('\n');
+
+    segments.push({ isCode, text });
     currentLines = [];
   };
 
@@ -76,7 +78,9 @@ const splitSegments = (markdown: string) => {
   }
 
   // As in CommonMark, a fence that is never closed runs to the end of the page.
-  closeSegment(openFence !== '');
+  const isFenceOpen = openFence !== '';
+
+  closeSegment(isFenceOpen);
 
   return segments;
 };
@@ -103,8 +107,10 @@ const splitProse = (text: string) => {
     const headingMarks = HEADING_PATTERN.exec(line)?.[1];
 
     if (headingMarks) {
+      const headingLine = line.trim();
+
       closeBlock();
-      blocks.push({ headingLevel: headingMarks.length, text: line.trim() });
+      blocks.push({ headingLevel: headingMarks.length, text: headingLine });
     } else if (line.trim() && !DIVIDER_PATTERN.test(line)) {
       currentLines.push(line);
     } else {
@@ -117,13 +123,17 @@ const splitProse = (text: string) => {
   return blocks;
 };
 
+const splitSegment = ({ isCode, text }: Segment): Block[] => {
+  if (isCode) {
+    return [{ headingLevel: 0, text }];
+  }
+
+  const cleanedText = cleanProse(text);
+
+  return splitProse(cleanedText);
+};
+
 /** Splits markdown into headings, paragraphs (also lists and tables) and whole code blocks, without site markup. */
 export const splitBlocks = (markdown: string) => {
-  return splitSegments(markdown).flatMap((segment) => {
-    if (segment.isCode) {
-      return [{ headingLevel: 0, text: segment.text }];
-    }
-
-    return splitProse(cleanProse(segment.text));
-  });
+  return splitSegments(markdown).flatMap((segment) => splitSegment(segment));
 };

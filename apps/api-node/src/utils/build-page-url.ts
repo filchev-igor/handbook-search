@@ -14,5 +14,5 @@ export const buildPageUrl = (sourcePath: string) => {
     .toLowerCase()
     .replaceAll(' ', '-');
 
-  return new URL(pagePath, `${HANDBOOK_ORIGIN}/`).href;
+  return new URL(pagePath, HANDBOOK_ORIGIN).href;
 };

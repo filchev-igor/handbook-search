@@ -2,7 +2,8 @@ const NAMED_IMPORT_PATTERN = /^import\s*\{([^}]*)\}\s*from\s*(["'][^"']+["']);?[
 
 const isIdentifierUsed = (source: string, identifier: string) => {
   const escapedIdentifier = identifier.replaceAll('$', String.raw`\$`);
-  const usagePattern = new RegExp(String.raw`(?<![\w$.])${escapedIdentifier}(?![\w$])`);
+  const patternSource = String.raw`(?<![\w$.])${escapedIdentifier}(?![\w$])`;
+  const usagePattern = new RegExp(patternSource);
 
   return usagePattern.test(source);
 };
@@ -20,14 +21,18 @@ export const stripUnusedImports = (source: string) => {
   const sourceWithoutImports = source.replaceAll(NAMED_IMPORT_PATTERN, '');
   let cleanedSource = source;
 
+  const isSpecifierUsed = (specifier: string) => {
+    const localName = readLocalName(specifier);
+
+    return isIdentifierUsed(sourceWithoutImports, localName);
+  };
+
   for (const [importLine, specifierList = '', modulePath = ''] of source.matchAll(NAMED_IMPORT_PATTERN)) {
     const specifiers = specifierList
       .split(',')
       .map((specifier) => specifier.trim())
       .filter((specifier) => specifier.length > 0);
-    const usedSpecifiers = specifiers.filter((specifier) =>
-      isIdentifierUsed(sourceWithoutImports, readLocalName(specifier))
-    );
+    const usedSpecifiers = specifiers.filter((specifier) => isSpecifierUsed(specifier));
     const hasUsedSpecifiers = usedSpecifiers.length > 0;
     let replacementLine = '';
 

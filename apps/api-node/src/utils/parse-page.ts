@@ -27,9 +27,10 @@ const readFrontmatter = (source: string): unknown => {
 
 // Some pages write `Title:` instead of `title:`.
 const lowerCaseKeys = (frontmatter: unknown) => {
-  const entries = Object.entries(frontmatter ?? {});
+  const fields = frontmatter ?? {};
+  const entries = Object.entries(fields).map(([key, value]) => [key.toLowerCase(), value as unknown]);
 
-  return Object.fromEntries(entries.map(([key, value]) => [key.toLowerCase(), value as unknown]));
+  return Object.fromEntries(entries) as unknown;
 };
 
 /** Splits a handbook file into the title from its frontmatter and the markdown body. */
@@ -41,8 +42,9 @@ export const parsePage = (fileContent: string): Page => {
     throw new PageParseError('The page has no frontmatter');
   }
 
-  const frontmatter = lowerCaseKeys(readFrontmatter(frontmatterSource));
-  const parsedFrontmatter = frontmatterSchema.safeParse(frontmatter);
+  const frontmatter = readFrontmatter(frontmatterSource);
+  const lowerCaseFrontmatter = lowerCaseKeys(frontmatter);
+  const parsedFrontmatter = frontmatterSchema.safeParse(lowerCaseFrontmatter);
 
   if (!parsedFrontmatter.success) {
     throw new PageParseError('The page has no title in its frontmatter');

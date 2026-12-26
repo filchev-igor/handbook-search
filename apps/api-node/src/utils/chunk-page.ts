@@ -33,16 +33,51 @@ type ChunkOptions = {
   chunkSizeTokens?: number;
 };
 
+type SplitOptions = {
+  section: Section;
+  maxCharacters: number;
+};
+
+type ShortSectionCheck = {
+  sectionText: SectionText;
+  shortLength: number;
+};
+
+type JoinOptions = {
+  sectionTexts: SectionText[];
+  shortLength: number;
+};
+
+type Neighbours = {
+  current: SectionText;
+  next: SectionText;
+  shortLength: number;
+};
+
+type ChunkSource = {
+  sectionText: SectionText;
+  position: number;
+};
+
 /** Cuts the blocks above the limit and keeps the heading with the first text, so it never becomes a chunk alone. */
-const splitSectionParts = ({ heading, blocks }: Section, maxCharacters: number) => {
+const splitSectionParts = ({ section, maxCharacters }: SplitOptions) => {
+  const { heading, blocks } = section;
+  const [firstBlock = '', ...otherBlocks] = blocks;
   const headingPrefix = heading ? heading + BLOCK_SEPARATOR : '';
+  const firstBlockLimit = maxCharacters - headingPrefix.length;
 
-  return blocks.flatMap((block, i) => {
-    const prefix = i === 0 ? headingPrefix : '';
-    const [firstPiece = '', ...otherPieces] = splitLongText(block, maxCharacters - prefix.length);
+  const [firstPiece = '', ...firstBlockRest] = splitLongText(firstBlock, firstBlockLimit);
+  const otherPieces = otherBlocks.flatMap((block) => splitLongText(block, maxCharacters));
 
-    return [prefix + firstPiece, ...otherPieces];
-  });
+  return [headingPrefix + firstPiece, ...firstBlockRest, ...otherPieces];
+};
+
+const splitSectionText = ({ section, maxCharacters }: SplitOptions): SectionText[] => {
+  const parts = splitSectionParts({ section, maxCharacters });
+  const contents = packParts({ parts, separator: BLOCK_SEPARATOR, maxCharacters });
+  const isWhole = contents.length === 1;
+
+  return contents.map((content) => ({ headings: section.headings, content, isWhole }));
 };
 
 const isInside = (headings: string[], parentHeadings: string[]) => {
@@ -61,49 +96,61 @@ const findSharedHeadings = (current: string[], next: string[]) => {
   return isSibling ? parentHeadings : undefined;
 };
 
-const isShortSection = ({ content, isWhole }: SectionText, shortLength: number) => {
-  return isWhole && content.length < shortLength;
+const isShortSection = ({ sectionText, shortLength }: ShortSectionCheck) => {
+  return sectionText.isWhole && sectionText.content.length < shortLength;
 };
 
-const joinShortSections = (sectionTexts: SectionText[], shortLength: number) => {
+/** Returns the two neighbours as one new section, or undefined when they must stay apart. */
+const joinNeighbours = ({ current, next, shortLength }: Neighbours): SectionText | undefined => {
+  const areBothShort =
+    isShortSection({ sectionText: current, shortLength }) && isShortSection({ sectionText: next, shortLength });
+
+  if (!areBothShort) {
+    return undefined;
+  }
+
+  const headings = findSharedHeadings(current.headings, next.headings);
+
+  if (!headings) {
+    return undefined;
+  }
+
+  return { headings, content: current.content + BLOCK_SEPARATOR + next.content, isWhole: true };
+};
+
+const joinShortSections = ({ sectionTexts, shortLength }: JoinOptions) => {
   const joinedTexts: SectionText[] = [];
 
   for (const next of sectionTexts) {
     const current = joinedTexts.at(-1);
-    const areBothShort = current && isShortSection(current, shortLength) && isShortSection(next, shortLength);
-    const sharedHeadings = areBothShort ? findSharedHeadings(current.headings, next.headings) : undefined;
+    const joinedText = current && joinNeighbours({ current, next, shortLength });
 
-    if (current && sharedHeadings) {
-      current.headings = sharedHeadings;
-      current.content += BLOCK_SEPARATOR + next.content;
+    if (joinedText) {
+      joinedTexts.splice(-1, 1, joinedText);
     } else {
-      joinedTexts.push({ ...next });
+      joinedTexts.push(next);
     }
   }
 
   return joinedTexts;
 };
 
+const createChunk = ({ sectionText, position }: ChunkSource): Chunk => {
+  const headingPath = sectionText.headings.join(HEADING_SEPARATOR);
+
+  return { position, headingPath, content: sectionText.content };
+};
+
 /**
  * Splits a page by its headings. A long section is cut between paragraphs (a code block or a table only when it is
  * above the limit by itself); short neighbours of one parent are joined. Chunks do not overlap.
  */
-export const chunkPage = ({ page, chunkSizeTokens = CHUNK_SIZE_TOKENS }: ChunkOptions): Chunk[] => {
+export const chunkPage = ({ page, chunkSizeTokens = CHUNK_SIZE_TOKENS }: ChunkOptions) => {
   const maxCharacters = chunkSizeTokens * CHARACTERS_PER_TOKEN;
   const shortLength = maxCharacters * SHORT_SECTION_SHARE;
 
-  const sectionTexts = splitSections(page).flatMap((section) => {
-    const parts = splitSectionParts(section, maxCharacters);
-    const contents = packParts({ parts, separator: BLOCK_SEPARATOR, maxCharacters });
+  const sectionTexts = splitSections(page).flatMap((section) => splitSectionText({ section, maxCharacters }));
+  const joinedTexts = joinShortSections({ sectionTexts, shortLength });
 
-    const isWhole = contents.length === 1;
-
-    return contents.map((content) => ({ headings: section.headings, content, isWhole }));
-  });
-
-  return joinShortSections(sectionTexts, shortLength).map(({ headings, content }, position) => ({
-    position,
-    headingPath: headings.join(HEADING_SEPARATOR),
-    content
-  }));
+  return joinedTexts.map((sectionText, position) => createChunk({ sectionText, position }));
 };
