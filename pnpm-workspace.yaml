@@ -1,3 +1,7 @@
 packages:
   - apps/api-node
   - apps/web
+# Install scripts of dependencies, reviewed one by one (pnpm runs none by default and the CI fails on an unreviewed one).
+# esbuild: denied; its script only checks the platform binary, which tsx and drizzle-kit already get as a package.
+allowBuilds:
+  esbuild: false
