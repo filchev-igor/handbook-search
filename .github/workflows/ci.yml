@@ -20,7 +20,7 @@ jobs:
     # A throwaway database for the CI only; the password is not a secret.
     services:
       db:
-        image: pgvector/pgvector:1.0.0-pg19
+        image: pgvector/pgvector:1.0.0-pg18
         env:
           POSTGRES_DB: handbook
           POSTGRES_USER: handbook

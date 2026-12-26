@@ -2,7 +2,7 @@
 # Settings come from .env (copy .env.example); compose stops with a clear message when one is missing.
 services:
   db:
-    image: pgvector/pgvector:1.0.0-pg19
+    image: pgvector/pgvector:1.0.0-pg18
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
