@@ -1,0 +1,11 @@
+{
+  "name": "@handbook-search/api-node",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
+}
