@@ -1,8 +1,26 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 
 import { defineConfig } from 'vitest/config';
 
 const sourceDirectory = fileURLToPath(new URL('./src', import.meta.url));
+const environmentFile = fileURLToPath(new URL('../../.env', import.meta.url));
+
+// Only this one setting is taken from .env: tests never see the main database or any key.
+const readTestDatabaseUrl = () => {
+  if (process.env.TEST_DATABASE_URL) {
+    return process.env.TEST_DATABASE_URL;
+  }
+
+  if (!existsSync(environmentFile)) {
+    return '';
+  }
+
+  const fileContent = readFileSync(environmentFile, 'utf8');
+
+  return parseEnv(fileContent).TEST_DATABASE_URL ?? '';
+};
 
 export default defineConfig({
   resolve: {
@@ -11,6 +29,7 @@ export default defineConfig({
   test: {
     name: 'api-node',
     environment: 'node',
-    include: ['src/**/*.test.ts']
+    include: ['src/**/*.test.ts'],
+    env: { TEST_DATABASE_URL: readTestDatabaseUrl() }
   }
 });
