@@ -4,7 +4,7 @@ import { buildApp } from './app';
 
 type App = ReturnType<typeof buildApp>;
 
-const openApps: App[] = [];
+let openApps: App[] = [];
 
 const createApp = (ping: () => Promise<void>) => {
   const app = buildApp({ logLevel: 'silent', ping });
@@ -30,7 +30,7 @@ const createFailingPing = () => {
 
 afterEach(async () => {
   await Promise.all(openApps.map((app) => app.close()));
-  openApps.length = 0;
+  openApps = [];
 });
 
 describe('GET /api/health', () => {

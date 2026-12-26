@@ -66,10 +66,11 @@ describe('chunkPage', () => {
   ])('never goes above the limit and loses no text when it cuts %s', (_border, text) => {
     const chunks = createChunks('## Hours', text);
     const joinedContent = chunks.map((chunk) => chunk.content).join('');
+    const originalContent = `## Hours${text}`;
     const withoutSpaces = (value: string) => value.replaceAll(/\s/g, '');
 
     expect(Math.max(...chunks.map((chunk) => chunk.content.length))).toBeLessThanOrEqual(TEST_CHUNK_CHARACTERS);
-    expect(withoutSpaces(joinedContent)).toBe(withoutSpaces(`## Hours${text}`));
+    expect(withoutSpaces(joinedContent)).toBe(withoutSpaces(originalContent));
   });
 
   it('joins short sections of one parent under the path of the parent', () => {
