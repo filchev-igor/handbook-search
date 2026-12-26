@@ -28,7 +28,7 @@ const isFenceEnd = (line: string, fence: string) => {
 };
 
 /** Separates fenced code from the rest, so `# comment` in a shell script is never read as a heading. */
-const splitSegments = (markdown: string) => {
+export const splitSegments = (markdown: string) => {
   const segments: Segment[] = [];
   let currentLines: string[] = [];
   let openFence = '';
