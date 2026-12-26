@@ -23,8 +23,10 @@ const createInclude = (includePath: string) => {
   return `{{% include "${includePath}" %}}`;
 };
 
-const expand = (markdown: string) => {
-  return expandIncludes({ markdown, assetsDirectory });
+const expand = async (markdown: string) => {
+  const expanded = await expandIncludes({ markdown, assetsDirectory });
+
+  return expanded.markdown;
 };
 
 beforeEach(() => {
@@ -47,19 +49,21 @@ describe('expandIncludes', () => {
     expect(await expand(markdown)).toBe('Before\n\nThe team\n\nAfter');
   });
 
-  it('expands an include inside an included file, but not a deeper one', async () => {
+  it('expands an include inside an included file, but skips and names a deeper one', async () => {
     createFile('includes/first.md', 'first {{% include "includes/second.md" %}}');
     createFile('includes/second.md', 'second {{% include "includes/team.md" %}}');
+    const markdown = createInclude('includes/first.md');
 
-    expect(await expand(createInclude('includes/first.md'))).toBe('first second {{% include "includes/team.md" %}}');
+    expect(await expandIncludes({ markdown, assetsDirectory })).toEqual({
+      markdown: 'first second ',
+      skippedIncludes: ['includes/team.md']
+    });
   });
 
   it('stops at files that include each other', async () => {
     createFile('includes/circle.md', 'circle {{% include "includes/circle.md" %}}');
 
-    expect(await expand(createInclude('includes/circle.md'))).toBe(
-      'circle circle {{% include "includes/circle.md" %}}'
-    );
+    expect(await expand(createInclude('includes/circle.md'))).toBe('circle circle ');
   });
 
   it('leaves an include inside a code block as an example', async () => {

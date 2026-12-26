@@ -17,6 +17,8 @@ export type PageOutcome = {
   chunkCount: number;
   // Why the page failed; empty for the other statuses.
   reason: string;
+  // Includes that were too deep: the page is saved, but without their text.
+  skippedIncludes: string[];
 };
 
 export type IngestReport = {
@@ -50,19 +52,22 @@ const buildSourcePath = ({ root, filePath }: PageFile) => {
 const readPage = async ({ root, filePath }: PageFile) => {
   const fileContent = await readTextFile(filePath);
   const { title, body } = parsePage(fileContent);
-  const expandedBody = await expandIncludes({ markdown: body, assetsDirectory: root.assetsDirectory });
+  const { markdown, skippedIncludes } = await expandIncludes({
+    markdown: body,
+    assetsDirectory: root.assetsDirectory
+  });
 
-  return { title, body: expandedBody };
+  return { page: { title, body: markdown }, skippedIncludes };
 };
 
 const savePage = async ({ database, root, filePath, sourcePath, storedHash }: PageOptions): Promise<PageOutcome> => {
-  const page = await readPage({ root, filePath });
+  const { page, skippedIncludes } = await readPage({ root, filePath });
   const contentHash = hashPage(page);
   const pageChunks = chunkPage({ page });
   const chunkCount = pageChunks.length;
 
   if (contentHash === storedHash) {
-    return { sourcePath, status: 'unchanged', chunkCount, reason: '' };
+    return { sourcePath, status: 'unchanged', chunkCount, reason: '', skippedIncludes };
   }
 
   const url = buildPageUrl(sourcePath);
@@ -71,7 +76,7 @@ const savePage = async ({ database, root, filePath, sourcePath, storedHash }: Pa
 
   const status = storedHash === undefined ? 'added' : 'changed';
 
-  return { sourcePath, status, chunkCount, reason: '' };
+  return { sourcePath, status, chunkCount, reason: '', skippedIncludes };
 };
 
 /** A broken page is reported and the run goes on; any other error (the database, the disk) stops the run. */
@@ -80,7 +85,9 @@ const ingestPage = async (options: PageOptions): Promise<PageOutcome> => {
     return await savePage(options);
   } catch (error) {
     if (error instanceof PageParseError) {
-      return { sourcePath: options.sourcePath, status: 'failed', chunkCount: 0, reason: error.message };
+      const { sourcePath } = options;
+
+      return { sourcePath, status: 'failed', chunkCount: 0, reason: error.message, skippedIncludes: [] };
     }
 
     throw error;

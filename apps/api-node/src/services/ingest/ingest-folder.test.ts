@@ -144,6 +144,38 @@ describe.skipIf(!testDatabaseUrl)('ingestFolder', () => {
     expect(await database.$count(chunks)).toBe(1);
   });
 
+  it('keeps the pages and chunks of the first section when a second section is loaded', async () => {
+    await ingest();
+    writeHandbookFile('content/handbook/security/_index.md', createPage('Security'));
+
+    const { deletedPaths } = await ingest('content/handbook/security');
+
+    expect(deletedPaths).toEqual([]);
+    expect(await readStoredPaths()).toEqual([
+      'handbook/security/_index.md',
+      'handbook/support/_index.md',
+      'handbook/support/hours.md'
+    ]);
+    expect(await readChunkTexts('handbook/support/hours.md')).toEqual(['Open all day']);
+  });
+
+  it('names the page and the path of an include that is too deep, also for an unchanged page', async () => {
+    writeHandbookFile('assets/includes/first.md', 'First {{% include "includes/second.md" %}}');
+    writeHandbookFile('assets/includes/second.md', 'Second {{% include "includes/shared.md" %}}');
+    writeHandbookFile(HOURS_FILE, createPage('{{% include "includes/first.md" %}}'));
+
+    const firstReport = await ingest();
+    const secondReport = await ingest();
+
+    for (const { outcomes } of [firstReport, secondReport]) {
+      expect(outcomes.filter((outcome) => outcome.skippedIncludes.length > 0)).toMatchObject([
+        { sourcePath: 'handbook/support/hours.md', skippedIncludes: ['includes/shared.md'] }
+      ]);
+    }
+
+    expect(await readChunkTexts('handbook/support/hours.md')).toEqual(['First Second']);
+  });
+
   it('never deletes pages of another folder, also when its name starts the same', async () => {
     writeHandbookFile('content/handbook/support-old/page.md', createPage('Old'));
     await ingest('content');

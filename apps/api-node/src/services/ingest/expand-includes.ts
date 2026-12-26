@@ -9,13 +9,19 @@ import { readTextFile } from './read-text-file';
 
 const INCLUDE_PATTERN = /\{\{%\s*include\s+"([^"]+)"\s*%\}\}/;
 const INCLUDES_FOLDER = 'includes';
-// A page may include a file, and that file one more; deeper ones are left out. This also stops a circle of files.
+// A page may include a file, and that file one more; deeper ones are skipped and reported. This also stops a circle.
 const MAX_INCLUDE_DEPTH = 2;
 
 type IncludeOptions = {
   markdown: string;
   assetsDirectory: string;
   depth?: number;
+};
+
+type ExpandedMarkdown = {
+  markdown: string;
+  // Paths of the includes that were too deep.
+  skippedIncludes: string[];
 };
 
 type IncludeSource = {
@@ -51,41 +57,56 @@ const resolveIncludePath = async ({ includePath, assetsDirectory }: IncludeSourc
   return realFilePath;
 };
 
-const expandText = async ({ markdown, assetsDirectory, depth = 1 }: IncludeOptions): Promise<string> => {
+const expandText = async ({ markdown, assetsDirectory, depth = 1 }: IncludeOptions): Promise<ExpandedMarkdown> => {
   // With one group in the pattern, `split` puts the include paths at the odd places between the texts.
   const parts = markdown.split(INCLUDE_PATTERN);
   const expandedParts: string[] = [];
+  const skippedIncludes: string[] = [];
 
   for (const [i, part] of parts.entries()) {
     const isIncludePath = i % 2 === 1;
 
-    if (isIncludePath) {
+    if (!isIncludePath) {
+      expandedParts.push(part);
+    } else if (depth > MAX_INCLUDE_DEPTH) {
+      skippedIncludes.push(part);
+    } else {
       const filePath = await resolveIncludePath({ includePath: part, assetsDirectory });
       const includedText = await readTextFile(filePath);
-      const expandedText = await expandIncludes({ markdown: includedText, assetsDirectory, depth: depth + 1 });
+      const included = await expandIncludes({ markdown: includedText, assetsDirectory, depth: depth + 1 });
 
-      expandedParts.push(expandedText);
-    } else {
-      expandedParts.push(part);
+      expandedParts.push(included.markdown);
+      skippedIncludes.push(...included.skippedIncludes);
     }
   }
 
-  return expandedParts.join('');
+  return { markdown: expandedParts.join(''), skippedIncludes };
 };
 
 /** Puts the text of `{{% include "includes/file.md" %}}` in its place; an include inside a code block is an example. */
-export const expandIncludes = async ({ markdown, assetsDirectory, depth = 1 }: IncludeOptions): Promise<string> => {
-  if (depth > MAX_INCLUDE_DEPTH || !INCLUDE_PATTERN.test(markdown)) {
-    return markdown;
+export const expandIncludes = async ({
+  markdown,
+  assetsDirectory,
+  depth = 1
+}: IncludeOptions): Promise<ExpandedMarkdown> => {
+  if (!INCLUDE_PATTERN.test(markdown)) {
+    return { markdown, skippedIncludes: [] };
   }
 
   const expandedTexts: string[] = [];
+  const skippedIncludes: string[] = [];
 
   for (const { isCode, text } of splitSegments(markdown)) {
-    const expandedText = isCode ? text : await expandText({ markdown: text, assetsDirectory, depth });
+    if (isCode) {
+      expandedTexts.push(text);
+      continue;
+    }
 
-    expandedTexts.push(expandedText);
+    const expanded = await expandText({ markdown: text, assetsDirectory, depth });
+
+    expandedTexts.push(expanded.markdown);
+    skippedIncludes.push(...expanded.skippedIncludes);
   }
 
-  return expandedTexts.join('\n');
+  return { markdown: expandedTexts.join('\n'), skippedIncludes };
 };

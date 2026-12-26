@@ -9,7 +9,7 @@ import { type Section, splitSections } from './split-sections';
  */
 export const CHUNK_SIZE_TOKENS = 400;
 // Raise it when the rules of cleaning or splitting change: every page then gets new chunks on the next ingest.
-export const CHUNKING_VERSION = 1;
+export const CHUNKING_VERSION = 2;
 // A usual estimate for English; the exact count depends on the embedding model.
 const CHARACTERS_PER_TOKEN = 4;
 // A section below this part of the limit is short: it may join a short neighbour.

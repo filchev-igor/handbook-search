@@ -1,3 +1,5 @@
+import { decodeEntities } from './decode-entities';
+
 // A fence may start inside a list item or a quote: `- ```bash`. An info string with a backtick is inline code.
 const FENCE_START_PATTERN = /^[\s>]*(?:(?:[-*+]|\d+[.)])\s+)?(`{3,}(?=[^`]*$)|~{3,})/;
 const HEADING_PATTERN = /^ {0,3}(#{1,6})[ \t]+(.+)$/;
@@ -89,15 +91,19 @@ const cleanProse = (text: string) => {
   return text.replace(COMMENT_PATTERN, '').replace(TEXT_SHORTCODE_PATTERN, '$1').replace(SHORTCODE_PATTERN, '');
 };
 
+// Entities are decoded after the split: `&#35; text` is a paragraph that shows "# text", not a heading.
 const splitProse = (text: string) => {
   const blocks: Block[] = [];
   let currentLines: string[] = [];
 
   const closeBlock = () => {
-    const blockText = currentLines.join('\n').trimEnd();
+    const sourceText = currentLines.join('\n');
+    const blockText = decodeEntities(sourceText);
 
     if (blockText.trim()) {
-      blocks.push({ headingLevel: 0, text: blockText });
+      const trimmedText = blockText.trimEnd();
+
+      blocks.push({ headingLevel: 0, text: trimmedText });
     }
 
     currentLines = [];
@@ -107,7 +113,7 @@ const splitProse = (text: string) => {
     const headingMarks = HEADING_PATTERN.exec(line)?.[1];
 
     if (headingMarks) {
-      const headingLine = line.trim();
+      const headingLine = decodeEntities(line).trim();
 
       closeBlock();
       blocks.push({ headingLevel: headingMarks.length, text: headingLine });

@@ -78,7 +78,7 @@ git clone --depth 1 https://gitlab.com/gitlab-com/content-sites/handbook.git ../
 pnpm --filter ./apps/api-node ingest ../gitlab-handbook/content/handbook/support
 ```
 
-The command can be repeated and stopped at any time: unchanged pages are skipped (content hash), a changed page replaces its chunks in one transaction, a page whose file is gone is deleted, but only inside the loaded folder. Broken pages are listed and the exit code is 1.
+The command can be repeated and stopped at any time: unchanged pages are skipped (content hash), a changed page replaces its chunks in one transaction, a page whose file is gone is deleted, but only inside the loaded folder. Broken pages are listed and the exit code is 1; an include nested deeper than one level is skipped with a warning.
 
 The handbook belongs to GitLab B.V.; its repository has an MIT-style [LICENSE](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its text is not stored in this repository, and every stored page keeps the link to its source.
 

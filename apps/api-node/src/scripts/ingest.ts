@@ -27,6 +27,12 @@ const printReport = ({ outcomes, deletedPaths }: IngestReport) => {
     'pages without text': emptyPages.length
   });
 
+  for (const { sourcePath, skippedIncludes } of outcomes) {
+    for (const includePath of skippedIncludes) {
+      console.warn('Warning:', sourcePath, '- skipped an include deeper than one level:', includePath);
+    }
+  }
+
   for (const { sourcePath, reason } of failedPages) {
     console.error('Failed:', sourcePath, '-', reason);
   }

@@ -59,4 +59,15 @@ describe('splitBlocks', () => {
   it('drops divider lines but not the separator of a table', () => {
     expect(readTexts('Before\n\n---\n\n| a |\n| --- |\n| b |')).toEqual(['Before', '| a |\n| --- |\n| b |']);
   });
+
+  it('decodes HTML entities in headings and text, but not in code', () => {
+    const code = '```xml\n<a title="&quot;&amp;">\n```';
+    const markdown = `## Technology &amp; AI\n\nPart of Technology &amp; AI\n\n${code}`;
+
+    expect(readTexts(markdown)).toEqual(['## Technology & AI', 'Part of Technology & AI', code]);
+  });
+
+  it('does not take a decoded character for a heading, and drops a block of spaces', () => {
+    expect(splitBlocks('&#35; one\n\n&nbsp;')).toEqual([{ headingLevel: 0, text: '# one' }]);
+  });
 });
