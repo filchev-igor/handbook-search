@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+
+import { ConfigError, parseConfig } from './config';
+
+type EnvironmentOverrides = Record<string, string | undefined>;
+
+const createEnvironment = (overrides: EnvironmentOverrides = {}) => {
+  return {
+    DATABASE_URL: 'postgresql://handbook:secret-password@127.0.0.1:5432/handbook',
+    ...overrides
+  };
+};
+
+describe('parseConfig', () => {
+  it('applies defaults when only the required settings are given', () => {
+    const config = parseConfig(createEnvironment());
+
+    expect(config).toEqual({
+      API_HOST: '127.0.0.1',
+      // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
+      API_PORT: 3000,
+      DATABASE_URL: 'postgresql://handbook:secret-password@127.0.0.1:5432/handbook',
+      LOG_LEVEL: 'info'
+    });
+  });
+
+  it('turns the port from text into a number', () => {
+    const config = parseConfig(createEnvironment({ API_PORT: '4000' }));
+
+    // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
+    expect(config.API_PORT).toBe(4000);
+  });
+
+  it('names a missing setting in the error', () => {
+    const environment = createEnvironment({ DATABASE_URL: undefined });
+
+    expect(() => parseConfig(environment)).toThrow(ConfigError);
+    expect(() => parseConfig(environment)).toThrow(/DATABASE_URL/);
+  });
+
+  it('refuses a database URL that is not PostgreSQL', () => {
+    const environment = createEnvironment({ DATABASE_URL: 'mysql://user@127.0.0.1/handbook' });
+
+    expect(() => parseConfig(environment)).toThrow(/DATABASE_URL/);
+  });
+
+  it('refuses a port outside the valid range', () => {
+    const environment = createEnvironment({ API_PORT: '70000' });
+
+    expect(() => parseConfig(environment)).toThrow(/API_PORT/);
+  });
+
+  it('never puts the value of a setting into the error', () => {
+    const environment = createEnvironment({ DATABASE_URL: 'mysql://user:secret-password@127.0.0.1/handbook' });
+
+    expect(() => parseConfig(environment)).not.toThrow(/secret-password/);
+  });
+});

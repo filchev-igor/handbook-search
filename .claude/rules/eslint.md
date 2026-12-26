@@ -6,7 +6,7 @@ paths:
 
 # ESLint: which rules of `code-style.md` it enforces
 
-ESLint 9 flat config in the repository root, shared by all TypeScript apps of the repository. Packages (each added after my OK, as the plan of stage 1 lists them): `eslint`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-unicorn`, `eslint-plugin-simple-import-sort`; for the web also `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`. Check each rule name against the installed version before writing the config.
+ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the repository root, shared by all TypeScript apps of the repository. Packages (each added after my OK, as the plan of stage 1 lists them): `eslint`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-unicorn`, `eslint-plugin-simple-import-sort`; for the web also `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`. Check each rule name against the installed version before writing the config.
 
 | Rule in `code-style.md` | ESLint rule |
 | --- | --- |
@@ -19,7 +19,7 @@ ESLint 9 flat config in the repository root, shared by all TypeScript apps of th
 | no nested ternary | `no-nested-ternary` |
 | at most two parameters | `max-params: ["error", 2]` |
 | booleans start with `is`, `has`, `are` | `@typescript-eslint/naming-convention` for `variable`, `parameter`, `property` with `types: ["boolean"]` and `prefix: ["is", "has", "are"]` |
-| no abbreviations | `unicorn/prevent-abbreviations` with `e` and `i` allowed and library names in the allow list |
+| no abbreviations | `unicorn/name-replacements` (called `prevent-abbreviations` before eslint-plugin-unicorn 81) with `e` and `i` allowed and library names in the allow list |
 | numeric separators from 1000 | `unicorn/numeric-separators-style` (`onlyIfContainsSeparator: false`, minimum digits 4) |
 | empty line before a guard `if`, `try`, `return` | `padding-line-between-statements` for `if`, `try` and `return` after other statements (partial) |
 | import order | `simple-import-sort/imports` |

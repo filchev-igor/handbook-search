@@ -24,14 +24,14 @@ LLMs and embedders are behind provider interfaces chosen by config: **Ollama** (
 
 ## Planned stack
 
-| # | Part | Tools |
-| --- | --- | --- |
-| 1 | Database | PostgreSQL, pgvector, Flyway |
-| 2 | Node API | Node.js LTS, TypeScript (strict, ESM), Fastify, zod, Drizzle |
-| 3 | PHP API | PHP, Laravel, Eloquent (read only) |
-| 4 | Web | React, Vite, TanStack Query, Tailwind CSS |
-| 5 | Quality | Vitest, PHPUnit, ESLint, Prettier, Pint, PHPStan, Playwright |
-| 6 | DevOps | pnpm workspaces, Docker Compose, GitHub Actions, Nginx |
+| #   | Part     | Tools                                                        |
+| --- | -------- | ------------------------------------------------------------ |
+| 1   | Database | PostgreSQL, pgvector, Flyway                                 |
+| 2   | Node API | Node.js LTS, TypeScript (strict, ESM), Fastify, zod, Drizzle |
+| 3   | PHP API  | PHP, Laravel, Eloquent (read only)                           |
+| 4   | Web      | React, Vite, TanStack Query, Tailwind CSS                    |
+| 5   | Quality  | Vitest, PHPUnit, ESLint, Prettier, Pint, PHPStan, Playwright |
+| 6   | DevOps   | pnpm workspaces, Docker Compose, GitHub Actions, Nginx       |
 
 ## Layout (planned)
 
@@ -47,16 +47,18 @@ docs/decisions.md   decisions and why
 
 ## Running it
 
-Nothing runs yet. When stage 2 lands, the database will start with Docker Compose and the Node app with pnpm:
+Requirements: Node.js 26 LTS (see `engines` in `package.json`) and pnpm 12.30.1 (`corepack enable` picks the version from `packageManager`).
 
 ```bash
-docker compose up -d db
-docker compose run --rm flyway migrate
 pnpm install --frozen-lockfile
-pnpm check
+pnpm check         # types and tests
+pnpm lint          # ESLint
+pnpm format:check  # Prettier (pnpm format to fix)
 ```
 
-Later: `docker compose --profile node up` or `docker compose --profile laravel up` starts the whole app with one backend.
+The CI runs the same steps on every pull request and on push to `main`, plus `pnpm audit --audit-level=high`.
+
+Coming in the next PR of stage 2: the database with Docker Compose and Flyway migrations, and `GET /api/health`.
 
 ## Decisions
 
