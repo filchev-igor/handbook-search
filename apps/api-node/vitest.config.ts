@@ -30,6 +30,8 @@ export default defineConfig({
     name: 'api-node',
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    // The database tests share one test database and clean it: in parallel they would delete each other's rows.
+    fileParallelism: false,
     env: { TEST_DATABASE_URL: readTestDatabaseUrl() }
   }
 });
