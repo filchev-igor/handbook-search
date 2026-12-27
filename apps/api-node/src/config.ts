@@ -3,13 +3,22 @@ import { z } from 'zod';
 const DEFAULT_API_HOST = '127.0.0.1';
 // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
 const DEFAULT_API_PORT = 3000;
+const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+const EMBEDDING_PROVIDERS = ['gemini', 'ollama'] as const;
+const EMBEDDING_TEXT_FORMATS = ['heading-content', 'content'] as const;
 
 const configSchema = z.object({
   API_HOST: z.string().min(1).default(DEFAULT_API_HOST),
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_API_PORT),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
-  LOG_LEVEL: z.enum(LOG_LEVELS).default('info')
+  LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
+  EMBEDDING_PROVIDER: z.enum(EMBEDDING_PROVIDERS).default('gemini'),
+  // What a chunk's vector is made of: the path of its headings and its text, or the text alone.
+  EMBEDDING_TEXT_FORMAT: z.enum(EMBEDDING_TEXT_FORMATS).default('heading-content'),
+  // Optional here, because ingest works without it; createEmbedder requires it when the provider is gemini.
+  GEMINI_API_KEY: z.string().trim().optional(),
+  OLLAMA_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_OLLAMA_URL)
 });
 
 export type Config = z.infer<typeof configSchema>;
