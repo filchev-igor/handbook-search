@@ -1,0 +1,107 @@
+import { Readable } from 'node:stream';
+
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { z } from 'zod';
+
+import type { Ask, AskEvent } from '@/types/ask';
+import { InvalidRequestError } from '@/types/request-errors';
+import { createErrorBody } from '@/utils/create-error-body';
+
+const QUESTION_MAX_LENGTH = 500;
+
+// The same rules as components.schemas.AskRequest in contract/openapi.yaml.
+const askRequestSchema = z.strictObject({
+  question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH)
+});
+
+type AskRouteOptions = {
+  app: FastifyInstance;
+  ask: Ask;
+};
+
+type EventMessage = {
+  name: 'token' | 'done' | 'error';
+  content: object;
+};
+
+type MessagesOptions = {
+  events: AsyncIterable<AskEvent>;
+  signal: AbortSignal;
+  log: FastifyBaseLogger;
+};
+
+/**
+ * Aborts when the client closes the connection before the end of the answer.
+ * Not Fastify's `request.signal`: it follows the request, which closes as soon as its body is read, so it would cancel
+ * every answer at once.
+ */
+const createDisconnectSignal = ({ raw: response }: FastifyReply) => {
+  const controller = new AbortController();
+
+  const handleResponseClose = () => {
+    if (!response.writableFinished) {
+      controller.abort();
+    }
+  };
+
+  response.once('close', handleResponseClose);
+
+  return controller.signal;
+};
+
+// JSON.stringify writes a line break as \n, so the data is always one line, as SSE needs.
+const formatMessage = ({ name, content }: EventMessage) => {
+  return `event: ${name}\ndata: ${JSON.stringify(content)}\n\n`;
+};
+
+/** Writes the events in the format of the contract; whatever happens, a client that is still there gets a last event. */
+const streamMessages = async function* ({ events, signal, log }: MessagesOptions) {
+  let isFinished = false;
+
+  try {
+    for await (const event of events) {
+      if (event.type === 'token') {
+        yield formatMessage({ name: 'token', content: { text: event.text } });
+      } else {
+        const { isCovered, isCutOff, sources, usage } = event;
+
+        isFinished = true;
+        // Without the question and the answer: people may write personal things.
+        log.info({ ...usage, isCovered, isCutOff, sourceCount: sources.length }, 'answer done');
+        yield formatMessage({ name: 'done', content: { isCovered, isCutOff, sources } });
+      }
+    }
+  } catch (error) {
+    if (!signal.aborted) {
+      isFinished = true;
+      log.error({ err: error }, 'answer failed');
+      yield formatMessage({ name: 'error', content: createErrorBody(error) });
+    }
+  } finally {
+    // Also runs when Fastify closes the stream because the client left.
+    if (!isFinished) {
+      log.info('client left before the end of the answer');
+    }
+  }
+};
+
+export const registerAskRoute = ({ app, ask }: AskRouteOptions) => {
+  const handleQuestionAsk = async (request: FastifyRequest, reply: FastifyReply) => {
+    const parsedBody = askRequestSchema.safeParse(request.body);
+
+    if (!parsedBody.success) {
+      throw new InvalidRequestError('The question does not match the contract');
+    }
+
+    const signal = createDisconnectSignal(reply);
+    const events = await ask({ question: parsedBody.data.question, signal });
+    const messages = streamMessages({ events, signal, log: request.log });
+
+    return reply
+      .header('Content-Type', 'text/event-stream; charset=utf-8')
+      .header('Cache-Control', 'no-cache')
+      .send(Readable.from(messages));
+  };
+
+  app.post('/api/ask', handleQuestionAsk);
+};

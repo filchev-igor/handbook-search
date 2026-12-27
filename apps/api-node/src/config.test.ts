@@ -23,6 +23,7 @@ describe('parseConfig', () => {
       LOG_LEVEL: 'info',
       EMBEDDING_PROVIDER: 'gemini',
       EMBEDDING_TEXT_FORMAT: 'heading-content',
+      RELEVANCE_THRESHOLD: 0.65,
       LLM_PROVIDER: 'gemini',
       OLLAMA_URL: 'http://127.0.0.1:11434'
     });
@@ -52,6 +53,12 @@ describe('parseConfig', () => {
     const environment = createEnvironment({ API_PORT: '70000' });
 
     expect(() => parseConfig(environment)).toThrow(/API_PORT/);
+  });
+
+  it('refuses an empty relevance threshold instead of reading it as 0', () => {
+    const environment = createEnvironment({ RELEVANCE_THRESHOLD: '' });
+
+    expect(() => parseConfig(environment)).toThrow(/RELEVANCE_THRESHOLD/);
   });
 
   it('never puts the value of a setting into the error', () => {

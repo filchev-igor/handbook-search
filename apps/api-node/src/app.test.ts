@@ -1,19 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import type { Search } from '@/types/search';
-
 import { buildApp } from './app';
 
 type App = ReturnType<typeof buildApp>;
 
 let openApps: App[] = [];
 
-const createUnusedSearch = (): Search => {
-  return () => Promise.reject(new Error('not used here'));
+const failUnusedService = () => {
+  return Promise.reject(new Error('not used here'));
 };
 
 const createApp = (ping: () => Promise<void>) => {
-  const app = buildApp({ logLevel: 'silent', ping, search: createUnusedSearch() });
+  const app = buildApp({ logLevel: 'silent', ping, search: failUnusedService, ask: failUnusedService });
 
   openApps.push(app);
 

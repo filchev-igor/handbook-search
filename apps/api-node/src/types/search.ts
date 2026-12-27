@@ -1,6 +1,7 @@
 export type SearchRequest = {
   query: string;
   limit: number;
+  signal?: AbortSignal | undefined;
 };
 
 /** One item of the answer, as in contract/openapi.yaml (components.schemas.SearchResult). */
