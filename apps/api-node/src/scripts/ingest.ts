@@ -4,6 +4,7 @@ import path from 'node:path';
 import { parseConfig } from '@/config';
 import { createDatabaseConnection } from '@/db/client';
 import { ingestFolder, type IngestReport, type PageOutcome } from '@/services/ingest/ingest-folder';
+import { readErrorReason } from '@/utils/read-error-reason';
 
 const USAGE = 'Usage: pnpm --filter ./apps/api-node ingest <folder inside the "content" folder of the handbook>';
 
@@ -38,15 +39,6 @@ const printReport = ({ outcomes, deletedPaths }: IngestReport) => {
   }
 };
 
-/** The database driver puts the whole query with the page text into its message; the cause holds the short reason. */
-const readReason = (error: unknown) => {
-  if (!(error instanceof Error)) {
-    return 'Unknown error';
-  }
-
-  return error.cause instanceof Error ? error.cause.message : error.message;
-};
-
 const runIngest = async (folderArgument: string) => {
   // pnpm starts the script in apps/api-node; INIT_CWD is the folder where the command was typed.
   const startDirectory = process.env.INIT_CWD ?? process.cwd();
@@ -79,7 +71,7 @@ try {
 
   process.exit(exitCode);
 } catch (error) {
-  const reason = readReason(error);
+  const reason = readErrorReason(error);
 
   console.error('Ingest stopped:', reason);
   process.exit(1);

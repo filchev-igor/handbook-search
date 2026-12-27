@@ -17,7 +17,9 @@ const createFakeProvider = () => {
     return Promise.resolve({ vectors: [], inputTokens: null });
   };
 
-  return { provider: { model: 'fake-model', embedTexts }, receivedTexts };
+  const runSettings = { batchSize: 1, pace: null, usdPerMillionTokens: 0 };
+
+  return { provider: { model: 'fake-model', embedTexts, runSettings }, receivedTexts };
 };
 
 describe('buildEmbedder', () => {

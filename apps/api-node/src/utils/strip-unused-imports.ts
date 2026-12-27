@@ -32,7 +32,8 @@ export const stripUnusedImports = (source: string) => {
       .split(',')
       .map((specifier) => specifier.trim())
       .filter((specifier) => specifier.length > 0);
-    const usedSpecifiers = specifiers.filter((specifier) => isSpecifierUsed(specifier));
+    // Sorted, because drizzle-kit lists them in the order of the tables, which differs between databases.
+    const usedSpecifiers = specifiers.filter((specifier) => isSpecifierUsed(specifier)).toSorted();
     const hasUsedSpecifiers = usedSpecifiers.length > 0;
     let replacementLine = '';
 

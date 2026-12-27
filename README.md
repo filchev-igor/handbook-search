@@ -86,13 +86,23 @@ The handbook belongs to GitLab B.V.; its repository has an MIT-style [LICENSE](h
 
 `EMBEDDING_PROVIDER` in `.env` chooses who turns texts into vectors (768 numbers in both cases):
 
-1. `gemini` (default): `gemini-embedding-2` on the free tier; set `GEMINI_API_KEY`. On the free tier Google may use the texts to improve its products, so only public data goes there.
+1. `gemini` (default): `gemini-embedding-2` on the paid Tier 1, about 0.12 USD for the 3,030 chunks of one section; set `GEMINI_API_KEY`. The free tier works too, but it allows 1,000 texts a day, its limits are lower than the pace in `gemini-embeddings.ts`, and Google may use the texts to improve its products.
 2. `ollama`: `embeddinggemma:300m` on this machine, free and offline. The service is off by default:
 
 ```bash
 docker compose --profile ollama up -d ollama
 docker compose --profile ollama exec ollama ollama pull embeddinggemma:300m   # about 620 MB, once
 ```
+
+Then make the missing vectors:
+
+```bash
+pnpm --filter ./apps/api-node embed                    # only the estimate: chunks, calls, tokens, time, price
+pnpm --filter ./apps/api-node embed --limit 10 --yes   # a trial run
+pnpm --filter ./apps/api-node embed --yes              # everything that is left
+```
+
+The run keeps to the limits of Tier 1 by itself. It can be stopped at any time: every batch is saved at once, and the next run goes on from there. Run it again after each `ingest`: changed pages get new chunks without vectors.
 
 Vectors of different providers or text formats (`EMBEDDING_TEXT_FORMAT`) are not comparable: after a change every chunk needs a new vector.
 
