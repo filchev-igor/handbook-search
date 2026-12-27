@@ -61,10 +61,12 @@ curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
-Checks (the CI runs the same, plus `pnpm audit --audit-level=high` and a schema drift check):
+The web app is in progress: for now it shows only its title. `pnpm --filter ./apps/web dev` serves it on http://localhost:5173 (in its own terminal) and passes `/api` to the API on port 3000. Do not add `--host`: the dev server is for this machine only.
+
+Checks (the CI runs the same, plus `pnpm audit --audit-level=high`, a schema drift check and the build of the web app):
 
 ```bash
-pnpm check         # types and tests
+pnpm check         # types and tests (pnpm typecheck and pnpm test; one file: pnpm test <path>)
 pnpm lint          # ESLint
 pnpm format:check  # Prettier (pnpm format to fix)
 ```
