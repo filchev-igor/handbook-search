@@ -82,8 +82,126 @@ paths:
                 status: 503
                 code: SEARCH_UNAVAILABLE
                 message: The search is not available right now. Try again later.
+  /api/ask:
+    post:
+      operationId: askHandbook
+      summary: An answer to a question, written from the handbook and streamed
+      description: >
+        Finds the parts of the handbook closest to the question and streams an answer written only from them.
+        A question the handbook does not cover is not an error: the stream ends with `isCovered: false`.
+        A failure before the stream starts is a normal JSON error; after that the status is already 200,
+        so a failure is the last event of the stream.
+        When the client closes the connection, the server stops the work.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskRequest'
+            example:
+              question: Who is on call at the weekend?
+      responses:
+        '200':
+          description: >
+            Server-Sent Events. Every event is two lines and an empty line: `event: <name>`, then `data: <JSON on one
+            line>`. First any number of `token` events (AskTokenEvent), also none; then exactly one last event, either
+            `done` (AskDoneEvent) or `error` (Error). A stream that closes without a last event was broken off.
+            A client ignores events with other names.
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              examples:
+                answered:
+                  summary: An answer with its sources
+                  value: |+
+                    event: token
+                    data: {"text":"At the weekend the on-call "}
+
+                    event: token
+                    data: {"text":"engineer answers."}
+
+                    event: done
+                    data: {"isCovered":true,"isCutOff":false,"sources":[{"title":"Support On-Call Guide","url":"https://handbook.gitlab.com/handbook/support/on-call/"}]}
+
+                notCovered:
+                  summary: The handbook does not cover the question
+                  value: |+
+                    event: done
+                    data: {"isCovered":false,"isCutOff":false,"sources":[]}
+
+                failed:
+                  summary: The model stopped in the middle of the answer
+                  value: |+
+                    event: token
+                    data: {"text":"At the weekend"}
+
+                    event: error
+                    data: {"status":503,"code":"ANSWER_UNAVAILABLE","message":"The answer is not available right now. Try again later."}
+
+        '400':
+          description: The body is not valid JSON or does not match the schema (code BAD_REQUEST).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The embedding provider does not answer or refuses the call (code SEARCH_UNAVAILABLE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
 components:
   schemas:
+    AskRequest:
+      type: object
+      additionalProperties: false
+      required: [question]
+      properties:
+        question:
+          type: string
+          description: Spaces at both ends are removed before the length is checked.
+          minLength: 1
+          maxLength: 500
+    AskTokenEvent:
+      description: The data of a `token` event, the next piece of the answer. The pieces are joined without spaces.
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: Markdown.
+          minLength: 1
+    AskDoneEvent:
+      description: The data of the `done` event.
+      type: object
+      additionalProperties: false
+      required: [isCovered, isCutOff, sources]
+      properties:
+        isCovered:
+          type: boolean
+          description: False when the handbook does not cover the question; then there is no text and no source.
+        isCutOff:
+          type: boolean
+          description: The answer reached the length limit, so its end is missing.
+        sources:
+          type: array
+          description: The pages given to the model, the most relevant one first, each page once.
+          items:
+            $ref: '#/components/schemas/AskSource'
+    AskSource:
+      type: object
+      additionalProperties: false
+      required: [title, url]
+      properties:
+        title:
+          type: string
+          description: The title of the page.
+        url:
+          type: string
+          format: uri
+          description: The public page of the handbook.
     SearchRequest:
       type: object
       additionalProperties: false
@@ -156,7 +274,7 @@ components:
         code:
           type: string
           description: A stable machine-readable code.
-          examples: [BAD_REQUEST, NOT_FOUND, INTERNAL_ERROR, SEARCH_UNAVAILABLE]
+          examples: [BAD_REQUEST, NOT_FOUND, INTERNAL_ERROR, SEARCH_UNAVAILABLE, ANSWER_UNAVAILABLE]
         message:
           type: string
           description: A short message for a person; never the text of an exception.
