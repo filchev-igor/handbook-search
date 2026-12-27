@@ -24,7 +24,7 @@ ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the reposit
 | no change of an existing object | `no-restricted-syntax`: an assignment to a field. Methods such as `push` are kept by review |
 | a loop shows its limit | `no-restricted-syntax`: a `for` without a condition; `while (true)`: `@typescript-eslint/no-unnecessary-condition` from the strict config |
 | booleans start with `is`, `has`, `are` | `@typescript-eslint/naming-convention` for `variable`, `parameter`, `property` with `types: ["boolean"]` and `prefix: ["is", "has", "are"]` |
-| no abbreviations | `unicorn/name-replacements` (called `prevent-abbreviations` before eslint-plugin-unicorn 81) with `e` and `i` allowed and library names in the allow list |
+| no abbreviations | `unicorn/name-replacements` (called `prevent-abbreviations` before eslint-plugin-unicorn 81) with `e`, `i`, `props` and `utils` allowed and library names in the allow list |
 | numeric separators from 1000 | `unicorn/numeric-separators-style` (`onlyIfContainsSeparator: false`, minimum digits 4) |
 | empty line before a guard `if`, `try`, `return` | `padding-line-between-statements` for `if`, `try` and `return` after other statements (partial) |
 | import order | `simple-import-sort/imports` |

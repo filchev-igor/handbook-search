@@ -61,7 +61,13 @@ curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
-The web app is in progress: for now it shows only its title. `pnpm --filter ./apps/web dev` serves it on http://localhost:5173 (in its own terminal) and passes `/api` to the API on port 3000. Do not add `--host`: the dev server is for this machine only.
+The web app runs next to the API, in a terminal of its own:
+
+```bash
+pnpm --filter ./apps/web dev               # the page on http://localhost:5173; it passes /api to the API on port 3000
+```
+
+Ask a question to see the answer as it is written, then its sources. Stop, a new question or closing the page cancels the request, so the model stops too. Do not add `--host`: the dev server is for this machine only. The page has no design yet (stage 9).
 
 Checks (the CI runs the same, plus `pnpm audit --audit-level=high`, a schema drift check and the build of the web app):
 

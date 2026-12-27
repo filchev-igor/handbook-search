@@ -102,7 +102,11 @@ export default defineConfig(
       'simple-import-sort/imports': 'error',
       'unicorn/numeric-separators-style': ['error', { onlyIfContainsSeparator: false, number: { minimumDigits: 4 } }],
       // Renamed from unicorn/prevent-abbreviations in eslint-plugin-unicorn 81.
-      'unicorn/name-replacements': ['error', { allowList: { e: true, i: true } }]
+      // `props` is the word of React; `utils` is the name of the folder in our rules.
+      'unicorn/name-replacements': [
+        'error',
+        { allowList: { e: true, i: true }, replacements: { props: false, utils: false } }
+      ]
     }
   },
   {
