@@ -9,7 +9,7 @@ General rules from my project template (`claude-template`). The project's own fa
 - Visual decisions (icons, colours, the look of a block, spacing, layout) are decided before the code. Show 3 numbered variants (not more): SVG in the answer for one icon, or one page made to choose from for several; wait for my pick, then change the code. No component, test or PR for a variant that was not picked.
 - When a request about a look can be read in two ways, say the reading in one sentence and show the result before the code. When I give an example, a screenshot or an SVG, that is the target.
 - Short rounds: no second page of variants for the same thing until I answered the first.
-- When you ask me for a decision or an OK, end the message with one line `Рекомендую ответить: <the exact reply>` with your recommended reply, so the prompt suggestion (Tab) offers it. Never say a reply is recommended when you have no recommendation; then say so.
+- When you ask me for a decision or an OK, end the message with one line `Recommended reply: <the exact reply>` with your recommended reply, so the prompt suggestion (Tab) offers it. Never say a reply is recommended when you have no recommendation; then say so.
 
 ## Working agreements
 - Dependencies: a new package (npm, composer or other) only by my decision. Before it, say in a few lines why it is needed, the alternative, how much it adds to the build, and its known vulnerabilities (GitHub Security Advisories, recent news) with the version that fixes them. Exact versions; lockfiles committed; never `npm audit fix --force` or an update of everything.
