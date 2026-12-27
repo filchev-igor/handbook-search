@@ -82,6 +82,20 @@ The command can be repeated and stopped at any time: unchanged pages are skipped
 
 The handbook belongs to GitLab B.V.; its repository has an MIT-style [LICENSE](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its text is not stored in this repository, and every stored page keeps the link to its source.
 
+### Embedding provider
+
+`EMBEDDING_PROVIDER` in `.env` chooses who turns texts into vectors (768 numbers in both cases):
+
+1. `gemini` (default): `gemini-embedding-2` on the free tier; set `GEMINI_API_KEY`. On the free tier Google may use the texts to improve its products, so only public data goes there.
+2. `ollama`: `embeddinggemma:300m` on this machine, free and offline. The service is off by default:
+
+```bash
+docker compose --profile ollama up -d ollama
+docker compose --profile ollama exec ollama ollama pull embeddinggemma:300m   # about 620 MB, once
+```
+
+Vectors of different providers or text formats (`EMBEDDING_TEXT_FORMAT`) are not comparable: after a change every chunk needs a new vector.
+
 ### Test database
 
 Tests that write to PostgreSQL use a separate database, `handbook_test`, never the main one. Create it once, then set `TEST_DATABASE_URL` in `.env` (see `.env.example`):

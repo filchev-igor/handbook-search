@@ -20,7 +20,10 @@ describe('parseConfig', () => {
       // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
       API_PORT: 3000,
       DATABASE_URL: 'postgresql://handbook:secret-password@127.0.0.1:5432/handbook',
-      LOG_LEVEL: 'info'
+      LOG_LEVEL: 'info',
+      EMBEDDING_PROVIDER: 'gemini',
+      EMBEDDING_TEXT_FORMAT: 'heading-content',
+      OLLAMA_URL: 'http://127.0.0.1:11434'
     });
   });
 
