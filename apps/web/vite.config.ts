@@ -2,7 +2,8 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-const API_URL = 'http://127.0.0.1:3000';
+// Another address only for the end-to-end tests (playwright.config.ts).
+const API_URL = process.env.PROXY_API_URL ?? 'http://127.0.0.1:3000';
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

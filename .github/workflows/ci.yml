@@ -87,5 +87,9 @@ jobs:
       - name: Types and tests
         run: pnpm check
 
-      - name: Build the web app
-        run: pnpm --filter ./apps/web build
+      - name: Install the browser of the end-to-end tests
+        run: pnpm --filter ./apps/web exec playwright install --with-deps chromium
+
+      # After the other tests, not beside them: both use the test database. Playwright builds the web app itself.
+      - name: End-to-end tests
+        run: pnpm --filter ./apps/web test:e2e
