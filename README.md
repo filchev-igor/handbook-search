@@ -20,7 +20,7 @@ A portfolio project that solves one task on two backend stacks:
 2. **Embeddings**: turn each chunk into a vector and store it in pgvector with an HNSW index.
 3. **Ask**: embed the question, retrieve the closest chunks, send them as context to an LLM and stream the answer back with Server-Sent Events, ending with the source pages. Below a relevance threshold the answer says the handbook does not cover the question.
 
-LLMs and embedders are behind provider interfaces chosen by config: **Ollama** (local, free), **Gemini** (free tier) and **Claude** (paid, optional).
+LLMs and embedders are behind provider interfaces chosen by config: **Gemini** (the default, paid Tier 1), **Ollama** (local, free) and **Claude** (paid, optional, answers only).
 
 ## Planned stack
 

@@ -23,6 +23,7 @@ describe('parseConfig', () => {
       LOG_LEVEL: 'info',
       EMBEDDING_PROVIDER: 'gemini',
       EMBEDDING_TEXT_FORMAT: 'heading-content',
+      LLM_PROVIDER: 'gemini',
       OLLAMA_URL: 'http://127.0.0.1:11434'
     });
   });
