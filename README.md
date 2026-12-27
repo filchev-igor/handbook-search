@@ -106,6 +106,16 @@ The run keeps to the limits of Tier 1 by itself. It can be stopped at any time: 
 
 Vectors of different providers or text formats (`EMBEDDING_TEXT_FORMAT`) are not comparable: after a change every chunk needs a new vector.
 
+### Searching
+
+With the vectors in place and the API running, ask for the parts of the handbook closest in meaning to a query:
+
+```bash
+curl -s http://127.0.0.1:3000/api/search -H 'Content-Type: application/json' -d '{"query":"Who is on call at the weekend?","limit":3}'
+```
+
+Each query is one paid call to the embedding provider (a few tokens). The API needs the key of the provider to start.
+
 ### Test database
 
 Tests that write to PostgreSQL use a separate database, `handbook_test`, never the main one. Create it once, then set `TEST_DATABASE_URL` in `.env` (see `.env.example`):

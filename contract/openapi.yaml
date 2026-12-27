@@ -35,8 +35,103 @@ paths:
               example:
                 status: error
                 database: down
+  /api/search:
+    post:
+      operationId: searchHandbook
+      summary: The parts of the handbook closest in meaning to a query
+      description: >
+        Embeds the query and compares it with the stored vectors of the same embedding model (cosine distance).
+        Always returns the closest parts, also when none of them answers the query: look at `score`.
+        An empty list means that no part has a vector of the current model yet.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchRequest'
+            example:
+              query: Who is on call at the weekend?
+              limit: 5
+      responses:
+        '200':
+          description: The closest parts, the best one first.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SearchResponse'
+              example:
+                results:
+                  - title: Support On-Call Guide
+                    url: https://handbook.gitlab.com/handbook/support/on-call/
+                    headingPath: Support On-Call Guide > Weekend
+                    content: At the weekend the on-call engineer answers the emergencies.
+                    score: 0.78
+        '400':
+          description: The body is not valid JSON or does not match the schema (code BAD_REQUEST).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: The embedding provider does not answer or refuses the call (code SEARCH_UNAVAILABLE).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                status: 503
+                code: SEARCH_UNAVAILABLE
+                message: The search is not available right now. Try again later.
 components:
   schemas:
+    SearchRequest:
+      type: object
+      additionalProperties: false
+      required: [query]
+      properties:
+        query:
+          type: string
+          description: Spaces at both ends are removed before the length is checked.
+          minLength: 1
+          maxLength: 500
+        limit:
+          type: integer
+          description: How many parts to return at most.
+          minimum: 1
+          maximum: 20
+          default: 5
+    SearchResponse:
+      type: object
+      additionalProperties: false
+      required: [results]
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SearchResult'
+    SearchResult:
+      type: object
+      additionalProperties: false
+      required: [title, url, headingPath, content, score]
+      properties:
+        title:
+          type: string
+          description: The title of the page.
+        url:
+          type: string
+          format: uri
+          description: The public page of the handbook.
+        headingPath:
+          type: string
+          description: Where the part is on the page, for example "Page > Section > Subsection".
+        content:
+          type: string
+          description: The text of the part, in markdown.
+        score:
+          type: number
+          description: Cosine similarity, 1 minus the cosine distance; 1 is the same meaning.
+          minimum: -1
+          maximum: 1
     HealthReport:
       type: object
       additionalProperties: false
@@ -57,11 +152,11 @@ components:
         status:
           type: integer
           description: The HTTP status, repeated in the body.
-          examples: [400, 404, 500]
+          examples: [400, 404, 500, 503]
         code:
           type: string
           description: A stable machine-readable code.
-          examples: [BAD_REQUEST, NOT_FOUND, INTERNAL_ERROR]
+          examples: [BAD_REQUEST, NOT_FOUND, INTERNAL_ERROR, SEARCH_UNAVAILABLE]
         message:
           type: string
           description: A short message for a person; never the text of an exception.
