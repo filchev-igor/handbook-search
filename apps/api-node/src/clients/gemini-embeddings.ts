@@ -10,12 +10,13 @@ const GEMINI_API_URL = 'https://generativelanguage.googleapis.com';
 const GEMINI_TIMEOUT_MS = 30_000;
 
 /*
- * The free tier allows 100 requests and 30,000 tokens a minute (AI Studio, December 2026). We stay at 80%: the count of
- * tokens is partly an estimate. Every text is counted as a request, the stricter of the two ways Google may count.
+ * 80% of the limits of the paid Tier 1: 3,000 requests and 1,000,000 tokens a minute, no limit of a day (AI Studio,
+ * December 2026). Google counts every text of a batch as a request, so the first limit is a limit of texts.
+ * The free tier is 30 times slower (100 requests, 30,000 tokens, 1,000 requests a day): this pace is too fast for it.
  */
 export const GEMINI_RUN_SETTINGS: EmbeddingRunSettings = {
   batchSize: 20,
-  pace: { textsPerMinute: 80, tokensPerMinute: 24_000 },
+  pace: { textsPerMinute: 2_400, tokensPerMinute: 800_000 },
   usdPerMillionTokens: 0.2
 };
 

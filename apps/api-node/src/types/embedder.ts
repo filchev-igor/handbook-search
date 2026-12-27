@@ -40,7 +40,7 @@ export type EmbeddingRunSettings = {
   batchSize: number;
   /** Null for a local model: it has no quota. */
   pace: EmbeddingPace | null;
-  /** The price without the free tier, for the estimate before a run. */
+  /** The price of the paid tier, for the estimate before a run; 0 for a local model. */
   usdPerMillionTokens: number;
 };
 

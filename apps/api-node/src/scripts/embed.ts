@@ -5,10 +5,12 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 
 import { createEmbedder } from '@/clients/create-embedder';
+import { UpstreamError } from '@/clients/upstream-error';
 import { parseConfig } from '@/config';
 import { createDatabaseConnection } from '@/db/client';
 import { type BatchReport, embedChunks } from '@/services/embedding/embed-chunks';
 import { type EmbeddingPlan, planEmbedding } from '@/services/embedding/plan-embedding';
+import { readErrorReason } from '@/utils/read-error-reason';
 
 const USD_DECIMALS = 3;
 
@@ -35,7 +37,7 @@ const printPlan = ({ plan, embeddingModel }: PlanReport) => {
     calls: plan.batchCount,
     'tokens (estimate)': plan.tokenEstimate,
     'minutes (at least)': plan.minutesEstimate ?? 'unknown, runs on this machine',
-    'USD without the free tier': plan.usdEstimate.toFixed(USD_DECIMALS)
+    'USD (estimate)': plan.usdEstimate.toFixed(USD_DECIMALS)
   });
 };
 
@@ -71,7 +73,8 @@ const runEmbed = async () => {
 try {
   await runEmbed();
 } catch (error) {
-  const reason = error instanceof Error ? error.message : 'Unknown error';
+  // The message of a provider's error is already short and says more than its cause.
+  const reason = error instanceof UpstreamError ? error.message : readErrorReason(error);
 
   console.error('Embedding stopped:', reason);
   console.error('Saved batches stay; run the command again to go on.');
