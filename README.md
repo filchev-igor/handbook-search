@@ -120,7 +120,27 @@ Or without a running server: the same app inside one command, which prints the t
 pnpm --filter ./apps/api-node smoke:search "Who is on call at the weekend?"
 ```
 
-Each query is one paid call to the embedding provider (a few tokens). The API needs the key of the provider to start.
+Each query is one paid call to the embedding provider (a few tokens). The API needs the keys of the chosen providers (embeddings and answers) to start.
+
+### Asking
+
+`POST /api/ask` answers a question from the handbook and streams the text as Server-Sent Events (`-N` shows it as it comes):
+
+```bash
+curl -N http://127.0.0.1:3000/api/ask -H 'Content-Type: application/json' -d '{"question":"Who is on call at the weekend?"}'
+```
+
+The stream is a number of `token` events and one last event: `done` with the source pages (or `"isCovered":false` when the handbook does not cover the question), or `error`. A question is "not covered" when no part reaches `RELEVANCE_THRESHOLD`, or when the model finds no answer in the parts it got.
+
+`LLM_PROVIDER` in `.env` chooses who writes the answer:
+
+| #   | Provider           | Model                   | Price of an answer (estimate) | Needs                |
+| --- | ------------------ | ----------------------- | ----------------------------- | -------------------- |
+| 1   | `gemini` (default) | `gemini-3.5-flash-lite` | about 0.0015 USD              | `GEMINI_API_KEY`     |
+| 2   | `claude`           | `claude-haiku-5-5`      | about 0.0005 USD              | `ANTHROPIC_API_KEY`  |
+| 3   | `ollama`           | `qwen3.5:4b`            | free, slow on a CPU           | the `ollama` service |
+
+The Ollama client is tested only against a local test server so far (decision 43). Each answer logs its provider, model, prompt version, tokens, price and time, but never the question or the text.
 
 ### Test database
 
