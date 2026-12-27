@@ -114,6 +114,12 @@ With the vectors in place and the API running, ask for the parts of the handbook
 curl -s http://127.0.0.1:3000/api/search -H 'Content-Type: application/json' -d '{"query":"Who is on call at the weekend?","limit":3}'
 ```
 
+Or without a running server: the same app inside one command, which prints the titles, headings and scores of the top 5:
+
+```bash
+pnpm --filter ./apps/api-node smoke:search "Who is on call at the weekend?"
+```
+
 Each query is one paid call to the embedding provider (a few tokens). The API needs the key of the provider to start.
 
 ### Test database

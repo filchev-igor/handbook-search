@@ -1,18 +1,14 @@
 // Entry point: `pnpm --filter ./apps/api-node dev` (watch) or `start`.
-import { buildApp } from '@/app';
-import { createEmbedder } from '@/clients/create-embedder';
+import { assembleApp } from '@/assemble-app';
 import { ConfigError, parseConfig } from '@/config';
-import { createDatabaseConnection } from '@/db/client';
-import { createSearch } from '@/services/search';
 
 const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
 
-const readSettings = () => {
+const prepareServer = () => {
   try {
     const config = parseConfig(process.env);
 
-    // Here, not at the first search: a missing key of the provider stops the start with a clear message.
-    return { config, embedder: createEmbedder(config) };
+    return { config, app: assembleApp(config) };
   } catch (error) {
     if (error instanceof ConfigError) {
       const helpMessage = `${error.message}\nCopy .env.example to .env and fill it in.\n`;
@@ -25,16 +21,9 @@ const readSettings = () => {
   }
 };
 
-const { config, embedder } = readSettings();
-const databaseConnection = createDatabaseConnection(config.DATABASE_URL);
-const search = createSearch({ database: databaseConnection.database, embedder });
-const app = buildApp({ logLevel: config.LOG_LEVEL, ping: databaseConnection.ping, search });
+const { config, app } = prepareServer();
 
-// Graceful shutdown: stop taking requests, let the open ones finish, then close the pool.
-app.addHook('onClose', async () => {
-  await databaseConnection.close();
-});
-
+// Graceful shutdown: stop taking requests, let the open ones finish, then close the database pool.
 const shutDown = async (signal: string) => {
   app.log.info({ signal }, 'shutting down');
   await app.close();

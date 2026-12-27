@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit",
     "ingest": "tsx --env-file-if-exists=../../.env src/scripts/ingest.ts",
     "embed": "tsx --env-file-if-exists=../../.env src/scripts/embed.ts",
+    "smoke:search": "tsx --env-file-if-exists=../../.env src/scripts/smoke-search.ts",
     "db:pull": "drizzle-kit pull && tsx src/scripts/copy-pulled-schema.ts && pnpm db:format && pnpm db:format",
     "db:format": "prettier --write src/db/schema.ts src/db/relations.ts"
   },
