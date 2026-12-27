@@ -9,6 +9,7 @@ import type {
 import { EMBEDDING_TEXT_VERSION, formatDocumentText, formatQueryText } from '@/utils/format-embedding-text';
 
 import { EMBEDDING_DIMENSIONS } from './embedding-batch';
+import { embedFakeTexts, FAKE_EMBEDDING_MODEL, FAKE_RUN_SETTINGS } from './fake-embeddings';
 import { createGeminiEmbeddings, GEMINI_EMBEDDING_MODEL, GEMINI_RUN_SETTINGS } from './gemini-embeddings';
 import { createOllamaEmbeddings, OLLAMA_EMBEDDING_MODEL, OLLAMA_RUN_SETTINGS } from './ollama-embeddings';
 
@@ -26,6 +27,10 @@ type BuildOptions = {
 };
 
 const createProvider = ({ EMBEDDING_PROVIDER, GEMINI_API_KEY, OLLAMA_URL }: EmbedderConfig): Provider => {
+  if (EMBEDDING_PROVIDER === 'fake') {
+    return { model: FAKE_EMBEDDING_MODEL, embedTexts: embedFakeTexts, runSettings: FAKE_RUN_SETTINGS };
+  }
+
   if (EMBEDDING_PROVIDER === 'ollama') {
     return {
       model: OLLAMA_EMBEDDING_MODEL,

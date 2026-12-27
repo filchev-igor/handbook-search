@@ -2,6 +2,7 @@ import { type Config, ConfigError } from '@/config';
 import type { LlmClient } from '@/types/llm';
 
 import { createClaudeLlm } from './claude-llm';
+import { createFakeLlm } from './fake-llm';
 import { createGeminiLlm } from './gemini-llm';
 import { createOllamaLlm } from './ollama-llm';
 
@@ -14,6 +15,10 @@ export const createLlmClient = ({
   ANTHROPIC_API_KEY,
   OLLAMA_URL
 }: LlmConfig): LlmClient => {
+  if (LLM_PROVIDER === 'fake') {
+    return createFakeLlm();
+  }
+
   if (LLM_PROVIDER === 'ollama') {
     return createOllamaLlm({ baseUrl: OLLAMA_URL });
   }

@@ -1,16 +1,19 @@
 import { z } from 'zod';
 
+import { isTestDatabaseUrl } from '@/utils/is-test-database-url';
+
 const DEFAULT_API_HOST = '127.0.0.1';
 // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 const DEFAULT_RELEVANCE_THRESHOLD = 0.65;
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
-const LLM_PROVIDERS = ['gemini', 'ollama', 'claude'] as const;
-const EMBEDDING_PROVIDERS = ['gemini', 'ollama'] as const;
+// `fake` is for the end-to-end tests: prepared vectors and answers, no network and no cost.
+const LLM_PROVIDERS = ['gemini', 'ollama', 'claude', 'fake'] as const;
+const EMBEDDING_PROVIDERS = ['gemini', 'ollama', 'fake'] as const;
 const EMBEDDING_TEXT_FORMATS = ['heading-content', 'content'] as const;
 
-const configSchema = z.object({
+const settingsSchema = z.object({
   API_HOST: z.string().min(1).default(DEFAULT_API_HOST),
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_API_PORT),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
@@ -30,9 +33,21 @@ const configSchema = z.object({
   OLLAMA_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_OLLAMA_URL)
 });
 
-export type Config = z.infer<typeof configSchema>;
+export type Config = z.infer<typeof settingsSchema>;
 
 type Environment = Record<string, string | undefined>;
+
+const hasAllowedDatabase = ({ LLM_PROVIDER, EMBEDDING_PROVIDER, DATABASE_URL }: Config) => {
+  const hasFakeProvider = LLM_PROVIDER === 'fake' || EMBEDDING_PROVIDER === 'fake';
+
+  return !hasFakeProvider || isTestDatabaseUrl(DATABASE_URL);
+};
+
+// `embed` with fake vectors on the main database would replace the real ones, which cost money.
+const configSchema = settingsSchema.refine(hasAllowedDatabase, {
+  path: ['DATABASE_URL'],
+  error: 'a fake provider works only with a database whose name ends with _test'
+});
 
 export class ConfigError extends Error {
   override name = 'ConfigError';

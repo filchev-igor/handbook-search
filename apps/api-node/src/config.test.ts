@@ -61,6 +61,19 @@ describe('parseConfig', () => {
     expect(() => parseConfig(environment)).toThrow(/RELEVANCE_THRESHOLD/);
   });
 
+  it.each(['LLM_PROVIDER', 'EMBEDDING_PROVIDER'])('refuses a fake %s on the main database', (settingName) => {
+    const environment = createEnvironment({ [settingName]: 'fake' });
+
+    expect(() => parseConfig(environment)).toThrow(/DATABASE_URL: a fake provider/);
+  });
+
+  it('accepts fake providers on a test database', () => {
+    const DATABASE_URL = 'postgresql://handbook@127.0.0.1:5432/handbook_test';
+    const config = parseConfig({ DATABASE_URL, LLM_PROVIDER: 'fake', EMBEDDING_PROVIDER: 'fake' });
+
+    expect(config).toMatchObject({ LLM_PROVIDER: 'fake', EMBEDDING_PROVIDER: 'fake' });
+  });
+
   it('never puts the value of a setting into the error', () => {
     const environment = createEnvironment({ DATABASE_URL: 'mysql://user:secret-password@127.0.0.1/handbook' });
 
