@@ -18,7 +18,9 @@ type App = ReturnType<typeof buildApp>;
 let openApp: App | undefined;
 
 const createApp = (search: Search) => {
-  openApp = buildApp({ logLevel: 'silent', ping: () => Promise.resolve(), search });
+  const ask = () => Promise.reject(new Error('not used here'));
+
+  openApp = buildApp({ logLevel: 'silent', ping: () => Promise.resolve(), search, ask });
 
   return openApp;
 };

@@ -18,13 +18,15 @@ type QueryOptions = {
   embedder: Embedder;
   query: string;
   timeoutMs: number;
+  signal: AbortSignal | undefined;
 };
 
-const embedQuery = async ({ embedder, query, timeoutMs }: QueryOptions) => {
+const embedQuery = async ({ embedder, query, timeoutMs, signal }: QueryOptions) => {
   const deadline = AbortSignal.timeout(timeoutMs);
+  const querySignal = signal ? AbortSignal.any([signal, deadline]) : deadline;
 
   try {
-    const { vectors, inputTokens } = await embedder.embedQuery({ query, signal: deadline });
+    const { vectors, inputTokens } = await embedder.embedQuery({ query, signal: querySignal });
     const [queryVector] = vectors;
 
     if (!queryVector) {
@@ -33,6 +35,9 @@ const embedQuery = async ({ embedder, query, timeoutMs }: QueryOptions) => {
 
     return { queryVector, inputTokens };
   } catch (error) {
+    // The client left: that is not a failure of the provider.
+    signal?.throwIfAborted();
+
     const isProviderFailure = error instanceof UpstreamError || deadline.aborted;
 
     if (isProviderFailure) {
@@ -51,9 +56,9 @@ export const createSearch = ({
 }: SearchDependencies): Search => {
   const { embeddingModel } = embedder;
 
-  return async ({ query, limit }: SearchRequest) => {
+  return async ({ query, limit, signal }: SearchRequest) => {
     const startedAt = performance.now();
-    const { queryVector, inputTokens } = await embedQuery({ embedder, query, timeoutMs: embeddingTimeoutMs });
+    const { queryVector, inputTokens } = await embedQuery({ embedder, query, timeoutMs: embeddingTimeoutMs, signal });
     const embeddedAt = performance.now();
     const results = await findNearestChunks({ database, queryVector, embeddingModel, limit });
     const embeddingMs = embeddedAt - startedAt;

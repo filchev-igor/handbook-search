@@ -35,6 +35,15 @@ const createWorkingEmbedder = () => {
   return createEmbedder(() => Promise.resolve({ vectors: [createVector(0)], inputTokens: 4 }));
 };
 
+/** A provider that never answers. */
+const waitForAbort = ({ signal }: EmbedQueryOptions) => {
+  return new Promise<never>((_resolve, reject) => {
+    signal?.addEventListener('abort', () => {
+      reject(new Error('aborted'));
+    });
+  });
+};
+
 describe.skipIf(!testDatabaseUrl)('createSearch', () => {
   const connectionUrl = testDatabaseUrl ?? '';
   const connection = createDatabaseConnection(connectionUrl);
@@ -99,14 +108,18 @@ describe.skipIf(!testDatabaseUrl)('createSearch', () => {
     });
   });
 
+  it('stops when the client leaves, and does not call it a failure of the provider', async () => {
+    const search = createSearch({ database, embedder: createEmbedder(waitForAbort) });
+    const controller = new AbortController();
+    const rejection = expect(search({ query: 'q', limit: 5, signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError'
+    });
+
+    controller.abort();
+    await rejection;
+  });
+
   it('stops waiting for the provider at the time limit', async () => {
-    const waitForAbort = ({ signal }: EmbedQueryOptions) => {
-      return new Promise<never>((_resolve, reject) => {
-        signal?.addEventListener('abort', () => {
-          reject(new Error('aborted'));
-        });
-      });
-    };
     const search = createSearch({ database, embedder: createEmbedder(waitForAbort), embeddingTimeoutMs: 20 });
 
     await expect(search({ query: 'q', limit: 5 })).rejects.toMatchObject({ name: 'SearchUnavailableError' });

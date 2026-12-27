@@ -1,7 +1,9 @@
 import { buildApp } from '@/app';
 import { createEmbedder } from '@/clients/create-embedder';
+import { createLlmClient } from '@/clients/create-llm-client';
 import type { Config } from '@/config';
 import { createDatabaseConnection } from '@/db/client';
+import { createAsk } from '@/services/ask';
 import { createSearch } from '@/services/search';
 
 /**
@@ -10,9 +12,11 @@ import { createSearch } from '@/services/search';
  */
 export const assembleApp = (config: Config) => {
   const embedder = createEmbedder(config);
+  const llm = createLlmClient(config);
   const databaseConnection = createDatabaseConnection(config.DATABASE_URL);
   const search = createSearch({ database: databaseConnection.database, embedder });
-  const app = buildApp({ logLevel: config.LOG_LEVEL, ping: databaseConnection.ping, search });
+  const ask = createAsk({ search, llm, relevanceThreshold: config.RELEVANCE_THRESHOLD });
+  const app = buildApp({ logLevel: config.LOG_LEVEL, ping: databaseConnection.ping, search, ask });
 
   // `app.close()` lets the open requests finish, then closes the pool.
   app.addHook('onClose', async () => {
