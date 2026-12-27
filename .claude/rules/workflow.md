@@ -15,7 +15,7 @@ General rules from my project template (`claude-template`). The project's own fa
 - Dependencies: a new package (npm, composer or other) only by my decision. Before it, say in a few lines why it is needed, the alternative, how much it adds to the build, and its known vulnerabilities (GitHub Security Advisories, recent news) with the version that fixes them. Exact versions; lockfiles committed; never `npm audit fix --force` or an update of everything.
 - A question gets an answer, not an action: do not change files when I ask "maybe ...?" or "explain". An approval ("ok", "do it", "merge N") means go on at once without asking again. If an idea of mine rests on a wrong fact about the code, say so with the file and the line before agreeing.
 - Explain each non-obvious choice in one or two sentences, so I can defend every line in an interview.
-- A PR is done when the project's checks (listed in `CLAUDE.md`) pass locally, the CI is green on its last commit, and the description has three parts (see Git workflow); the full link is in the reply.
+- A PR is done when the project's checks (listed in `CLAUDE.md`) pass locally, the CI is green on its last commit, and the description has three parts and a Review guide (see Git workflow); the full link is in the reply.
 - Length: answers and PR descriptions are short by default (the point, the numbers, the next step); details on request. Long command output is cut (`tail`, `grep`).
 - What is checked how: logic, state and timers by tests; an endpoint or a process by a local run on test data; the look in a browser; my real keys, data and services only by me. Say what was checked and what was not.
 - Secrets and my config (API keys, tokens) are never committed, printed or put into a PR; an example file (`.env.example`) lists the names.
@@ -60,6 +60,12 @@ General rules from my project template (`claude-template`). The project's own fa
 - Many small commits in a branch, with conventional messages (`feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`), without asking. Before every commit run `git status` and add files explicitly; never commit `.env` or the personal files listed in `.git/info/exclude`.
 - Before `gh pr create`, reread the diff against `code-style.md` and list in "What was checked" what you found and fixed.
 - When the work is done: push and open a PR with `gh pr create`. Title `<P>-N: <what was done>`. Body in three parts: what was changed (and why), what was deliberately not touched or simplified, what was checked.
+- The PR description also has a "Review guide" section, under 15 lines, with three lists:
+  1. "Read line by line": security, data writes and deletes, cost, the contract, migrations. For each: the file and lines, and what could go wrong.
+  2. "Skim": what the test names promise.
+  3. "Checked by tools": lint, types, format.
+- When you show me a diff in the session: show the code without test files (`git diff main...HEAD -- . ':!**/*.test.ts'`), then list the names of new and changed tests grouped by file, and mark the changed ones.
+- At the end of each PR, print the Review guide in the session with a link to the PR's "Files changed" tab (`<PR link>/files`). Each item in "Read line by line" gets a direct link to its line: `<PR link>/files#diff-<sha256 of the file path>R<line>`. The path is relative to the repository root, the line is the one in the new version of the file.
 - Always show the full clickable PR link right after creating a PR and whenever a PR is ready for my OK; several open PRs as a table (number, title, link).
 - Merge only after my OK and a green CI, with `gh pr merge <number> --squash` (one commit on `main`; the branch commits stay visible in the PR). Never `--delete-branch`. Then `git checkout main`, `git pull`.
 - Local branches: keep only `main` and branches still in development. After a merge, delete the merged local branch with `git branch -D <branch>` only after checking that the PR is `MERGED` and that `git rev-list --left-only --count <branch>...origin/<branch>` is `0`; a branch that exists only locally is never deleted without asking. Remote branches always stay (no `git push --delete`).
