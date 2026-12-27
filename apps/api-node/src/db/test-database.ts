@@ -1,5 +1,5 @@
 // Used by tests only: the address of the separate test database.
-const TEST_DATABASE_SUFFIX = '_test';
+import { isTestDatabaseUrl, TEST_DATABASE_SUFFIX } from '@/utils/is-test-database-url';
 
 type TestEnvironment = Record<string, string | undefined>;
 
@@ -19,9 +19,7 @@ export const findTestDatabaseUrl = (environment: TestEnvironment) => {
     return undefined;
   }
 
-  const databaseName = new URL(testDatabaseUrl).pathname;
-
-  if (!databaseName.endsWith(TEST_DATABASE_SUFFIX)) {
+  if (!isTestDatabaseUrl(testDatabaseUrl)) {
     const message = `TEST_DATABASE_URL must name a database that ends with ${TEST_DATABASE_SUFFIX}`;
 
     throw new Error(message);
