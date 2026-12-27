@@ -69,7 +69,7 @@ pnpm --filter ./apps/web dev               # the page on http://localhost:5173; 
 
 Ask a question to see the answer as it is written, then its sources. Stop, a new question or closing the page cancels the request, so the model stops too. Do not add `--host`: the dev server is for this machine only. The page has no design yet (stage 9).
 
-Checks (the CI runs the same, plus `pnpm audit --audit-level=high`, a schema drift check and the build of the web app):
+Checks (the CI runs the same, plus `pnpm audit --audit-level=high`, a schema drift check and the end-to-end tests):
 
 ```bash
 pnpm check         # types and tests (pnpm typecheck and pnpm test; one file: pnpm test <path>)
@@ -166,6 +166,17 @@ docker compose run --rm -e FLYWAY_URL=jdbc:postgresql://db:5432/handbook_test fl
 ```
 
 Without `TEST_DATABASE_URL` these tests are skipped locally; in the CI they always run.
+
+### End-to-end tests
+
+Playwright opens the built page in Chromium against the real API and the test database above; the embedder and the model are fakes with prepared answers, so a run costs nothing. The browser is downloaded once:
+
+```bash
+pnpm --filter ./apps/web exec playwright install chromium   # on a fresh Linux add --with-deps (asks for sudo)
+pnpm --filter ./apps/web test:e2e                           # starts and stops its own servers (ports 3100 and 5174)
+```
+
+Do not run them at the same time as `pnpm test`: both use `handbook_test`. After a run that was killed, start them once more: a normal end empties the database.
 
 ### Schema changes
 
