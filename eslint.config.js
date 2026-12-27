@@ -22,6 +22,10 @@ const RESTRICTED_PATTERNS = [
   {
     selector: 'AssignmentExpression > MemberExpression.left',
     message: 'Create a new object instead of changing a field of an existing one.'
+  },
+  {
+    selector: 'ForStatement:not([test])',
+    message: 'Show the limit of the loop in its header.'
   }
 ];
 

@@ -26,6 +26,9 @@
 - The body of an `if` goes on its own line, in braces.
 - A ternary only for a short choice of two small values; with a longer branch, an `if` and a `return` for each branch. Never nested.
 - Do not put an expression inside a call (a ternary, a template string, another function's result): put it in a constant with a descriptive name, leave an empty line, use it on the next line. A plain value, a property and a short arrow callback stay in the call.
+- A loop shows its limit in the header (`for (let retry = 1; retry <= MAX_RETRIES; retry += 1)`): no `for` without a condition, no `while (true)`.
+- A condition or a calculation that is not clear at a glance goes into a named variable, with a comment above it: why it is needed, or an example with numbers.
+- External data before and after its check has different names (`rawAnswer`, `ParsedAnswer`); two names never differ only by a capital letter (`answer` and the type `Answer`).
 - A name says what the thing is; no vague names (`data`, `normalized`, `known`, `result` alone).
 - Parameters and callback arguments are whole words, never single letters. Only `e` for an event and `i` for a loop counter.
 - No abbreviations in any name (`request`, `response`, `error`, `directory`, `document`, not `req`, `res`, `err`, `dir`, `doc`), also inside compound names. Exceptions: names we do not own (Node.js, the DOM, a library, an external API).
