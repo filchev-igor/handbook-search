@@ -6,11 +6,11 @@ paths:
 
 # ESLint: which rules of `code-style.md` it enforces
 
-ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the repository root, shared by all TypeScript apps of the repository. Packages (each added after my OK, as the plan of stage 1 lists them): `eslint`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-unicorn`, `eslint-plugin-simple-import-sort`; for the web also `eslint-plugin-react`, `eslint-plugin-react-hooks`, `eslint-plugin-jsx-a11y`. Check each rule name against the installed version before writing the config.
+ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the repository root, shared by all TypeScript apps of the repository. Packages (each added after my OK, as the plan of stage 1 lists them): `eslint`, `typescript-eslint`, `eslint-config-prettier`, `eslint-plugin-unicorn`, `eslint-plugin-simple-import-sort`; for the web also `eslint-plugin-react-hooks`. `eslint-plugin-react` and `eslint-plugin-jsx-a11y` wait until they support ESLint 10 (decision 53). Check each rule name against the installed version before writing the config.
 
 | Rule in `code-style.md` | ESLint rule |
 | --- | --- |
-| arrow functions only (generators as function expressions) | `func-style: ["error", "expression"]` (allows `const name = async function* () {}`), `prefer-arrow-callback`, `react/function-component-definition` (arrow) |
+| arrow functions only (generators as function expressions) | `func-style: ["error", "expression"]` (allows `const name = async function* () {}`), `prefer-arrow-callback` |
 | a named function has braces and `return` | `arrow-body-style` is not used for this (it cannot tell short callbacks apart): kept by review |
 | `type`, not `interface` | `@typescript-eslint/consistent-type-definitions: ["error", "type"]` |
 | `Type[]`, not `Array<Type>` | `@typescript-eslint/array-type: ["error", { default: "array" }]` |
@@ -31,7 +31,7 @@ ESLint flat config (ESLint 10: eslint-plugin-unicorn 81 needs it) in the reposit
 | no `console.log` in the logic | `no-console` (off for `src/scripts/`) |
 | no floating promises | `@typescript-eslint/no-floating-promises` |
 | hooks rules | `react-hooks/rules-of-hooks`, `react-hooks/exhaustive-deps` |
-| accessibility basics | `jsx-a11y` recommended |
+| accessibility basics | none yet (decision 53): tests find elements by role, Lighthouse in stage 9 |
 | file length about 120 lines | `max-lines: ["warn", { max: 150, skipBlankLines: true, skipComments: true }]` (a warning: a sign to suggest a refactor) |
 
 Kept by review (ESLint cannot check them well): positive names, `handle` / `on` naming, the order of a file and of a component, no call inside a call, descriptive names, where files live, `styles.ts` and `constants.ts`, the `Card` rule.
