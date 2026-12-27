@@ -95,7 +95,7 @@ describe('createAsk', () => {
         isCovered: true,
         isCutOff: false,
         sources: [{ title: 'Page', url: 'https://example.com/a' }],
-        usage: { topScore: 0.8, answer: { provider: 'fake', promptVersion: 'answer-v1', costUsd: EXPECTED_COST_USD } }
+        usage: { topScore: 0.8, answer: { provider: 'fake', promptVersion: 'answer-v2', costUsd: EXPECTED_COST_USD } }
       }
     ]);
   });

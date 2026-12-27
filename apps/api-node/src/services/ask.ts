@@ -1,5 +1,5 @@
 import { UpstreamError } from '@/clients/upstream-error';
-import { ANSWER_PROMPT_V1, ANSWER_PROMPT_VERSION, NOT_COVERED_MARKER } from '@/prompts/answer-prompt';
+import { ANSWER_PROMPT_V2, ANSWER_PROMPT_VERSION, NOT_COVERED_MARKER } from '@/prompts/answer-prompt';
 import type { AnswerUsage, Ask, AskEvent, AskRequest, AskSource, AskTokenEvent, AskUsage } from '@/types/ask';
 import type { LlmClient, LlmUsage } from '@/types/llm';
 import { AnswerUnavailableError } from '@/types/request-errors';
@@ -78,7 +78,7 @@ const streamAnswerText = async function* ({
   let heldText = '';
   let markerState: MarkerState = 'possible';
 
-  for await (const event of llm.streamAnswer({ systemPrompt: ANSWER_PROMPT_V1, userPrompt, signal })) {
+  for await (const event of llm.streamAnswer({ systemPrompt: ANSWER_PROMPT_V2, userPrompt, signal })) {
     if (event.type === 'finish') {
       const hasText = markerState !== 'possible' || heldText.trim() !== '';
 
