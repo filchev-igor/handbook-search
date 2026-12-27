@@ -1,5 +1,5 @@
 // `pnpm --filter ./apps/api-node smoke:ask "<question>" ["<question>" ...]`: real answers through the whole app, without
-// a server. It uses the real database, embedder and model, so every question is two paid calls.
+// a server. It uses the real database, embedder and model, so every question is one or two paid calls.
 import { z } from 'zod';
 
 import { assembleApp } from '@/assemble-app';

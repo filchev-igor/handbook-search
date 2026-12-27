@@ -140,11 +140,11 @@ pnpm --filter ./apps/api-node smoke:ask "Who is on call at the weekend?" "How do
 
 `LLM_PROVIDER` in `.env` chooses who writes the answer:
 
-| #   | Provider           | Model                   | Price of an answer (estimate) | Needs                |
-| --- | ------------------ | ----------------------- | ----------------------------- | -------------------- |
-| 1   | `gemini` (default) | `gemini-3.5-flash-lite` | about 0.0015 USD              | `GEMINI_API_KEY`     |
-| 2   | `claude`           | `claude-haiku-5-5`      | about 0.0005 USD              | `ANTHROPIC_API_KEY`  |
-| 3   | `ollama`           | `qwen3.5:4b`            | free, slow on a CPU           | the `ollama` service |
+| #   | Provider           | Model                   | Price of an answer (estimate)            | Needs                |
+| --- | ------------------ | ----------------------- | ---------------------------------------- | -------------------- |
+| 1   | `gemini` (default) | `gemini-3.5-flash-lite` | about 0.0007 USD (measured on 3 answers) | `GEMINI_API_KEY`     |
+| 2   | `claude`           | `claude-haiku-5-5`      | about 0.0005 USD                         | `ANTHROPIC_API_KEY`  |
+| 3   | `ollama`           | `qwen3.5:4b`            | free, slow on a CPU                      | the `ollama` service |
 
 The Ollama client is tested only against a local test server so far (decision 43). Each answer logs its provider, model, prompt version, tokens, price and time, but never the question or the text.
 
