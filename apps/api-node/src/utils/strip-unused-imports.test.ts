@@ -47,6 +47,14 @@ describe('stripUnusedImports', () => {
     expect(cleanedSource).toContain('import { relations as defineRelations } from "drizzle-orm/relations";');
   });
 
+  it('sorts the names, so the order of the tables does not change the file', () => {
+    const source = 'import { documents, chunks } from "./schema"\n\nuse(documents, chunks);\n';
+
+    const cleanedSource = stripUnusedImports(source);
+
+    expect(cleanedSource).toContain('import { chunks, documents } from "./schema";');
+  });
+
   it('removes an import with an empty list', () => {
     const source = 'import {  } from "./schema";\nexport const value = 1;\n';
 

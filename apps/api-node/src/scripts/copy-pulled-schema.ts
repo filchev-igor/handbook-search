@@ -1,8 +1,9 @@
 // Second half of `pnpm db:pull`: drizzle-kit pull writes into ./drizzle (ignored by git);
-// this keeps only schema.ts and relations.ts, cleans their imports and moves them to src/db.
+// this keeps only schema.ts and relations.ts, cleans their imports, sorts the tables and moves them to src/db.
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+import { sortDeclarations } from '@/utils/sort-declarations';
 import { ensureModule, stripUnusedImports } from '@/utils/strip-unused-imports';
 
 const PULL_OUTPUT_DIRECTORY = 'drizzle';
@@ -16,7 +17,8 @@ const copyGeneratedFile = async (fileName: string) => {
   const targetPath = path.join(SCHEMA_DIRECTORY, fileName);
   const pulledSource = await readFile(pulledPath, 'utf8');
   const cleanedSource = stripUnusedImports(pulledSource);
-  const moduleSource = ensureModule(cleanedSource);
+  const sortedSource = sortDeclarations(cleanedSource);
+  const moduleSource = ensureModule(sortedSource);
   const targetSource = GENERATED_HEADER + moduleSource;
 
   await writeFile(targetPath, targetSource);
