@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { EmbedTexts, EmbedTextsOptions } from '@/types/embedder';
+import type { EmbeddingRunSettings, EmbedTexts, EmbedTextsOptions } from '@/types/embedder';
 
 import { checkVectorCount, parseEmbeddingAnswer, vectorSchema } from './embedding-batch';
 import { postJson } from './post-json';
@@ -8,6 +8,9 @@ import { postJson } from './post-json';
 export const OLLAMA_EMBEDDING_MODEL = 'embeddinggemma:300m';
 // Long on purpose: the model runs on the CPU, and the first call also loads it into memory.
 const OLLAMA_TIMEOUT_MS = 120_000;
+
+/** Small batches: on a CPU a large one could take longer than the time limit. */
+export const OLLAMA_RUN_SETTINGS: EmbeddingRunSettings = { batchSize: 8, pace: null, usdPerMillionTokens: 0 };
 
 const answerSchema = z.object({
   embeddings: z.array(vectorSchema),

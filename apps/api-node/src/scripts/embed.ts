@@ -1,0 +1,79 @@
+// `pnpm --filter ./apps/api-node embed [--limit <chunks>] [--yes]`: makes the missing vectors of the chunks.
+// Without --yes it only prints the estimate and calls nobody.
+import { parseArgs } from 'node:util';
+
+import { z } from 'zod';
+
+import { createEmbedder } from '@/clients/create-embedder';
+import { parseConfig } from '@/config';
+import { createDatabaseConnection } from '@/db/client';
+import { type BatchReport, embedChunks } from '@/services/embedding/embed-chunks';
+import { type EmbeddingPlan, planEmbedding } from '@/services/embedding/plan-embedding';
+
+const USD_DECIMALS = 3;
+
+const optionsSchema = z.object({
+  limit: z.coerce.number().int().positive().optional(),
+  yes: z.boolean().default(false)
+});
+
+type PlanReport = {
+  plan: EmbeddingPlan;
+  embeddingModel: string;
+};
+
+const readOptions = () => {
+  const { values } = parseArgs({ options: { limit: { type: 'string' }, yes: { type: 'boolean' } } });
+
+  return optionsSchema.parse(values);
+};
+
+const printPlan = ({ plan, embeddingModel }: PlanReport) => {
+  console.table({
+    model: embeddingModel,
+    chunks: plan.chunkCount,
+    calls: plan.batchCount,
+    'tokens (estimate)': plan.tokenEstimate,
+    'minutes (at least)': plan.minutesEstimate ?? 'unknown, runs on this machine',
+    'USD without the free tier': plan.usdEstimate.toFixed(USD_DECIMALS)
+  });
+};
+
+const runEmbed = async () => {
+  const options = readOptions();
+  const config = parseConfig(process.env);
+  const embedder = createEmbedder(config);
+  const connection = createDatabaseConnection(config.DATABASE_URL);
+  const { database } = connection;
+
+  try {
+    const plan = await planEmbedding({ database, embedder, chunkLimit: options.limit });
+
+    printPlan({ plan, embeddingModel: embedder.embeddingModel });
+
+    if (!options.yes) {
+      console.log('Nothing was sent. Add --yes to start.');
+
+      return;
+    }
+
+    const printBatch = ({ batchNumber, chunkCount, tokenCount, latencyMs }: BatchReport) => {
+      console.log('Call', batchNumber, 'of', plan.batchCount, { chunkCount, tokenCount, latencyMs });
+    };
+
+    await embedChunks({ database, embedder, plan, onBatchSaved: printBatch });
+    console.log('Done.');
+  } finally {
+    await connection.close();
+  }
+};
+
+try {
+  await runEmbed();
+} catch (error) {
+  const reason = error instanceof Error ? error.message : 'Unknown error';
+
+  console.error('Embedding stopped:', reason);
+  console.error('Saved batches stay; run the command again to go on.');
+  process.exit(1);
+}

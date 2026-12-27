@@ -28,8 +28,25 @@ export type EmbedQueryOptions = {
   signal?: AbortSignal | undefined;
 };
 
+/** How fast we may call a provider. */
+export type EmbeddingPace = {
+  textsPerMinute: number;
+  tokensPerMinute: number;
+};
+
+/** How a long run should use a provider. */
+export type EmbeddingRunSettings = {
+  /** Texts in one call. */
+  batchSize: number;
+  /** Null for a local model: it has no quota. */
+  pace: EmbeddingPace | null;
+  /** The price without the free tier, for the estimate before a run. */
+  usdPerMillionTokens: number;
+};
+
 /** What the rest of the code depends on; the provider behind it is chosen by config. */
 export type Embedder = {
+  runSettings: EmbeddingRunSettings;
   /** Model, vector size and text format: vectors are comparable only when this value is equal. */
   embeddingModel: string;
   embedDocuments: (options: EmbedDocumentsOptions) => Promise<EmbeddingBatch>;

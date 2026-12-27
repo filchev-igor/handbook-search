@@ -94,6 +94,16 @@ docker compose --profile ollama up -d ollama
 docker compose --profile ollama exec ollama ollama pull embeddinggemma:300m   # about 620 MB, once
 ```
 
+Then make the missing vectors:
+
+```bash
+pnpm --filter ./apps/api-node embed                    # only the estimate: chunks, calls, tokens, time, price
+pnpm --filter ./apps/api-node embed --limit 10 --yes   # a trial run
+pnpm --filter ./apps/api-node embed --yes              # everything that is left
+```
+
+The run keeps to the free tier limits by itself. It can be stopped at any time: every batch is saved at once, and the next run goes on from there. Run it again after each `ingest`: changed pages get new chunks without vectors.
+
 Vectors of different providers or text formats (`EMBEDDING_TEXT_FORMAT`) are not comparable: after a change every chunk needs a new vector.
 
 ### Test database

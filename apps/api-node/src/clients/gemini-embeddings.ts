@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { EmbedTexts, EmbedTextsOptions } from '@/types/embedder';
+import type { EmbeddingRunSettings, EmbedTexts, EmbedTextsOptions } from '@/types/embedder';
 
 import { checkVectorCount, EMBEDDING_DIMENSIONS, parseEmbeddingAnswer, vectorSchema } from './embedding-batch';
 import { postJson } from './post-json';
@@ -8,6 +8,16 @@ import { postJson } from './post-json';
 export const GEMINI_EMBEDDING_MODEL = 'gemini-embedding-2';
 const GEMINI_API_URL = 'https://generativelanguage.googleapis.com';
 const GEMINI_TIMEOUT_MS = 30_000;
+
+/*
+ * The free tier allows 100 requests and 30,000 tokens a minute (AI Studio, December 2026). We stay at 80%: the count of
+ * tokens is partly an estimate. Every text is counted as a request, the stricter of the two ways Google may count.
+ */
+export const GEMINI_RUN_SETTINGS: EmbeddingRunSettings = {
+  batchSize: 20,
+  pace: { textsPerMinute: 80, tokensPerMinute: 24_000 },
+  usdPerMillionTokens: 0.2
+};
 
 const answerSchema = z.object({
   embeddings: z.array(z.object({ values: vectorSchema })),
