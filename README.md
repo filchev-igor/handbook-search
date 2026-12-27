@@ -132,6 +132,12 @@ curl -N http://127.0.0.1:3000/api/ask -H 'Content-Type: application/json' -d '{"
 
 The stream is a number of `token` events and one last event: `done` with the source pages (or `"isCovered":false` when the handbook does not cover the question), or `error`. A question is "not covered" when no part reaches `RELEVANCE_THRESHOLD`, or when the model finds no answer in the parts it got.
 
+Or without a running server, one or several questions at once; every question is one call to the embedding provider and at most one to the model:
+
+```bash
+pnpm --filter ./apps/api-node smoke:ask "Who is on call at the weekend?" "How do I bake bread?"
+```
+
 `LLM_PROVIDER` in `.env` chooses who writes the answer:
 
 | #   | Provider           | Model                   | Price of an answer (estimate) | Needs                |
