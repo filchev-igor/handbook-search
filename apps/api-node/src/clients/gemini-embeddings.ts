@@ -38,7 +38,7 @@ export const createGeminiEmbeddings = ({
   const url = `${baseUrl}/v1beta/models/${GEMINI_EMBEDDING_MODEL}:batchEmbedContents`;
 
   return async ({ texts, signal }: EmbedTextsOptions) => {
-    const answer = await postJson({
+    const rawAnswer = await postJson({
       url,
       // In a header, not in the URL: URLs end up in logs.
       headers: { 'x-goog-api-key': apiKey },
@@ -47,7 +47,7 @@ export const createGeminiEmbeddings = ({
       retryDelayMs,
       signal
     });
-    const { embeddings, usageMetadata } = parseEmbeddingAnswer({ schema: answerSchema, answer });
+    const { embeddings, usageMetadata } = parseEmbeddingAnswer({ schema: answerSchema, rawAnswer });
     const batch = {
       vectors: embeddings.map((embedding) => embedding.values),
       inputTokens: usageMetadata?.promptTokenCount ?? null

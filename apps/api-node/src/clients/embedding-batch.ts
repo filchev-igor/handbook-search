@@ -15,14 +15,14 @@ type BatchCheck = {
   textCount: number;
 };
 
-type AnswerCheck<Answer> = {
-  schema: z.ZodType<Answer>;
-  answer: unknown;
+type AnswerCheck<ParsedAnswer> = {
+  schema: z.ZodType<ParsedAnswer>;
+  rawAnswer: unknown;
 };
 
 /** Checks the shape of a provider's answer; a wrong vector size stops here and never reaches the database. */
-export const parseEmbeddingAnswer = <Answer>({ schema, answer }: AnswerCheck<Answer>) => {
-  const parsed = schema.safeParse(answer);
+export const parseEmbeddingAnswer = <ParsedAnswer>({ schema, rawAnswer }: AnswerCheck<ParsedAnswer>) => {
+  const parsed = schema.safeParse(rawAnswer);
 
   if (!parsed.success) {
     const [firstIssue] = parsed.error.issues;

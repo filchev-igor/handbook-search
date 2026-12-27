@@ -23,7 +23,7 @@ export const createOllamaEmbeddings = ({ baseUrl, retryDelayMs }: OllamaOptions)
   const url = new URL('/api/embed', baseUrl).href;
 
   return async ({ texts, signal }: EmbedTextsOptions) => {
-    const answer = await postJson({
+    const rawAnswer = await postJson({
       url,
       // Without `truncate: false` a text above 2,048 tokens would be cut silently.
       body: { model: OLLAMA_EMBEDDING_MODEL, input: texts, truncate: false },
@@ -31,7 +31,7 @@ export const createOllamaEmbeddings = ({ baseUrl, retryDelayMs }: OllamaOptions)
       retryDelayMs,
       signal
     });
-    const parsedAnswer = parseEmbeddingAnswer({ schema: answerSchema, answer });
+    const parsedAnswer = parseEmbeddingAnswer({ schema: answerSchema, rawAnswer });
     const batch = { vectors: parsedAnswer.embeddings, inputTokens: parsedAnswer.prompt_eval_count ?? null };
 
     return checkVectorCount({ batch, textCount: texts.length });
