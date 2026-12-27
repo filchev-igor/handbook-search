@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 
 import { UpstreamError } from './upstream-error';
 
-const MAX_ATTEMPTS = 4;
+const MAX_RETRIES = 3;
 const DEFAULT_RETRY_DELAY_MS = 1_000;
 const BACKOFF_FACTOR = 2;
 const HTTP_TOO_MANY_REQUESTS = 429;
@@ -62,23 +62,31 @@ const parseJson = (responseText: string): unknown => {
  * Repeats only on 429 and 5xx, so use it only for calls that are safe to repeat.
  */
 export const postJson = async ({ retryDelayMs = DEFAULT_RETRY_DELAY_MS, ...request }: PostOptions) => {
-  for (let attempt = 1; ; attempt += 1) {
-    const { status, isSuccessful, responseText } = await sendRequest(request);
+  let response = await sendRequest(request);
 
-    if (isSuccessful) {
-      return parseJson(responseText);
+  for (let retry = 1; retry <= MAX_RETRIES; retry += 1) {
+    // 429 (too many requests) and 5xx (the service is failing) may pass if we wait; a success or another 4xx will not change.
+    // Read again in every round, because `response` is a new one each time.
+    const isTemporaryFailure = response.status === HTTP_TOO_MANY_REQUESTS || response.status >= HTTP_SERVER_ERROR_MIN;
+
+    if (!isTemporaryFailure) {
+      break;
     }
 
-    const isTemporary = status === HTTP_TOO_MANY_REQUESTS || status >= HTTP_SERVER_ERROR_MIN;
-
-    if (!isTemporary || attempt === MAX_ATTEMPTS) {
-      const errorText = responseText.slice(0, ERROR_TEXT_MAX_LENGTH);
-
-      throw new UpstreamError({ message: `The service answered ${String(status)}: ${errorText}`, status });
-    }
-
-    const delayMs = retryDelayMs * BACKOFF_FACTOR ** (attempt - 1);
+    // Each pause is twice as long as the one before: 1,000 × 2⁰ = 1 s, 1,000 × 2¹ = 2 s, 1,000 × 2² = 4 s.
+    const delayMs = retryDelayMs * BACKOFF_FACTOR ** (retry - 1);
 
     await sleep(delayMs, undefined, { signal: request.signal });
+    response = await sendRequest(request);
   }
+
+  const { status, isSuccessful, responseText } = response;
+
+  if (!isSuccessful) {
+    const errorText = responseText.slice(0, ERROR_TEXT_MAX_LENGTH);
+
+    throw new UpstreamError({ message: `The service answered ${String(status)}: ${errorText}`, status });
+  }
+
+  return parseJson(responseText);
 };
