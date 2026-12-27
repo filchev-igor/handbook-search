@@ -86,3 +86,6 @@ jobs:
 
       - name: Types and tests
         run: pnpm check
+
+      - name: Build the web app
+        run: pnpm --filter ./apps/web build
