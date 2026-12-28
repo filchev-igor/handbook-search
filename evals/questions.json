@@ -123,7 +123,8 @@
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/downtime_credits_workflow/"],
       "keyFacts": [
         "Monthly uptime must be below 99.9%",
-        "The claim must be submitted within 30 days after the affected month ends"
+        "The claim must be submitted within 30 days after the affected month ends",
+        "The compensation is a credit, applied to the next invoice by default"
       ]
     },
     {
@@ -348,8 +349,8 @@
       "topic": "close"
     },
     {
-      "id": "none-phone-number",
-      "question": "What phone number can customers call to reach GitLab Support?",
+      "id": "none-notice-period",
+      "question": "How many weeks of notice must a Support Engineer give when they resign?",
       "isCovered": false,
       "topic": "close"
     },
