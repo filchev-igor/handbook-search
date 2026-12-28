@@ -177,6 +177,8 @@ pnpm --filter ./apps/api-node embed --database handbook_chunks_800          # th
 pnpm evals --backend node --only search --database handbook_chunks_800 --yes
 ```
 
+For every database but the main one `ingest` needs `--chunk-size`, and for `handbook_chunks_<size>` it must be the size in the name: another size would replace all chunks and delete their paid vectors.
+
 For another text format, put `EMBEDDING_TEXT_FORMAT=content` before both `embed` and `evals`: the search uses only vectors made with the format of the config.
 
 ### Test database

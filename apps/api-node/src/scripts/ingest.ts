@@ -8,7 +8,7 @@ import { z } from 'zod';
 import { parseConfig } from '@/config';
 import { createDatabaseConnection } from '@/db/client';
 import { ingestFolder, type IngestReport, type PageOutcome } from '@/services/ingest/ingest-folder';
-import { CHUNK_SIZE_TOKENS } from '@/utils/chunk-page';
+import { checkChunkSize } from '@/utils/check-chunk-size';
 import { readErrorReason } from '@/utils/read-error-reason';
 import { replaceDatabaseName } from '@/utils/replace-database-name';
 
@@ -23,15 +23,6 @@ const optionsSchema = z.object({
   chunkSizeTokens: z.coerce.number().int().min(MIN_CHUNK_SIZE_TOKENS).max(MAX_CHUNK_SIZE_TOKENS).optional()
 });
 
-type IngestOptions = z.infer<typeof optionsSchema>;
-
-// A new chunk size replaces every chunk of a database, and its vectors, which cost money, go with them.
-const isMainDatabaseAtRisk = ({ database, chunkSizeTokens = CHUNK_SIZE_TOKENS }: IngestOptions) => {
-  const isMainDatabase = database === undefined || database === 'handbook';
-
-  return isMainDatabase && chunkSizeTokens !== CHUNK_SIZE_TOKENS;
-};
-
 const readOptions = () => {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
@@ -43,9 +34,7 @@ const readOptions = () => {
     chunkSizeTokens: values['chunk-size']
   });
 
-  if (isMainDatabaseAtRisk(options)) {
-    throw new Error('Another chunk size needs a database of its own: add --database handbook_<name>');
-  }
+  checkChunkSize({ database: options.database, chunkSizeTokens: options.chunkSizeTokens });
 
   return options;
 };
