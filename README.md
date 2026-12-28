@@ -160,12 +160,24 @@ The Ollama client is tested only against a local test server so far (decision 43
 
 The question set is [evals/questions.json](evals/questions.json): 56 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 9 it does not answer. 40 of the 56 are easy (written from the text of the page) and 16 hard (in other words, with the answer on two pages, or written without opening the handbook).
 
-The search evals check whether an expected page is among the first 1, 3, 5 and 10 chunks, and write a report to [evals/reports/](evals/reports/). When the answer is on two pages, both must be found. One run is 65 calls to the embedding provider (less than 0.001 USD); the answers and the judge come with the next PR of stage 7.
+The search evals check whether an expected page is among the first 1, 3, 5 and 10 chunks, and write a report to [evals/reports/](evals/reports/). When the answer is on two pages, both must be found. One run is 65 calls to the embedding provider (less than 0.001 USD).
 
 ```bash
 pnpm evals --backend node --only search         # only the number of calls
 pnpm evals --backend node --only search --yes   # the run and the report
 ```
+
+The answer evals ask every question through `/api/ask`, then a stronger model, the judge (`gemini-3.8-flash`), marks each key fact as stated or missing, names contradictions and lists the claims that are not in the parts the model saw. The code counts the score. For each wrong answer the report says whether the expected page was among the parts: if not, the search failed, otherwise the model did.
+
+```bash
+pnpm evals --backend node --only answers --parts 5                                          # only the estimate
+pnpm evals --backend node --only answers --parts 5 --questions ip-ban-duration,none-salary --yes   # a trial run, no report
+pnpm evals --backend node --only answers --parts 5 --yes                                    # the run and the report
+pnpm evals --backend node --only answers --parts 10 --yes
+pnpm evals --backend node --only compare                                                    # 5 and 10 parts, free
+```
+
+Every answer and verdict is saved at once in `evals/runs/` (not in git: it holds the text of the handbook), so a stopped run goes on with the same command and pays nothing twice. `--run 2` starts an independent run, to see how much the answers change by chance. `ANSWER_PART_LIMIT` in `.env` sets the number of parts for the app itself, and `EXPOSE_USAGE=true` adds the model and its tokens to the last event of `/api/ask`; the evals turn it on themselves.
 
 Another chunk size is tried in a database of its own, so the paid vectors of the main one stay:
 
