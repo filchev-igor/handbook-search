@@ -59,6 +59,8 @@ pnpm --filter ./apps/api-node dev          # API on http://127.0.0.1:3000 (run i
 curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 ```
 
+Both backends answer only to the names `localhost` and `127.0.0.1`: a request with another `Host` gets a 400, so a website cannot reach the local API through a name of its own (DNS rebinding, decision 92).
+
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
 The web app runs next to the API, in a terminal of its own:
@@ -99,7 +101,7 @@ docker compose run --rm --no-deps api-laravel vendor/bin/pint --test   # without
 node --test apps/api-laravel/docker/check-nginx.js                     # Nginx itself; needs the running backend
 ```
 
-Nginx answers only to the names `localhost` and `127.0.0.1`; a request with another `Host` gets a 400 (decision 92). After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
+After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
 
 ### Loading the handbook
 
