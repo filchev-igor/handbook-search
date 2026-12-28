@@ -38,6 +38,23 @@ export type LlmPrice = {
   usdPerMillionOutputTokens: number;
 };
 
+export type JsonPrompt = Omit<LlmPrompt, 'signal'> & {
+  /** JSON Schema of the answer. The provider follows it, but the caller still checks what came back. */
+  jsonSchema: object;
+};
+
+export type JsonAnswer = {
+  text: string;
+  usage: LlmUsage;
+};
+
+/** A model that answers with JSON, whole and not streamed: for a program, not for a reader. */
+export type JsonModel = {
+  model: string;
+  price: LlmPrice;
+  generateJson: (prompt: JsonPrompt) => Promise<JsonAnswer>;
+};
+
 /** What the rest of the code depends on; the provider behind it is chosen by config. */
 export type LlmClient = {
   provider: string;
