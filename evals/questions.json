@@ -1,0 +1,394 @@
+{
+  "version": "questions-v1",
+  "section": "handbook/support",
+  "questions": [
+    {
+      "id": "lock-with-2fa",
+      "question": "A customer with two-factor authentication typed the wrong password too many times. When does the account unlock?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/reinstating-blocked-accounts/"],
+      "keyFacts": ["The account unlocks automatically", "The waiting period is 10 minutes"]
+    },
+    {
+      "id": "unlock-code-validity",
+      "question": "How long can a user without 2FA use the unlock code from the email before it expires?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/reinstating-blocked-accounts/"],
+      "keyFacts": ["The code is valid for 60 minutes"]
+    },
+    {
+      "id": "2fa-who-files",
+      "question": "An employee of a customer lost the phone with the authenticator app. Can they open the ticket to switch off 2FA themselves?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/2fa-removal/"],
+      "keyFacts": [
+        "The locked-out user cannot file the ticket themselves",
+        "A top-level group owner must submit the ticket on behalf of the user"
+      ]
+    },
+    {
+      "id": "2fa-free-user",
+      "question": "Do we reset two-factor authentication for people on the free plan?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/2fa-removal/"],
+      "keyFacts": ["GitLab Support does not help free users with 2FA resets"]
+    },
+    {
+      "id": "dedicated-log-retention",
+      "question": "How far back can Support look in the logs of a GitLab Dedicated tenant?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/dedicated_logs/"],
+      "keyFacts": ["Logs are kept for 7 days in OpenSearch", "Older logs in S3 are not accessible to Support"]
+    },
+    {
+      "id": "dedicated-log-tagging",
+      "question": "How can a Dedicated customer mark their test requests so that we find them in the logs more easily?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/dedicated_logs/"],
+      "keyFacts": ["Add a custom identifier, such as the ticket ID, to the user-agent field of the requests"]
+    },
+    {
+      "id": "account-on-hold",
+      "question": "Why are all new tickets of one customer rejected with a message to contact their sales rep?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/support_hold/"],
+      "keyFacts": ["The account is on Support Hold", "The reason is an invoice that was not paid on time"]
+    },
+    {
+      "id": "retro-format",
+      "question": "How long should a retrospective after a customer emergency take, and who should lead it?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/customer-emergency-retro/"],
+      "keyFacts": [
+        "About thirty minutes is typically enough",
+        "It is led by someone who was not actively involved in the emergency"
+      ]
+    },
+    {
+      "id": "deleted-container-images",
+      "question": "A customer deleted a project on GitLab.com by mistake. Can we bring back its container images too?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/restore_requests/"],
+      "keyFacts": ["Container images of deleted projects or groups cannot be recovered"]
+    },
+    {
+      "id": "ooo-high-severity",
+      "question": "I go on vacation with an open severity 2 ticket. In what order do I look for somebody to take it over?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/ooo-ticket-management/"],
+      "keyFacts": [
+        "First look for colleagues on the same shift",
+        "Then ask in the regional support channels",
+        "If nobody is found, escalate to the manager"
+      ]
+    },
+    {
+      "id": "ticket-lifecycle-phases",
+      "question": "What stages does a support ticket go through from the first contact to the end?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/ticket_lifecycle/",
+        "https://handbook.gitlab.com/handbook/support/training/"
+      ],
+      "keyFacts": ["Logging", "Triage or routing", "Authorization", "Diagnosis", "Resolution", "Closure"]
+    },
+    {
+      "id": "dmca-address",
+      "question": "Where should someone send a complaint that a repository contains their copyrighted work?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/dmca/"],
+      "keyFacts": ["DMCA requests go to dmca@gitlab.com"]
+    },
+    {
+      "id": "namesquatting-who",
+      "question": "Who is allowed to ask for a username that is taken but not used?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/namesquatting_policy/",
+        "https://handbook.gitlab.com/handbook/support/internal-support/"
+      ],
+      "keyFacts": ["Only a paid customer can request the release of a namespace"]
+    },
+    {
+      "id": "namesquatting-many-owners",
+      "question": "An inactive group that a customer wants to have has eight owners. How many of them do we write to?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/namesquatting_policy/"],
+      "keyFacts": ["At most 3 owners are contacted", "Each owner is contacted in a separate ticket"]
+    },
+    {
+      "id": "downtime-credit-rules",
+      "question": "When does an Ultimate customer get money back because GitLab.com was down, and how soon must they ask?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/downtime_credits_workflow/"],
+      "keyFacts": [
+        "Monthly uptime must be below 99.9%",
+        "The claim must be submitted within 30 days after the affected month ends",
+        "The compensation is a credit, applied to the next invoice by default"
+      ]
+    },
+    {
+      "id": "lost-email-free-user",
+      "question": "A free user can still log in but lost access to the mailbox of the account. What do we tell them?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/lost_emails/"],
+      "keyFacts": ["They should change the email address themselves in their profile settings"]
+    },
+    {
+      "id": "very-breached-definition",
+      "question": "When does a ticket without a first reply count as very breached?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/very_breached_tickets/"],
+      "keyFacts": ["2 business days have passed since the ticket breached its first response time SLA"]
+    },
+    {
+      "id": "logs-after-upgrade",
+      "question": "A free user offers to buy a subscription so that we send them the access logs of their group. Is that possible?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/log_requests/"],
+      "keyFacts": ["A user cannot upgrade to a paid subscription to get access to log requests"]
+    },
+    {
+      "id": "mentee-preparation",
+      "question": "How much should I prepare before I ask a mentor for help with a problem?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/engineering/mentorship/"],
+      "keyFacts": ["Do at least 15 minutes of preparation beforehand"]
+    },
+    {
+      "id": "weekly-ticket-review",
+      "question": "How many tickets should a manager go through with an engineer in their weekly one-on-one?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/managers/support-1-1s/",
+        "https://handbook.gitlab.com/handbook/support/managers/manager-responsibilities/"
+      ],
+      "keyFacts": ["Two tickets"]
+    },
+    {
+      "id": "time-off-buddy-ownership",
+      "question": "Does my time off buddy have to take over all my tickets while I am away?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/support-time-off-buddies/"],
+      "keyFacts": [
+        "The buddy does not have to take ownership of the tickets",
+        "The buddy reviews the tickets each day and acts when one needs attention"
+      ]
+    },
+    {
+      "id": "onboarding-pairing",
+      "question": "How often should an onboarding buddy pair with the new engineer after the first two weeks?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/training/onboarding_buddy/"],
+      "keyFacts": ["At least twice", "Ideally once a week"]
+    },
+    {
+      "id": "module-maintainer-effort",
+      "question": "How much time does it take to look after a training module, and how often must it be reviewed?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/training/training_module_maintainer/"],
+      "keyFacts": ["About 1 to 2 hours per month", "A review at least every 6 months"]
+    },
+    {
+      "id": "gratis-support-limits",
+      "question": "What is not included when a prospect gets support for free?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/gratis-support/",
+        "https://handbook.gitlab.com/handbook/support/priority_prospects/"
+      ],
+      "keyFacts": ["Emergency support", "Upgrade assistance", "Name squatting requests"]
+    },
+    {
+      "id": "failed-jobs-minutes",
+      "question": "A bug on our side made a customer's CI jobs fail. How do we work out how many compute minutes they get?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/saas/compute_minutes_and_storage/"
+      ],
+      "keyFacts": ["Their current compute minutes plus two times the sum of the compute minutes of all failed jobs"]
+    },
+    {
+      "id": "hackerone-license",
+      "question": "How many valid security findings does a bug bounty reporter need for a free license, and what do they get?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/generating_hackerone_reporter_licenses/"
+      ],
+      "keyFacts": ["Three or more valid findings", "A one-year self-hosted Ultimate license", "Up to five users"]
+    },
+    {
+      "id": "nfr-license-owner",
+      "question": "Which team handles not-for-resale licenses for partners now?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/generating_nfr_licenses/"
+      ],
+      "keyFacts": ["Ecosystem Operations manages them", "The support team is no longer needed for it"]
+    },
+    {
+      "id": "weekend-license-scope",
+      "question": "It is Saturday and the license of a paying self-managed customer has run out. How recently must it have expired for us to issue a temporary one?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/license_for_weekend_emergencies/"
+      ],
+      "keyFacts": ["The license must have ended within the last 3 days"]
+    },
+    {
+      "id": "self-managed-trial-extension",
+      "question": "Can we make the trial of a self-managed instance longer?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/trials/"
+      ],
+      "keyFacts": [
+        "A self-managed trial cannot be extended itself",
+        "A trial license must be issued and applied to the instance instead"
+      ]
+    },
+    {
+      "id": "duo-trial-downgrade",
+      "question": "A customer wants to go down to a smaller plan during a Duo trial. Can Support do it?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/duo_trials/"],
+      "keyFacts": ["Downgrading a Duo trial is not possible at the moment", "The customer has to talk to sales"]
+    },
+    {
+      "id": "ase-capacity",
+      "question": "How many customers does one Assigned Support Engineer have, and how much time does each of them get?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/enhanced-support-offerings/offering-assigned-support-engineer/"
+      ],
+      "keyFacts": ["Up to 5 accounts", "8 hours per week for each account"]
+    },
+    {
+      "id": "ase-purchase",
+      "question": "In what ways can a company buy the service of a named support engineer?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/enhanced-support-offerings/offering-assigned-support-engineer/"
+      ],
+      "keyFacts": [
+        "As a part of the Signature Success Plan",
+        "As a standalone add-on for Premium or Ultimate subscriptions"
+      ]
+    },
+    {
+      "id": "star-sla-breach",
+      "question": "How late must the first reply be before a colleague should raise a ticket attention request?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/internal-support/support-ticket-attention-requests/"
+      ],
+      "keyFacts": ["The first-response SLA has been breached by one hour or more"]
+    },
+    {
+      "id": "ai-article-review",
+      "question": "Can a knowledge base article written by AI go online without anybody reading it?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/knowledge-base/kb-lifecycle/",
+        "https://handbook.gitlab.com/handbook/support/knowledge-base/article-creation-workflow/"
+      ],
+      "keyFacts": ["Every article, also an AI-drafted one, must be reviewed by a person before it is published"]
+    },
+    {
+      "id": "docs-or-article",
+      "question": "I am not sure if my finding belongs in the product documentation or in the knowledge base. Where do I start?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/knowledge-base/docs-vs-kb/"],
+      "keyFacts": ["When in doubt, start with a knowledge article"]
+    },
+    {
+      "id": "toolbox-change",
+      "question": "Whose approval do I need to delete a project from the Support Toolbox?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/sig/support-toolbox/"],
+      "keyFacts": ["The approval of the Support Innovation Group (SIG)"]
+    },
+    {
+      "id": "upgrade-call",
+      "question": "How long is the final call before a customer upgrades their instance, and when do we send the link to book it?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/upgrade-assistance/"],
+      "keyFacts": ["The call is 30 minutes", "The link is sent at least 2 to 3 days before the planned upgrade"]
+    },
+    {
+      "id": "us-government-hours",
+      "question": "At what times can a U.S. Government customer with 12x5 support page the on-call engineer?",
+      "isCovered": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/usgovernment_oncall/",
+        "https://handbook.gitlab.com/handbook/support/workflows/customer_emergencies_workflows/"
+      ],
+      "keyFacts": ["Monday through Friday", "From 05:00 to 17:00 Pacific Time"]
+    },
+    {
+      "id": "priority-after-silence",
+      "question": "The customer answered a high priority ticket only after a month. Should I lower its priority?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/setting_ticket_priority/"],
+      "keyFacts": [
+        "The priority stays High if the nature of the problem did not change",
+        "The time the customer takes to answer does not affect the priority"
+      ]
+    },
+    {
+      "id": "ip-ban-duration",
+      "question": "For how long is an IP address blocked after too many failed Git logins, and how many failures does it take?",
+      "isCovered": true,
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/ip-blocks/"],
+      "keyFacts": ["The block lasts 15 minutes", "300 failed authentication requests from one IP address in one minute"]
+    },
+    {
+      "id": "none-salary",
+      "question": "What is the salary range of a Senior Support Engineer?",
+      "isCovered": false,
+      "topic": "close"
+    },
+    {
+      "id": "none-notice-period",
+      "question": "How many weeks of notice must a Support Engineer give when they resign?",
+      "isCovered": false,
+      "topic": "close"
+    },
+    {
+      "id": "none-ultimate-price",
+      "question": "How much does GitLab Ultimate cost per user per month?",
+      "isCovered": false,
+      "topic": "close"
+    },
+    {
+      "id": "none-parental-leave",
+      "question": "How many weeks of parental leave does a support engineer get?",
+      "isCovered": false,
+      "topic": "close"
+    },
+    {
+      "id": "none-laptop-model",
+      "question": "Which laptop model does a new support engineer receive?",
+      "isCovered": false,
+      "topic": "close"
+    },
+    {
+      "id": "none-founders",
+      "question": "Who founded GitLab and in which year?",
+      "isCovered": false,
+      "topic": "close"
+    },
+    {
+      "id": "none-bread",
+      "question": "How do I bake sourdough bread?",
+      "isCovered": false,
+      "topic": "far"
+    },
+    {
+      "id": "none-world-cup",
+      "question": "Which country won the football World Cup in 2022?",
+      "isCovered": false,
+      "topic": "far"
+    }
+  ]
+}
