@@ -60,12 +60,15 @@ describe('formatAnswerReport', () => {
 });
 
 describe('formatComparisonReport', () => {
-  it('keeps the smaller number of parts when the gain is below the rule', () => {
-    const base = { run: RUN, rows: [createRow({ status: 'incorrect' })] };
-    const other = { run: { ...RUN, partLimit: 10 }, rows: [createRow()] };
+  it('keeps the old prompt when the gain of all runs is below the rule, and shows each run', () => {
+    const wrongRun = [createRow({ status: 'incorrect' })];
+    const correctRun = [createRow()];
+    const base = { info: RUN, runs: [wrongRun, wrongRun] };
+    const other = { info: { ...RUN, answerPromptVersion: 'answer-v3' }, runs: [correctRun, wrongRun] };
     const report = formatComparisonReport({ base, other });
 
-    expect(report).toContain('Here: 1 and 0, so **5 parts**.');
-    expect(report).toContain('| 1 | Who is on call? | incorrect | correct |');
+    expect(report).toContain('Here: 1, 0 and 0, so **answer-v2**.');
+    expect(report).toContain('| 2 | Correct answers in each run | 0, 0 | 1, 0 |');
+    expect(report).toContain('| 1 | Who is on call? | incorrect, incorrect | correct, incorrect |');
   });
 });
