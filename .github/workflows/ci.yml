@@ -93,3 +93,57 @@ jobs:
       # After the other tests, not beside them: both use the test database. Playwright builds the web app itself.
       - name: End-to-end tests
         run: pnpm --filter ./apps/web test:e2e
+
+  # Runs beside the Node job, in the same containers as local development.
+  laravel:
+    name: Laravel checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      POSTGRES_DB: handbook
+      POSTGRES_USER: handbook
+      POSTGRES_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # The container writes into the checked out folder, so it needs the user of the runner.
+      - name: Use the user of the runner
+        run: |
+          echo "APP_UID=$(id -u)" >> "$GITHUB_ENV"
+          echo "APP_GID=$(id -g)" >> "$GITHUB_ENV"
+
+      - name: Build the PHP image
+        run: docker compose build --quiet api-laravel
+
+      - name: Start the database
+        run: docker compose up -d --wait db
+
+      - name: Create and migrate the test database
+        run: |
+          docker compose exec -T db createdb -U handbook handbook_test
+          docker compose run --rm -e FLYWAY_URL=jdbc:postgresql://db:5432/handbook_test flyway migrate
+
+      - name: Install dependencies
+        run: docker compose run --rm --no-deps api-laravel composer install --no-interaction --no-progress
+
+      - name: Check composer.json and audit dependencies
+        run: |
+          docker compose run --rm --no-deps api-laravel composer validate
+          docker compose run --rm --no-deps api-laravel composer audit --locked --ignore-severity=low --ignore-severity=medium
+
+      - name: Code style (Pint)
+        run: docker compose run --rm --no-deps api-laravel vendor/bin/pint --test
+
+      - name: Static analysis (PHPStan)
+        run: docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
+      - name: Tests (PHPUnit)
+        run: docker compose run --rm api-laravel vendor/bin/phpunit
+
+      # The healthcheck of Nginx asks /api/health, so this fails when Nginx, PHP-FPM or the database does not work.
+      - name: The whole backend starts
+        run: docker compose --profile laravel up -d --wait --wait-timeout 60 api-laravel-nginx
+
+      - name: Logs of a failed run
+        if: failure()
+        run: docker compose --profile laravel logs --tail 50

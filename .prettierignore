@@ -1,4 +1,6 @@
 pnpm-lock.yaml
+composer.lock
+vendor/
 node_modules/
 dist/
 coverage/
