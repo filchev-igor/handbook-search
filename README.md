@@ -96,7 +96,10 @@ Checks (the CI runs the same, plus `composer audit`); the tests need the [test d
 docker compose run --rm api-laravel vendor/bin/phpunit
 docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G
 docker compose run --rm --no-deps api-laravel vendor/bin/pint --test   # without --test it fixes the style
+node --test apps/api-laravel/docker/check-nginx.js                     # Nginx itself; needs the running backend
 ```
+
+Nginx answers only to the names `localhost` and `127.0.0.1`; a request with another `Host` gets a 400 (decision 92). After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
 
 ### Loading the handbook
 
