@@ -66,6 +66,50 @@ describe('GET /api/health', () => {
   });
 });
 
+describe('the Host of a request', () => {
+  it.each(['localhost', 'localhost:5173', '127.0.0.1:3000', 'LOCALHOST'])('is accepted when it is %s', async (host) => {
+    const app = createApp(createWorkingPing());
+
+    const response = await app.inject({ method: 'GET', url: '/api/health', headers: { host } });
+
+    expect(response.statusCode).toBe(200);
+  });
+
+  it.each(['evil.example', 'evil.example:3000', 'localhost.evil.example', '127.0.0.1.evil.example'])(
+    'is refused with 400 when it is %s',
+    async (host) => {
+      const app = createApp(createWorkingPing());
+
+      const response = await app.inject({ method: 'GET', url: '/api/health', headers: { host } });
+
+      expect(response.statusCode).toBe(400);
+      expect(response.json()).toEqual({ status: 400, code: 'BAD_REQUEST', message: 'The request is not valid.' });
+    }
+  );
+
+  it('is checked before a paid search starts', async () => {
+    const app = createApp(createWorkingPing());
+
+    // The search of this app always fails with a 500, so a 400 means that it was not called.
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/search',
+      headers: { host: 'evil.example' },
+      payload: { query: 'Who is on call?' }
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('is checked for an unknown route too', async () => {
+    const app = createApp(createWorkingPing());
+
+    const response = await app.inject({ method: 'GET', url: '/api/unknown', headers: { host: 'evil.example' } });
+
+    expect(response.statusCode).toBe(400);
+  });
+});
+
 describe('errors', () => {
   it('answers an unknown route with 404 in the error format', async () => {
     const app = createApp(createWorkingPing());

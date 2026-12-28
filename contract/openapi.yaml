@@ -5,6 +5,8 @@ info:
   description: >
     One contract for both backends (apps/api-node and apps/api-laravel).
     An API change is a change here first, then in both backends.
+    Every path answers only requests with the Host localhost or 127.0.0.1 (any port); another Host gets a 400 with the
+    code BAD_REQUEST, as a protection from DNS rebinding.
 servers:
   - url: http://127.0.0.1:3000
     description: api-node, local development
@@ -26,6 +28,12 @@ paths:
               example:
                 status: ok
                 database: up
+        '400':
+          description: The Host of the request is not allowed (code BAD_REQUEST).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
         '503':
           description: The API works but the database does not answer.
           content:

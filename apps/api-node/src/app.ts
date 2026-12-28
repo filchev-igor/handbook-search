@@ -6,11 +6,14 @@ import { registerHealthRoute } from '@/routes/health';
 import { registerSearchRoute } from '@/routes/search';
 import type { Ask } from '@/types/ask';
 import type { ErrorBody } from '@/types/errors';
+import { InvalidRequestError } from '@/types/request-errors';
 import type { Search } from '@/types/search';
 import { createErrorBody } from '@/utils/create-error-body';
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_INTERNAL_ERROR = 500;
+// The same names as server_name in apps/api-laravel/docker/nginx.conf.
+const ALLOWED_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 
 type AppOptions = {
   logLevel: Config['LOG_LEVEL'];
@@ -42,6 +45,24 @@ const handleUnknownRoute = (_request: FastifyRequest, reply: FastifyReply) => {
   return reply.code(HTTP_NOT_FOUND).send(errorBody);
 };
 
+/**
+ * DNS rebinding: a website points its own name at 127.0.0.1, the browser then takes this API for a part of that website,
+ * and neither CORS nor the local port protects it. The Host stays foreign.
+ */
+const checkRequestHost = (request: FastifyRequest) => {
+  // Without the port: `localhost:5173` from the proxy of Vite is `localhost`.
+  const hostname = request.hostname.toLowerCase();
+
+  if (!ALLOWED_HOSTNAMES.has(hostname)) {
+    const hostError = new InvalidRequestError('The Host of the request is not allowed');
+
+    return Promise.reject(hostError);
+  }
+
+  // Fastify goes on when the promise of a hook is fulfilled.
+  return Promise.resolve();
+};
+
 export const buildApp = ({ logLevel, isUsageExposed = false, ping, search, ask }: AppOptions) => {
   const app = Fastify({
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] }
@@ -49,6 +70,8 @@ export const buildApp = ({ logLevel, isUsageExposed = false, ping, search, ask }
 
   app.setErrorHandler(handleRequestError);
   app.setNotFoundHandler(handleUnknownRoute);
+  // The first step of every request, before its body is read; also for unknown routes.
+  app.addHook('onRequest', checkRequestHost);
   registerHealthRoute({ app, ping });
   registerSearchRoute({ app, search });
   registerAskRoute({ app, ask, isUsageExposed });
