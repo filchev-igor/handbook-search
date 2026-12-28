@@ -5,8 +5,3 @@ packages:
 # esbuild: denied; its script only checks the platform binary, which tsx and drizzle-kit already get as a package.
 allowBuilds:
   esbuild: false
-# pnpm holds back versions younger than a day. These two were checked by hand on 2026-12-27 (decision 57).
-# Remove the list once they are older than a day.
-minimumReleaseAgeExclude:
-  - '@tanstack/query-core@5.108.11'
-  - '@tanstack/react-query@5.108.11'
