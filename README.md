@@ -181,6 +181,50 @@ For every database but the main one `ingest` needs `--chunk-size`, and for `hand
 
 For another text format, put `EMBEDDING_TEXT_FORMAT=content` before both `embed` and `evals`: the search uses only vectors made with the format of the config.
 
+### Databases
+
+All of them live in one PostgreSQL container (`docker compose up -d db`), in the Docker volume `db-data`:
+
+| #   | Database                | What is in it                                                     | Can it be dropped        |
+| --- | ----------------------- | ----------------------------------------------------------------- | ------------------------ |
+| 1   | `handbook`              | the main one: chunks of 400 tokens, 3,030 paid vectors            | **no**                   |
+| 2   | `handbook_chunks_200`   | stage 7 evals: chunks of 200 tokens                               | yes                      |
+| 3   | `handbook_chunks_800`   | stage 7 evals: chunks of 800 tokens                               | yes                      |
+| 4   | `handbook_content_only` | stage 7 evals: chunks of 400 tokens, vectors without the headings | yes                      |
+| 5   | `handbook_test`         | the tests; empty between the runs                                 | yes, see "Test database" |
+
+Databases 1 to 4 carry a comment that says the same; `\l+` shows it:
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d postgres -c "\l+ handbook*"'
+```
+
+The experimental ones stay until the end of the project. To free the space, drop them; the command asks before each one. Making one again takes `ingest` and `embed` (about 0.13 USD):
+
+```bash
+docker compose exec db sh -c 'for name in handbook_chunks_200 handbook_chunks_800 handbook_content_only; do dropdb -U "$POSTGRES_USER" --interactive $name; done'
+```
+
+#### Backups
+
+The vectors are paid and the volume can be lost, so save the databases after each paid `embed` run. This writes one file for each `handbook*` database (together about 52 MB) to a folder outside the repository; a second run on the same day replaces the files:
+
+```bash
+folder=~/backups/handbook-search/$(date +%F); mkdir -p "$folder"
+for name in $(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -At -c "SELECT datname FROM pg_database WHERE starts_with(datname, \$\$handbook\$\$)"'); do
+  docker compose exec -T db sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc $name" > "$folder/$name.dump" && echo "saved $name" || echo "FAILED $name"
+done
+```
+
+To restore one database, put its name in `name` and the date of the backup in the path:
+
+```bash
+name=handbook
+docker compose exec -T db sh -c "createdb -U \"\$POSTGRES_USER\" $name; pg_restore -U \"\$POSTGRES_USER\" -d $name --single-transaction" < ~/backups/handbook-search/2026-12-28/$name.dump
+```
+
+It works for a missing or an empty database. After the loss of the volume, start `db` and restore before `flyway migrate`: the file holds the tables and the list of applied migrations. The message `database "handbook" already exists` is fine then. A database that already has tables is refused and stays as it was. The comments on the databases are not in the files.
+
 ### Test database
 
 Tests that write to PostgreSQL use a separate database, `handbook_test`, never the main one. Create it once, then set `TEST_DATABASE_URL` in `.env` (see `.env.example`):
