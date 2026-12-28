@@ -1,4 +1,4 @@
-import type { SearchRow, SearchSummary } from './measure-search';
+import { findMisses, type SearchRow, type SearchSummary } from './measure-search';
 
 const PERCENT = 100;
 const SCORE_DECIMALS = 3;
@@ -53,9 +53,16 @@ const formatQuestionRow = (row: SearchRow, index: number) => {
   return formatRow([index + 1, row.id, row.group, rank, row.topScore.toFixed(SCORE_DECIMALS), row.tokens]);
 };
 
+const formatMissRow = (row: SearchRow, index: number) => {
+  const { questionText, expectedPages, foundPages, rank } = row;
+  const place = rank ?? 'not in the first 20';
+
+  return formatRow([index + 1, questionText, expectedPages.join('<br>'), place, foundPages.join('<br>')]);
+};
+
 /** A report in markdown, so GitHub shows it as a page. */
 export const formatSearchReport = ({ run, summary, rows }: ReportOptions) => {
-  const { hitCount, coveredCount } = summary;
+  const misses = findMisses(rows);
 
   const lines = [
     `# Search evals: ${run.database}`,
@@ -70,14 +77,23 @@ export const formatSearchReport = ({ run, summary, rows }: ReportOptions) => {
     '',
     formatRow(['#', 'Metric', 'Value']),
     formatRow(['---', '---', '---']),
-    formatRow([1, 'Hit rate at 5', `${formatShare(summary.hitRate)} (${String(hitCount)} of ${String(coveredCount)})`]),
-    formatRow([2, 'Hit rate within 2,000 tokens', formatShare(summary.budgetHitRate)]),
-    formatRow([3, 'Expected page in the first place', formatShare(summary.firstPlaceRate)]),
-    formatRow([4, 'MRR (top 20)', summary.meanReciprocalRank.toFixed(SCORE_DECIMALS)]),
-    formatRow([5, 'Tokens of the first 5 parts, average', summary.meanTokens]),
-    formatRow([6, 'Best scores, covered questions', formatScoreRange({ rows, group: 'covered' })]),
-    formatRow([7, 'Best scores, not covered, close in topic', formatScoreRange({ rows, group: 'close' })]),
-    formatRow([8, 'Best scores, not covered, far', formatScoreRange({ rows, group: 'far' })]),
+    formatRow([1, 'Covered questions', summary.coveredCount]),
+    formatRow([2, 'Hit rate at 1', formatShare(summary.hitRateAt1)]),
+    formatRow([3, 'Hit rate at 3', formatShare(summary.hitRateAt3)]),
+    formatRow([4, '**Hit rate at 5**', formatShare(summary.hitRateAt5)]),
+    formatRow([5, 'Hit rate at 10', formatShare(summary.hitRateAt10)]),
+    formatRow([6, 'Hit rate within 2,000 tokens', formatShare(summary.budgetHitRate)]),
+    formatRow([7, 'MRR (top 20)', summary.meanReciprocalRank.toFixed(SCORE_DECIMALS)]),
+    formatRow([8, 'Tokens of the first 5 parts, average', summary.meanTokens]),
+    formatRow([9, 'Best scores, covered questions', formatScoreRange({ rows, group: 'covered' })]),
+    formatRow([10, 'Best scores, not covered, close in topic', formatScoreRange({ rows, group: 'close' })]),
+    formatRow([11, 'Best scores, not covered, far', formatScoreRange({ rows, group: 'far' })]),
+    '',
+    `Misses at 5: ${String(misses.length)}`,
+    '',
+    formatRow(['#', 'Question', 'Expected page', 'Its place', 'Pages of the first 5 parts']),
+    formatRow(['---', '---', '---', '---', '---']),
+    ...misses.map((row, i) => formatMissRow(row, i)),
     '',
     formatRow(['#', 'Question', 'Group', 'Rank', 'Best score', 'Tokens of 5 parts']),
     formatRow(['---', '---', '---', '---', '---', '---']),

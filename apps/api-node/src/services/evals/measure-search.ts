@@ -22,18 +22,23 @@ export type SearchRow = {
   group: 'covered' | 'close' | 'far';
   /** The place of the first part of an expected page, from 1; null when it was not found or nothing is expected. */
   rank: number | null;
-  isHit: boolean;
   isHitInBudget: boolean;
   topScore: number;
   /** The tokens of the first five parts. */
   tokens: number;
+  questionText: string;
+  expectedPages: string[];
+  /** The pages of the first five parts, each once, the best first. */
+  foundPages: string[];
 };
 
 export type SearchSummary = {
   coveredCount: number;
-  hitCount: number;
-  hitRate: number;
-  firstPlaceRate: number;
+  hitRateAt1: number;
+  hitRateAt3: number;
+  /** The main number: /api/ask shows the model five parts. */
+  hitRateAt5: number;
+  hitRateAt10: number;
   budgetHitRate: number;
   meanReciprocalRank: number;
   meanTokens: number;
@@ -89,16 +94,24 @@ export const measureQuestion = ({ question, parts }: QuestionSearch): SearchRow 
   const rank = findRank({ question, parts });
   const budgetPartCount = countPartsInBudget(parts);
   const shownParts = parts.slice(0, PART_LIMIT);
+  const foundPages = new Set(shownParts.map((part) => part.url));
 
   return {
     id: question.id,
     group: question.isCovered ? 'covered' : question.topic,
     rank,
-    isHit: rank !== null && rank <= PART_LIMIT,
     isHitInBudget: rank !== null && rank <= budgetPartCount,
     topScore: parts[0]?.score ?? 0,
-    tokens: countTokens(shownParts)
+    tokens: countTokens(shownParts),
+    questionText: question.question,
+    expectedPages: question.isCovered ? question.expectedPages : [],
+    foundPages: [...foundPages]
   };
+};
+
+/** The covered questions whose page the model would not see. */
+export const findMisses = (rows: SearchRow[]) => {
+  return rows.filter(({ group, rank }) => group === 'covered' && (rank === null || rank > PART_LIMIT));
 };
 
 /** The numbers of the covered questions; the others have no expected page, so only their scores matter. */
@@ -107,11 +120,16 @@ export const summarizeSearch = (rows: SearchRow[]): SearchSummary => {
   // 1 for the first place, 0.5 for the second, 0 when the page was not found.
   const reciprocalRanks = coveredRows.map(({ rank }) => (rank === null ? 0 : 1 / rank));
 
+  const calculateHitRate = (partCount: number) => {
+    return calculateShare(coveredRows.map(({ rank }) => rank !== null && rank <= partCount));
+  };
+
   return {
     coveredCount: coveredRows.length,
-    hitCount: coveredRows.filter((row) => row.isHit).length,
-    hitRate: calculateShare(coveredRows.map((row) => row.isHit)),
-    firstPlaceRate: calculateShare(coveredRows.map((row) => row.rank === 1)),
+    hitRateAt1: calculateHitRate(1),
+    hitRateAt3: calculateHitRate(3),
+    hitRateAt5: calculateHitRate(PART_LIMIT),
+    hitRateAt10: calculateHitRate(10),
     budgetHitRate: calculateShare(coveredRows.map((row) => row.isHitInBudget)),
     meanReciprocalRank: calculateMean(reciprocalRanks),
     meanTokens: Math.round(calculateMean(coveredRows.map((row) => row.tokens)))
