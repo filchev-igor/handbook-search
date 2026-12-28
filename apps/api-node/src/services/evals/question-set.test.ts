@@ -1,10 +1,7 @@
-import { fileURLToPath } from 'node:url';
-
 import { describe, expect, it } from 'vitest';
 
+import { QUESTIONS_FILE } from './eval-paths';
 import { parseQuestionSet, readQuestionSet } from './question-set';
-
-const QUESTIONS_FILE = fileURLToPath(new URL('../../../../../evals/questions.json', import.meta.url));
 
 const createCoveredQuestion = (changes: Record<string, unknown> = {}) => {
   return {
