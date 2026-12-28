@@ -52,6 +52,42 @@ services:
       timeout: 5s
       retries: 5
 
+  # PHP-FPM with the code mounted: `docker compose --profile laravel up`. It speaks FastCGI, not HTTP, so Nginx is in front.
+  api-laravel:
+    build: ./apps/api-laravel
+    profiles: ['laravel']
+    # The owner of the files on the host, so Composer does not leave files of root.
+    user: '${APP_UID:-1000}:${APP_GID:-1000}'
+    environment:
+      DB_HOST: db
+      DB_DATABASE: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      DB_USERNAME: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # Read by libpq, the PostgreSQL client: no writes, and 10 s for a query, as in api-node.
+      PGOPTIONS: -c default_transaction_read_only=on -c statement_timeout=10s
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      COMPOSER_HOME: /tmp/composer
+    volumes:
+      - ./apps/api-laravel:/app
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api-laravel-nginx:
+    image: nginx:1.30.9-alpine
+    profiles: ['laravel']
+    ports:
+      - '127.0.0.1:${LARAVEL_PORT:-8000}:8080'
+    volumes:
+      - ./apps/api-laravel/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - api-laravel
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/api/health']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
 volumes:
   db-data:
   ollama-models:
