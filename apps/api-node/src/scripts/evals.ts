@@ -114,7 +114,9 @@ const runEvals = async () => {
   await mkdir(REPORTS_DIRECTORY, { recursive: true });
   await writeFile(reportPath, report);
 
-  console.table(summarizeByDifficulty(rows));
+  const summaries = summarizeByDifficulty(rows);
+
+  console.table(summaries);
   console.log('Report:', reportPath);
 };
 

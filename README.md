@@ -158,9 +158,9 @@ The Ollama client is tested only against a local test server so far (decision 43
 
 ### Evals
 
-The question set is [evals/questions.json](evals/questions.json): 40 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 8 it does not answer.
+The question set is [evals/questions.json](evals/questions.json): 56 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 9 it does not answer. 40 of the 56 are easy (written from the text of the page) and 16 hard (in other words, with the answer on two pages, or written without opening the handbook).
 
-The search evals check whether an expected page is among the first 1, 3, 5 and 10 chunks, and write a report to [evals/reports/](evals/reports/). One run is 48 calls to the embedding provider (less than 0.001 USD); the answers and the judge come with the next PR of stage 7.
+The search evals check whether an expected page is among the first 1, 3, 5 and 10 chunks, and write a report to [evals/reports/](evals/reports/). When the answer is on two pages, both must be found. One run is 65 calls to the embedding provider (less than 0.001 USD); the answers and the judge come with the next PR of stage 7.
 
 ```bash
 pnpm evals --backend node --only search         # only the number of calls
