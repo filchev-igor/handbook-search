@@ -11,7 +11,7 @@ Portfolio project: backend (Node.js and PHP), AI engineering (RAG, streaming, ev
 - Repository: `filchev-igor/handbook-search`, public. Branch prefix: `HS`.
 - Code, comments, names, commits, branches, PRs, `README.md` and `docs/` are in English.
 - Decisions go to `docs/decisions.md`; eval numbers go to `evals/reports/`.
-- Checks before a PR: `pnpm check`, `pnpm lint`, `pnpm format:check`; when Laravel changed, also Pint, PHPStan and `php artisan test` (commands below).
+- Checks before a PR: `pnpm check`, `pnpm lint`, `pnpm format:check`; when Laravel changed, also Pint, PHPStan and PHPUnit (commands below).
 
 ## Layout and stack
 ```
@@ -39,7 +39,7 @@ Scripts are created in the stage named in brackets; until then they do not exist
 - Node and web: `pnpm install --frozen-lockfile`; `pnpm check` (types + tests), `pnpm lint`, `pnpm format`, `pnpm format:check` (stage 2)
 - ingest and embed: `pnpm --filter ./apps/api-node ingest <folder>` (stage 3); `pnpm --filter ./apps/api-node embed` (stage 4, may cost money)
 - evals: `pnpm evals --backend node|laravel` (stage 7, costs money)
-- Laravel (stage 8): `docker compose exec api-laravel php artisan test`, `docker compose exec api-laravel vendor/bin/pint --dirty`, `docker compose exec api-laravel vendor/bin/phpstan analyse`
+- Laravel (stage 8): `docker compose run --rm api-laravel vendor/bin/phpunit`, `docker compose run --rm --no-deps api-laravel vendor/bin/pint`, `docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G`
 - the whole app with one backend: `docker compose --profile node up` or `docker compose --profile laravel up`
 - dev servers (`pnpm dev ...`, `docker compose up` without `-d`): I run them in separate terminals; never start them in the session.
 

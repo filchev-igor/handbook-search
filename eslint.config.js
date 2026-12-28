@@ -41,6 +41,7 @@ export default defineConfig(
       '**/node_modules/',
       '**/dist/',
       '**/coverage/',
+      '**/vendor/',
       'interview/',
       'worklog/',
       '.claude/',

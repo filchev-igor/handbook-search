@@ -16,6 +16,8 @@ coverage/
 playwright-report/
 test-results/
 *.tsbuildinfo
+.phpstan.cache/
+.phpunit.cache/
 
 # Logs and OS / IDE files
 *.log

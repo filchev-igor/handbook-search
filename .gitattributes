@@ -5,3 +5,4 @@
 apps/api-node/src/db/schema.ts linguist-generated=true
 apps/api-node/src/db/relations.ts linguist-generated=true
 pnpm-lock.yaml linguist-generated=true
+apps/api-laravel/composer.lock linguist-generated=true
