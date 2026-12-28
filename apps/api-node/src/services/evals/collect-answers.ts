@@ -1,5 +1,6 @@
 import type { JsonModel, LlmPrice } from '@/types/llm';
 import { estimateCost } from '@/utils/estimate-cost';
+import { runInParallel } from '@/utils/run-in-parallel';
 
 import type { AnswerClient } from './answer-client';
 import { judgeAnswer } from './judge-answer';
@@ -12,6 +13,9 @@ import {
   type VerdictRecord,
   verdictRecordSchema
 } from './run-records';
+
+// Nobody measures the time of the judge, so it does not have to go one by one; far below the limits of Tier 1.
+const PARALLEL_VERDICTS = 5;
 
 /** What the answers must be made with; an answer of another model or prompt stops the run. */
 export type AnswerSetup = {
@@ -87,7 +91,10 @@ const askQuestion = async ({ client, question, setup }: AskOptions): Promise<Ans
   return { id: question.id, text, isCovered, isCutOff, usage, costUsd, firstTextMs, totalMs, parts };
 };
 
-/** Asks the questions that have no saved answer yet, and returns the answers of all of them. */
+/**
+ * Asks the questions that have no saved answer yet, and returns the answers of all of them.
+ * One after another: we measure their time, and answers written side by side would slow each other down.
+ */
 export const collectAnswers = async ({ client, questions, setup, filePath, onSaved }: AnswersOptions) => {
   const savedAnswers = await readRecords({ filePath, schema: answerRecordSchema });
   const savedIds = new Set(savedAnswers.map((answer) => answer.id));
@@ -113,25 +120,29 @@ export const collectVerdicts = async ({ judge, questions, answers, filePath, onS
   const answersById = new Map(answers.map((answer) => [answer.id, answer]));
   const verdicts: VerdictRecord[] = [...savedVerdicts];
 
-  for (const question of questions) {
+  const judgeQuestion = async (question: EvalQuestion) => {
     const answer = answersById.get(question.id);
 
-    if (answer?.isCovered && !savedIds.has(question.id)) {
-      const keyFacts = question.isCovered ? question.keyFacts : [];
-      const judged = await judgeAnswer({
-        judge,
-        question: question.question,
-        answer: answer.text,
-        keyFacts,
-        parts: answer.parts
-      });
-      const record = { id: question.id, ...judged };
-
-      await appendRecord({ filePath, record });
-      verdicts.push(record);
-      onSaved(question.id);
+    if (!answer?.isCovered || savedIds.has(question.id)) {
+      return;
     }
-  }
+
+    const keyFacts = question.isCovered ? question.keyFacts : [];
+    const judged = await judgeAnswer({
+      judge,
+      question: question.question,
+      answer: answer.text,
+      keyFacts,
+      parts: answer.parts
+    });
+    const record = { id: question.id, ...judged };
+
+    await appendRecord({ filePath, record });
+    verdicts.push(record);
+    onSaved(question.id);
+  };
+
+  await runInParallel({ items: questions, limit: PARALLEL_VERDICTS, handleItem: judgeQuestion });
 
   return verdicts;
 };
