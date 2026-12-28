@@ -150,7 +150,7 @@ pnpm --filter ./apps/api-node smoke:ask "Who is on call at the weekend?" "How do
 
 | #   | Provider           | Model                   | Price of an answer (estimate)            | Needs                |
 | --- | ------------------ | ----------------------- | ---------------------------------------- | -------------------- |
-| 1   | `gemini` (default) | `gemini-3.5-flash-lite` | about 0.0007 USD (measured on 3 answers) | `GEMINI_API_KEY`     |
+| 1   | `gemini` (default) | `gemini-3.5-flash-lite` | about 0.0005 USD (measured by the evals) | `GEMINI_API_KEY`     |
 | 2   | `claude`           | `claude-haiku-5-5`      | about 0.0005 USD                         | `ANTHROPIC_API_KEY`  |
 | 3   | `ollama`           | `qwen3.5:4b`            | free, slow on a CPU                      | the `ollama` service |
 
@@ -176,6 +176,8 @@ pnpm evals --backend node --only answers --parts 5 --yes                        
 pnpm evals --backend node --only answers --parts 10 --yes
 pnpm evals --backend node --only compare                                                    # 5 and 10 parts, free
 ```
+
+The first runs cost 0.11 USD with 5 parts and 0.16 USD with 10, by the counted tokens; the judge is the larger share, and its price doubles on 2027-01-01. With 5 parts 45 of 56 answers were correct, with 10 parts 47, so the app stays with 5 (decision 76).
 
 Every answer and verdict is saved at once in `evals/runs/` (not in git: it holds the text of the handbook), so a stopped run goes on with the same command and pays nothing twice. `--run 2` starts an independent run, to see how much the answers change by chance. `ANSWER_PART_LIMIT` in `.env` sets the number of parts for the app itself, and `EXPOSE_USAGE=true` adds the model and its tokens to the last event of `/api/ask`; the evals turn it on themselves.
 
