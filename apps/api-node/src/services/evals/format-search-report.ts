@@ -1,6 +1,7 @@
+import { formatRow, formatShare } from '@/utils/format-markdown';
+
 import { findMisses, type SearchRow, type SearchSummary, summarizeByDifficulty } from './measure-search';
 
-const PERCENT = 100;
 const SCORE_DECIMALS = 3;
 
 export type SearchRunInfo = {
@@ -22,16 +23,6 @@ type MetricName = Exclude<keyof SearchSummary, 'coveredCount' | 'meanReciprocalR
 type ScoreRange = {
   rows: SearchRow[];
   group: SearchRow['group'];
-};
-
-const formatShare = (share: number) => {
-  const percent = share * PERCENT;
-
-  return `${percent.toFixed(1)}%`;
-};
-
-const formatRow = (cells: (string | number)[]) => {
-  return `| ${cells.join(' | ')} |`;
 };
 
 /** "0.689 to 0.775": where the best scores of a group lie; it shows whether a threshold can separate the groups. */

@@ -1,4 +1,5 @@
 import type { SearchResult } from '@/types/search';
+import { calculateMean } from '@/utils/calculate-mean';
 import { estimateTokens } from '@/utils/estimate-tokens';
 
 import type { EvalQuestion } from './question-set';
@@ -48,12 +49,6 @@ export type SearchSummary = {
   meanTokens: number;
 };
 
-const calculateMean = (values: number[]) => {
-  const total = values.reduce((sum, value) => sum + value, 0);
-
-  return values.length === 0 ? 0 : total / values.length;
-};
-
 const calculateShare = (flags: boolean[]) => {
   const numbers = flags.map(Number);
 
@@ -84,7 +79,7 @@ const countPartsInBudget = (parts: FoundPart[]) => {
   return partCount;
 };
 
-const findRank = ({ question, parts }: QuestionSearch) => {
+export const findRank = ({ question, parts }: QuestionSearch) => {
   if (!question.isCovered) {
     return null;
   }

@@ -5,6 +5,9 @@ import { fileURLToPath } from 'node:url';
 const EVALS_DIRECTORY = new URL('../../../../../evals/', import.meta.url);
 const questionsUrl = new URL('questions.json', EVALS_DIRECTORY);
 const reportsUrl = new URL('reports/', EVALS_DIRECTORY);
+const runsUrl = new URL('runs/', EVALS_DIRECTORY);
 
 export const QUESTIONS_FILE = fileURLToPath(questionsUrl);
 export const REPORTS_DIRECTORY = fileURLToPath(reportsUrl);
+/** Saved answers and verdicts; not in git, because they hold the text of the handbook. */
+export const RUNS_DIRECTORY = fileURLToPath(runsUrl);
