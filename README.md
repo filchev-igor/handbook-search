@@ -156,6 +156,10 @@ pnpm --filter ./apps/api-node smoke:ask "Who is on call at the weekend?" "How do
 
 The Ollama client is tested only against a local test server so far (decision 43). Each answer logs its provider, model, prompt version, tokens, price and time, but never the question or the text.
 
+### Evals
+
+The question set is [evals/questions.json](evals/questions.json): 40 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 8 it does not answer. The commands that run them come with the next PRs of stage 7.
+
 ### Test database
 
 Tests that write to PostgreSQL use a separate database, `handbook_test`, never the main one. Create it once, then set `TEST_DATABASE_URL` in `.env` (see `.env.example`):
