@@ -7,6 +7,10 @@ const DEFAULT_API_HOST = '127.0.0.1';
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 const DEFAULT_RELEVANCE_THRESHOLD = 0.65;
+// Five parts of at most 400 tokens: about 2,000 tokens of the prompt.
+const DEFAULT_ANSWER_PART_LIMIT = 5;
+// The highest limit of /api/search, so the evals can read the same parts as the model.
+const MAX_ANSWER_PART_LIMIT = 20;
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 // `fake` is for the end-to-end tests: prepared vectors and answers, no network and no cost.
 const LLM_PROVIDERS = ['gemini', 'ollama', 'claude', 'fake'] as const;
@@ -24,6 +28,10 @@ const settingsSchema = z.object({
   // The lowest score (cosine similarity) of a part that /api/ask shows to the model. It fits one embedding model and text
   // format. Above 0, because an empty setting is read as 0 and would let everything through.
   RELEVANCE_THRESHOLD: z.coerce.number().gt(0).max(1).default(DEFAULT_RELEVANCE_THRESHOLD),
+  // How many parts, at most, /api/ask shows to the model.
+  ANSWER_PART_LIMIT: z.coerce.number().int().min(1).max(MAX_ANSWER_PART_LIMIT).default(DEFAULT_ANSWER_PART_LIMIT),
+  // Adds the model and its tokens to the last event of /api/ask. For the evals: an ordinary client does not need them.
+  EXPOSE_USAGE: z.stringbool().default(false),
   // Who writes the answers; it does not depend on who makes the vectors.
   LLM_PROVIDER: z.enum(LLM_PROVIDERS).default('gemini'),
   // The keys are optional here, because ingest works without them; createEmbedder and createLlmClient require the key

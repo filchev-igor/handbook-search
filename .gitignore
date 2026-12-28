@@ -23,5 +23,8 @@ test-results/
 .idea/
 .vscode/
 
+# Saved answers and verdicts of the evals: they hold the text of the handbook
+evals/runs/
+
 # drizzle-kit pull output (only schema.ts and relations.ts are kept, in src/db)
 apps/api-node/drizzle/

@@ -190,6 +190,33 @@ components:
           description: The pages given to the model, the most relevant one first, each page once.
           items:
             $ref: '#/components/schemas/AskSource'
+        usage:
+          description: >
+            Only when the server runs with EXPOSE_USAGE=true (the evals); otherwise the field is missing.
+            Null when no part was relevant enough, so the model was not called.
+          oneOf:
+            - $ref: '#/components/schemas/AskUsage'
+            - type: 'null'
+    AskUsage:
+      description: Which model wrote the answer and how many tokens it took.
+      type: object
+      additionalProperties: false
+      required: [provider, model, promptVersion, inputTokens, outputTokens]
+      properties:
+        provider:
+          type: string
+          examples: [gemini, ollama, claude]
+        model:
+          type: string
+        promptVersion:
+          type: string
+          examples: [answer-v2]
+        inputTokens:
+          type: [integer, 'null']
+          description: Null when the provider did not count them.
+        outputTokens:
+          type: [integer, 'null']
+          description: With the tokens of thinking, which are billed as output. Null when the provider did not count them.
     AskSource:
       type: object
       additionalProperties: false

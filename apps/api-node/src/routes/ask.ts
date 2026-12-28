@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import type { Ask, AskEvent } from '@/types/ask';
+import type { Ask, AskDoneEvent, AskEvent } from '@/types/ask';
 import { InvalidRequestError } from '@/types/request-errors';
 import { createErrorBody } from '@/utils/create-error-body';
 
@@ -17,6 +17,7 @@ const askRequestSchema = z.strictObject({
 type AskRouteOptions = {
   app: FastifyInstance;
   ask: Ask;
+  isUsageExposed: boolean;
 };
 
 type EventMessage = {
@@ -26,8 +27,14 @@ type EventMessage = {
 
 type MessagesOptions = {
   events: AsyncIterable<AskEvent>;
+  isUsageExposed: boolean;
   signal: AbortSignal;
   log: FastifyBaseLogger;
+};
+
+type DoneOptions = {
+  event: AskDoneEvent;
+  isUsageExposed: boolean;
 };
 
 /**
@@ -54,8 +61,25 @@ const formatMessage = ({ name, content }: EventMessage) => {
   return `event: ${name}\ndata: ${JSON.stringify(content)}\n\n`;
 };
 
+/** The fields are named one by one, so the price and the times of the log never reach the client. */
+const createDoneContent = ({ event, isUsageExposed }: DoneOptions) => {
+  const { isCovered, isCutOff, sources, usage } = event;
+
+  if (!isUsageExposed) {
+    return { isCovered, isCutOff, sources };
+  }
+
+  if (!usage.answer) {
+    return { isCovered, isCutOff, sources, usage: null };
+  }
+
+  const { provider, model, promptVersion, inputTokens, outputTokens } = usage.answer;
+
+  return { isCovered, isCutOff, sources, usage: { provider, model, promptVersion, inputTokens, outputTokens } };
+};
+
 /** Writes the events in the format of the contract; whatever happens, a client that is still there gets a last event. */
-const streamMessages = async function* ({ events, signal, log }: MessagesOptions) {
+const streamMessages = async function* ({ events, isUsageExposed, signal, log }: MessagesOptions) {
   let isFinished = false;
 
   try {
@@ -64,11 +88,12 @@ const streamMessages = async function* ({ events, signal, log }: MessagesOptions
         yield formatMessage({ name: 'token', content: { text: event.text } });
       } else {
         const { isCovered, isCutOff, sources, usage } = event;
+        const doneContent = createDoneContent({ event, isUsageExposed });
 
         isFinished = true;
         // Without the question and the answer: people may write personal things.
         log.info({ ...usage, isCovered, isCutOff, sourceCount: sources.length }, 'answer done');
-        yield formatMessage({ name: 'done', content: { isCovered, isCutOff, sources } });
+        yield formatMessage({ name: 'done', content: doneContent });
       }
     }
   } catch (error) {
@@ -85,7 +110,7 @@ const streamMessages = async function* ({ events, signal, log }: MessagesOptions
   }
 };
 
-export const registerAskRoute = ({ app, ask }: AskRouteOptions) => {
+export const registerAskRoute = ({ app, ask, isUsageExposed }: AskRouteOptions) => {
   const handleQuestionAsk = async (request: FastifyRequest, reply: FastifyReply) => {
     const parsedBody = askRequestSchema.safeParse(request.body);
 
@@ -95,7 +120,7 @@ export const registerAskRoute = ({ app, ask }: AskRouteOptions) => {
 
     const signal = createDisconnectSignal(reply);
     const events = await ask({ question: parsedBody.data.question, signal });
-    const messages = streamMessages({ events, signal, log: request.log });
+    const messages = streamMessages({ events, isUsageExposed, signal, log: request.log });
 
     return reply
       .header('Content-Type', 'text/event-stream; charset=utf-8')

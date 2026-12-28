@@ -15,8 +15,19 @@ export const assembleApp = (config: Config) => {
   const llm = createLlmClient(config);
   const databaseConnection = createDatabaseConnection(config.DATABASE_URL);
   const search = createSearch({ database: databaseConnection.database, embedder });
-  const ask = createAsk({ search, llm, relevanceThreshold: config.RELEVANCE_THRESHOLD });
-  const app = buildApp({ logLevel: config.LOG_LEVEL, ping: databaseConnection.ping, search, ask });
+  const ask = createAsk({
+    search,
+    llm,
+    partLimit: config.ANSWER_PART_LIMIT,
+    relevanceThreshold: config.RELEVANCE_THRESHOLD
+  });
+  const app = buildApp({
+    logLevel: config.LOG_LEVEL,
+    isUsageExposed: config.EXPOSE_USAGE,
+    ping: databaseConnection.ping,
+    search,
+    ask
+  });
 
   // `app.close()` lets the open requests finish, then closes the pool.
   app.addHook('onClose', async () => {

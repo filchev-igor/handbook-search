@@ -67,7 +67,7 @@ const prepareAsk = ({ scores = [0.8], script = { texts: ['Yes.'] } }: AskOptions
   const { search, requests } = createSearch(scores.map((score) => createPart(score)));
   const { llm, prompts } = createLlm(script);
 
-  return { ask: createAsk({ search, llm, relevanceThreshold: THRESHOLD }), requests, prompts };
+  return { ask: createAsk({ search, llm, partLimit: 7, relevanceThreshold: THRESHOLD }), requests, prompts };
 };
 
 const readEvents = async (options: AskOptions) => {
@@ -98,6 +98,14 @@ describe('createAsk', () => {
         usage: { topScore: 0.8, answer: { provider: 'fake', promptVersion: 'answer-v2', costUsd: EXPECTED_COST_USD } }
       }
     ]);
+  });
+
+  it('searches for as many parts as the config allows', async () => {
+    const { ask, requests } = prepareAsk();
+
+    await ask({ question: 'Who?', signal: new AbortController().signal });
+
+    expect(requests).toMatchObject([{ query: 'Who?', limit: 7 }]);
   });
 
   it('shows the model only the parts at or above the threshold', async () => {
