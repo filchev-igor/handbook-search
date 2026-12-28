@@ -174,10 +174,13 @@ pnpm evals --backend node --only answers --parts 5                              
 pnpm evals --backend node --only answers --parts 5 --questions ip-ban-duration,none-salary --yes   # a trial run, no report
 pnpm evals --backend node --only answers --parts 5 --yes                                    # the run and the report
 pnpm evals --backend node --only answers --parts 10 --yes
-pnpm evals --backend node --only compare                                                    # 5 and 10 parts, free
+pnpm evals --backend node --only answers --parts 5 --run 2 --yes                            # an independent second run
+pnpm evals --backend node --only compare --parts 5                                          # two prompts, two runs each, free
 ```
 
-The first runs cost 0.11 USD with 5 parts and 0.16 USD with 10, by the counted tokens; the judge is the larger share, and its price doubles on 2027-01-01. With 5 parts 45 of 56 answers were correct, with 10 parts 47, so the app stays with 5 (decision 76).
+`LLM_PROVIDER` in `.env` chooses who writes the answers here too; the judge is always Gemini. `compare` reads the saved runs of the two prompts named in `COMPARED_PROMPTS` (`apps/api-node/src/scripts/evals-answers.ts`).
+
+The first runs cost 0.11 USD with 5 parts and 0.16 USD with 10, by the counted tokens; the judge is the larger share, and its price doubles on 2027-01-01. With 5 parts 45 of 56 answers were correct, with 10 parts 47, so the app stays with 5 (decision 76). A new prompt, `answer-v3`, gave 94 correct answers in two runs together and `answer-v2` 91; the rule fixed before the runs asked for 4 more, so the app stays with `answer-v2` (decision 81).
 
 Every answer and verdict is saved at once in `evals/runs/` (not in git: it holds the text of the handbook), so a stopped run goes on with the same command and pays nothing twice. `--run 2` starts an independent run, to see how much the answers change by chance. `ANSWER_PART_LIMIT` in `.env` sets the number of parts for the app itself, and `EXPOSE_USAGE=true` adds the model and its tokens to the last event of `/api/ask`; the evals turn it on themselves.
 
