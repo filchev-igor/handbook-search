@@ -20,7 +20,11 @@ export type QuestionSearch = {
 export type SearchRow = {
   id: string;
   group: 'covered' | 'close' | 'far';
-  /** The place of the first part of an expected page, from 1; null when it was not found or nothing is expected. */
+  difficulty: 'easy' | 'hard' | null;
+  /**
+   * The place, from 1, where the answer is complete: of the first expected page, or of the last one when all are
+   * required. Null when a page was not found or nothing is expected.
+   */
   rank: number | null;
   isHitInBudget: boolean;
   topScore: number;
@@ -85,9 +89,16 @@ const findRank = ({ question, parts }: QuestionSearch) => {
     return null;
   }
 
-  const index = parts.findIndex((part) => question.expectedPages.includes(part.url));
+  const places = question.expectedPages.map((page) => parts.findIndex((part) => part.url === page) + 1);
+  // findIndex gives -1 for a page that is not there, so its place is 0.
+  const foundPlaces = places.filter((place) => place > 0);
+  const requiredCount = question.isEveryPageRequired ? places.length : 1;
 
-  return index === -1 ? null : index + 1;
+  if (foundPlaces.length < requiredCount) {
+    return null;
+  }
+
+  return question.isEveryPageRequired ? Math.max(...foundPlaces) : Math.min(...foundPlaces);
 };
 
 export const measureQuestion = ({ question, parts }: QuestionSearch): SearchRow => {
@@ -99,6 +110,7 @@ export const measureQuestion = ({ question, parts }: QuestionSearch): SearchRow 
   return {
     id: question.id,
     group: question.isCovered ? 'covered' : question.topic,
+    difficulty: question.isCovered ? question.difficulty : null,
     rank,
     isHitInBudget: rank !== null && rank <= budgetPartCount,
     topScore: parts[0]?.score ?? 0,
@@ -134,4 +146,12 @@ export const summarizeSearch = (rows: SearchRow[]): SearchSummary => {
     meanReciprocalRank: calculateMean(reciprocalRanks),
     meanTokens: Math.round(calculateMean(coveredRows.map((row) => row.tokens)))
   };
+};
+
+/** Easy questions are nearly always found, so their number alone would hide a difference between two variants. */
+export const summarizeByDifficulty = (rows: SearchRow[]) => {
+  const easyRows = rows.filter((row) => row.difficulty === 'easy');
+  const hardRows = rows.filter((row) => row.difficulty === 'hard');
+
+  return { easy: summarizeSearch(easyRows), hard: summarizeSearch(hardRows), all: summarizeSearch(rows) };
 };

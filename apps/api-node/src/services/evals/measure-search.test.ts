@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findMisses, type FoundPart, measureQuestion, summarizeSearch } from './measure-search';
+import { findMisses, type FoundPart, measureQuestion, summarizeByDifficulty, summarizeSearch } from './measure-search';
 import type { EvalQuestion } from './question-set';
 
 const EXPECTED_PAGE = 'https://handbook.gitlab.com/handbook/support/on-call/';
@@ -11,9 +11,12 @@ const COVERED_QUESTION: EvalQuestion = {
   id: 'weekend',
   question: 'Who is on call at the weekend?',
   isCovered: true,
+  difficulty: 'easy',
   expectedPages: [EXPECTED_PAGE, OTHER_EXPECTED_PAGE],
   keyFacts: ['The on-call engineer']
 };
+
+const TWO_PAGE_QUESTION: EvalQuestion = { ...COVERED_QUESTION, difficulty: 'hard', isEveryPageRequired: true };
 
 const CLOSE_QUESTION: EvalQuestion = { id: 'salary', question: 'The salary?', isCovered: false, topic: 'close' };
 
@@ -29,6 +32,7 @@ describe('measureQuestion', () => {
     expect(measureQuestion({ question: COVERED_QUESTION, parts })).toEqual({
       id: 'weekend',
       group: 'covered',
+      difficulty: 'easy',
       rank: 2,
       isHitInBudget: true,
       topScore: 0.8,
@@ -37,6 +41,14 @@ describe('measureQuestion', () => {
       expectedPages: [EXPECTED_PAGE, OTHER_EXPECTED_PAGE],
       foundPages: [WRONG_PAGE, OTHER_EXPECTED_PAGE, EXPECTED_PAGE]
     });
+  });
+
+  it('takes the place of the last page when all are required, and is a miss when one is not found', () => {
+    const bothPages = createParts([OTHER_EXPECTED_PAGE, WRONG_PAGE, OTHER_EXPECTED_PAGE, EXPECTED_PAGE]);
+    const onePage = createParts([OTHER_EXPECTED_PAGE, WRONG_PAGE]);
+
+    expect(measureQuestion({ question: TWO_PAGE_QUESTION, parts: bothPages }).rank).toBe(4);
+    expect(measureQuestion({ question: TWO_PAGE_QUESTION, parts: onePage }).rank).toBeNull();
   });
 
   it('gives small parts more places in the budget of 2,000 tokens, and big parts fewer', () => {
@@ -109,6 +121,22 @@ describe('summarizeSearch', () => {
       // (1 + 1/2 + 0) / 3
       meanReciprocalRank: 0.5,
       meanTokens: 533
+    });
+  });
+});
+
+describe('summarizeByDifficulty', () => {
+  it('counts easy and hard questions apart and together', () => {
+    const rows = [
+      measureQuestion({ question: COVERED_QUESTION, parts: createParts([EXPECTED_PAGE]) }),
+      measureQuestion({ question: TWO_PAGE_QUESTION, parts: createParts([EXPECTED_PAGE]) }),
+      measureQuestion({ question: CLOSE_QUESTION, parts: createParts([WRONG_PAGE]) })
+    ];
+
+    expect(summarizeByDifficulty(rows)).toMatchObject({
+      easy: { coveredCount: 1, hitRateAt5: 1 },
+      hard: { coveredCount: 1, hitRateAt5: 0 },
+      all: { coveredCount: 2, hitRateAt5: 0.5 }
     });
   });
 });

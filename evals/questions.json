@@ -1,11 +1,12 @@
 {
-  "version": "questions-v1",
+  "version": "questions-v2",
   "section": "handbook/support",
   "questions": [
     {
       "id": "lock-with-2fa",
       "question": "A customer with two-factor authentication typed the wrong password too many times. When does the account unlock?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/reinstating-blocked-accounts/"],
       "keyFacts": ["The account unlocks automatically", "The waiting period is 10 minutes"]
     },
@@ -13,6 +14,7 @@
       "id": "unlock-code-validity",
       "question": "How long can a user without 2FA use the unlock code from the email before it expires?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/reinstating-blocked-accounts/"],
       "keyFacts": ["The code is valid for 60 minutes"]
     },
@@ -20,6 +22,7 @@
       "id": "2fa-who-files",
       "question": "An employee of a customer lost the phone with the authenticator app. Can they open the ticket to switch off 2FA themselves?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/2fa-removal/"],
       "keyFacts": [
         "The locked-out user cannot file the ticket themselves",
@@ -30,6 +33,7 @@
       "id": "2fa-free-user",
       "question": "Do we reset two-factor authentication for people on the free plan?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/2fa-removal/"],
       "keyFacts": ["GitLab Support does not help free users with 2FA resets"]
     },
@@ -37,6 +41,7 @@
       "id": "dedicated-log-retention",
       "question": "How far back can Support look in the logs of a GitLab Dedicated tenant?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/dedicated_logs/"],
       "keyFacts": ["Logs are kept for 7 days in OpenSearch", "Older logs in S3 are not accessible to Support"]
     },
@@ -44,6 +49,7 @@
       "id": "dedicated-log-tagging",
       "question": "How can a Dedicated customer mark their test requests so that we find them in the logs more easily?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/dedicated_logs/"],
       "keyFacts": ["Add a custom identifier, such as the ticket ID, to the user-agent field of the requests"]
     },
@@ -51,6 +57,7 @@
       "id": "account-on-hold",
       "question": "Why are all new tickets of one customer rejected with a message to contact their sales rep?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/support_hold/"],
       "keyFacts": ["The account is on Support Hold", "The reason is an invoice that was not paid on time"]
     },
@@ -58,6 +65,7 @@
       "id": "retro-format",
       "question": "How long should a retrospective after a customer emergency take, and who should lead it?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/customer-emergency-retro/"],
       "keyFacts": [
         "About thirty minutes is typically enough",
@@ -68,6 +76,7 @@
       "id": "deleted-container-images",
       "question": "A customer deleted a project on GitLab.com by mistake. Can we bring back its container images too?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/restore_requests/"],
       "keyFacts": ["Container images of deleted projects or groups cannot be recovered"]
     },
@@ -75,6 +84,7 @@
       "id": "ooo-high-severity",
       "question": "I go on vacation with an open severity 2 ticket. In what order do I look for somebody to take it over?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/ooo-ticket-management/"],
       "keyFacts": [
         "First look for colleagues on the same shift",
@@ -86,6 +96,7 @@
       "id": "ticket-lifecycle-phases",
       "question": "What stages does a support ticket go through from the first contact to the end?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/workflows/ticket_lifecycle/",
         "https://handbook.gitlab.com/handbook/support/training/"
@@ -96,6 +107,7 @@
       "id": "dmca-address",
       "question": "Where should someone send a complaint that a repository contains their copyrighted work?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/dmca/"],
       "keyFacts": ["DMCA requests go to dmca@gitlab.com"]
     },
@@ -103,6 +115,7 @@
       "id": "namesquatting-who",
       "question": "Who is allowed to ask for a username that is taken but not used?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/workflows/namesquatting_policy/",
         "https://handbook.gitlab.com/handbook/support/internal-support/"
@@ -113,6 +126,7 @@
       "id": "namesquatting-many-owners",
       "question": "An inactive group that a customer wants to have has eight owners. How many of them do we write to?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/namesquatting_policy/"],
       "keyFacts": ["At most 3 owners are contacted", "Each owner is contacted in a separate ticket"]
     },
@@ -120,6 +134,7 @@
       "id": "downtime-credit-rules",
       "question": "When does an Ultimate customer get money back because GitLab.com was down, and how soon must they ask?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/downtime_credits_workflow/"],
       "keyFacts": [
         "Monthly uptime must be below 99.9%",
@@ -131,6 +146,7 @@
       "id": "lost-email-free-user",
       "question": "A free user can still log in but lost access to the mailbox of the account. What do we tell them?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/lost_emails/"],
       "keyFacts": ["They should change the email address themselves in their profile settings"]
     },
@@ -138,6 +154,7 @@
       "id": "very-breached-definition",
       "question": "When does a ticket without a first reply count as very breached?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/very_breached_tickets/"],
       "keyFacts": ["2 business days have passed since the ticket breached its first response time SLA"]
     },
@@ -145,6 +162,7 @@
       "id": "logs-after-upgrade",
       "question": "A free user offers to buy a subscription so that we send them the access logs of their group. Is that possible?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/log_requests/"],
       "keyFacts": ["A user cannot upgrade to a paid subscription to get access to log requests"]
     },
@@ -152,6 +170,7 @@
       "id": "mentee-preparation",
       "question": "How much should I prepare before I ask a mentor for help with a problem?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/engineering/mentorship/"],
       "keyFacts": ["Do at least 15 minutes of preparation beforehand"]
     },
@@ -159,6 +178,7 @@
       "id": "weekly-ticket-review",
       "question": "How many tickets should a manager go through with an engineer in their weekly one-on-one?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/managers/support-1-1s/",
         "https://handbook.gitlab.com/handbook/support/managers/manager-responsibilities/"
@@ -169,6 +189,7 @@
       "id": "time-off-buddy-ownership",
       "question": "Does my time off buddy have to take over all my tickets while I am away?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/support-time-off-buddies/"],
       "keyFacts": [
         "The buddy does not have to take ownership of the tickets",
@@ -179,6 +200,7 @@
       "id": "onboarding-pairing",
       "question": "How often should an onboarding buddy pair with the new engineer after the first two weeks?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/training/onboarding_buddy/"],
       "keyFacts": ["At least twice", "Ideally once a week"]
     },
@@ -186,6 +208,7 @@
       "id": "module-maintainer-effort",
       "question": "How much time does it take to look after a training module, and how often must it be reviewed?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/training/training_module_maintainer/"],
       "keyFacts": ["About 1 to 2 hours per month", "A review at least every 6 months"]
     },
@@ -193,6 +216,7 @@
       "id": "gratis-support-limits",
       "question": "What is not included when a prospect gets support for free?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/gratis-support/",
         "https://handbook.gitlab.com/handbook/support/priority_prospects/"
@@ -203,6 +227,7 @@
       "id": "failed-jobs-minutes",
       "question": "A bug on our side made a customer's CI jobs fail. How do we work out how many compute minutes they get?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/saas/compute_minutes_and_storage/"
       ],
@@ -212,6 +237,7 @@
       "id": "hackerone-license",
       "question": "How many valid security findings does a bug bounty reporter need for a free license, and what do they get?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/generating_hackerone_reporter_licenses/"
       ],
@@ -221,6 +247,7 @@
       "id": "nfr-license-owner",
       "question": "Which team handles not-for-resale licenses for partners now?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/generating_nfr_licenses/"
       ],
@@ -230,6 +257,7 @@
       "id": "weekend-license-scope",
       "question": "It is Saturday and the license of a paying self-managed customer has run out. How recently must it have expired for us to issue a temporary one?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/license_for_weekend_emergencies/"
       ],
@@ -239,6 +267,7 @@
       "id": "self-managed-trial-extension",
       "question": "Can we make the trial of a self-managed instance longer?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/self-managed/trials/"
       ],
@@ -251,6 +280,7 @@
       "id": "duo-trial-downgrade",
       "question": "A customer wants to go down to a smaller plan during a Duo trial. Can Support do it?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/license-and-renewals/workflows/duo_trials/"],
       "keyFacts": ["Downgrading a Duo trial is not possible at the moment", "The customer has to talk to sales"]
     },
@@ -258,6 +288,7 @@
       "id": "ase-capacity",
       "question": "How many customers does one Assigned Support Engineer have, and how much time does each of them get?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/enhanced-support-offerings/offering-assigned-support-engineer/"
       ],
@@ -267,6 +298,7 @@
       "id": "ase-purchase",
       "question": "In what ways can a company buy the service of a named support engineer?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/enhanced-support-offerings/offering-assigned-support-engineer/"
       ],
@@ -279,6 +311,7 @@
       "id": "star-sla-breach",
       "question": "How late must the first reply be before a colleague should raise a ticket attention request?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/internal-support/support-ticket-attention-requests/"
       ],
@@ -288,6 +321,7 @@
       "id": "ai-article-review",
       "question": "Can a knowledge base article written by AI go online without anybody reading it?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/knowledge-base/kb-lifecycle/",
         "https://handbook.gitlab.com/handbook/support/knowledge-base/article-creation-workflow/"
@@ -298,6 +332,7 @@
       "id": "docs-or-article",
       "question": "I am not sure if my finding belongs in the product documentation or in the knowledge base. Where do I start?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/knowledge-base/docs-vs-kb/"],
       "keyFacts": ["When in doubt, start with a knowledge article"]
     },
@@ -305,6 +340,7 @@
       "id": "toolbox-change",
       "question": "Whose approval do I need to delete a project from the Support Toolbox?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/sig/support-toolbox/"],
       "keyFacts": ["The approval of the Support Innovation Group (SIG)"]
     },
@@ -312,6 +348,7 @@
       "id": "upgrade-call",
       "question": "How long is the final call before a customer upgrades their instance, and when do we send the link to book it?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/upgrade-assistance/"],
       "keyFacts": ["The call is 30 minutes", "The link is sent at least 2 to 3 days before the planned upgrade"]
     },
@@ -319,6 +356,7 @@
       "id": "us-government-hours",
       "question": "At what times can a U.S. Government customer with 12x5 support page the on-call engineer?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": [
         "https://handbook.gitlab.com/handbook/support/workflows/usgovernment_oncall/",
         "https://handbook.gitlab.com/handbook/support/workflows/customer_emergencies_workflows/"
@@ -329,6 +367,7 @@
       "id": "priority-after-silence",
       "question": "The customer answered a high priority ticket only after a month. Should I lower its priority?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/setting_ticket_priority/"],
       "keyFacts": [
         "The priority stays High if the nature of the problem did not change",
@@ -339,8 +378,191 @@
       "id": "ip-ban-duration",
       "question": "For how long is an IP address blocked after too many failed Git logins, and how many failures does it take?",
       "isCovered": true,
+      "difficulty": "easy",
       "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/ip-blocks/"],
       "keyFacts": ["The block lasts 15 minutes", "300 failed authentication requests from one IP address in one minute"]
+    },
+    {
+      "id": "suspicious-client",
+      "question": "A client insists that we sign in to their own server and keeps rushing us. It feels wrong. Do I tell them so?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/malicious_ticket/"],
+      "keyFacts": [
+        "Do not tell the customer about the suspicion and continue normal communication",
+        "Contact the security team in Slack with /security"
+      ]
+    },
+    {
+      "id": "log-in-team-chat",
+      "question": "During an outage, may I paste a piece of the client's server log into the team chat?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/data_handling/"],
+      "keyFacts": [
+        "No: the logs may be RED data, and Slack is cleared only for ORANGE",
+        "Put them into an internal note of the ticket or share them through a GitLab issue"
+      ]
+    },
+    {
+      "id": "lost-container-fix",
+      "question": "We copied a fix by hand into a container, and after it was recreated the bug came back. Why?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/patching_an_instance/"],
+      "keyFacts": ["Deleting and recreating the container reverts the patch"]
+    },
+    {
+      "id": "standby-site-drill",
+      "question": "The standby site stopped copying, and the drill for the auditors is tomorrow. Is it urgent?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/emergency_exception_workflow/"],
+      "keyFacts": ["Yes, it is an emergency when the failover exercise for regulatory requirements is tomorrow"]
+    },
+    {
+      "id": "missed-goals",
+      "question": "How long must somebody on my team miss what we agreed before I step in?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/managers/performance-management/"],
+      "keyFacts": ["Four consecutive weeks of not meeting the agreed goals"]
+    },
+    {
+      "id": "lost-project-email",
+      "question": "A client writes to the project's address, but no task appears and nobody gets an error. Where could the message be?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/service_desk_troubleshooting/"],
+      "keyFacts": ["In the spam folder of the incoming mailbox"]
+    },
+    {
+      "id": "company-user-deletion",
+      "question": "A person on a company plan wants to disappear from our systems. Who must agree?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/personal_data_access_account_deletion/",
+        "https://handbook.gitlab.com/handbook/support/workflows/account_deletion_access_request_workflows/"
+      ],
+      "keyFacts": ["The owner of the paid namespace or enterprise group"]
+    },
+    {
+      "id": "ase-holiday-and-outage",
+      "question": "I am the named engineer of a client. How early do I find a substitute for my holiday, and what do I do if they had an outage while I was away?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "isEveryPageRequired": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/enhanced-support-offerings/offering-assigned-support-engineer/ase-workflows-and-standards/planning-pto-as-ase/",
+        "https://handbook.gitlab.com/handbook/support/enhanced-support-offerings/offering-assigned-support-engineer/emergencies/"
+      ],
+      "keyFacts": [
+        "At least two weeks before the time off",
+        "Catch up on what happened and contact the customer to discuss the next steps"
+      ]
+    },
+    {
+      "id": "angry-works-as-designed",
+      "question": "The product works as designed, but the client is angry. Do I say sorry for the inconvenience?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "isEveryPageRequired": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/feedbacks_and_complaints/",
+        "https://handbook.gitlab.com/handbook/support/workflows/emotionally-charged-tickets/"
+      ],
+      "keyFacts": [
+        "Do not apologize when the problem is not the fault of GitLab, for example when a feature works as intended",
+        "Avoid the word inconvenience, because it makes the problem sound trivial"
+      ]
+    },
+    {
+      "id": "no-sign-in-four-hours",
+      "question": "Nobody at the client can sign in, and we have been on the call for four hours. Does it count as an emergency, and what comes next?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "isEveryPageRequired": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/emergency_exception_workflow/",
+        "https://handbook.gitlab.com/handbook/support/workflows/emergency-to-escalation-process/"
+      ],
+      "keyFacts": [
+        "It is an emergency when all users are unable to log in",
+        "After more than 3 hours without a clear resolution, consider an Account Escalation",
+        "The decision is made together with the Support Leader on the Hook (SLOTH)"
+      ]
+    },
+    {
+      "id": "end-of-day-handover",
+      "question": "My day is ending and I hold a ticket from another part of the world. Is there time set aside for passing it on, and how do I do it?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "isEveryPageRequired": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/regions/cross_region/",
+        "https://handbook.gitlab.com/handbook/support/workflows/ticket-transfers/"
+      ],
+      "keyFacts": [
+        "The cleanup hour at the end of the day is meant for tasks such as initiating rehomes",
+        "Use the Support::Rehome::Initiate Rehome macro"
+      ]
+    },
+    {
+      "id": "court-and-id-number",
+      "question": "A court wants data about a user, and someone else wants their ID number removed from a public repository. Where does each request go?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "isEveryPageRequired": true,
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/information-request/",
+        "https://handbook.gitlab.com/handbook/support/workflows/pii_removal_requests/"
+      ],
+      "keyFacts": ["The court order goes to legal@gitlab.com", "The removal request goes to abuse@gitlab.com"]
+    },
+    {
+      "id": "blind-sick-with-ticket",
+      "question": "I am sick and cannot finish my shift, but I hold an urgent ticket. What do I do with it?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/support-time-off/",
+        "https://handbook.gitlab.com/handbook/support/workflows/ooo-ticket-management/"
+      ],
+      "keyFacts": ["Hand the ticket over to someone else", "Leave a summary with the OOO Ticket Summary macro"]
+    },
+    {
+      "id": "blind-swearing-customer",
+      "question": "A customer swears at me in every reply. Do I have to keep answering them?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/engineering/"],
+      "keyFacts": ["Tag the Manager On-Call, who responds to the customer"]
+    },
+    {
+      "id": "blind-costly-bug",
+      "question": "A customer says a bug costs them money every day. Who decides whether it gets fixed sooner?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": [
+        "https://handbook.gitlab.com/handbook/support/workflows/working-with-issues/",
+        "https://handbook.gitlab.com/handbook/support/workflows/feedbacks_and_complaints/"
+      ],
+      "keyFacts": ["The Product team prioritizes the issues, not Support"]
+    },
+    {
+      "id": "blind-wrong-answer",
+      "question": "I answered a ticket wrongly and the customer followed my advice. What should I do now?",
+      "isCovered": true,
+      "difficulty": "hard",
+      "expectedPages": ["https://handbook.gitlab.com/handbook/support/workflows/how-to-respond-to-tickets/"],
+      "keyFacts": ["Tell the customer that you made a mistake", "Give them the correct information"]
+    },
+    {
+      "id": "none-personal-phone",
+      "question": "Can I give a customer my personal phone number so we can solve it faster?",
+      "isCovered": false,
+      "topic": "close"
     },
     {
       "id": "none-salary",

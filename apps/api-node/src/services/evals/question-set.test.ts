@@ -8,6 +8,7 @@ const createCoveredQuestion = (changes: Record<string, unknown> = {}) => {
     id: 'weekend',
     question: 'Who is on call at the weekend?',
     isCovered: true,
+    difficulty: 'easy',
     expectedPages: ['https://handbook.gitlab.com/handbook/support/on-call/'],
     keyFacts: ['The on-call engineer'],
     ...changes
@@ -29,6 +30,7 @@ describe('parseQuestionSet', () => {
   it.each([
     ['a covered question without a page', { expectedPages: [] }],
     ['a covered question without a fact', { keyFacts: [] }],
+    ['all pages required when there is only one', { isEveryPageRequired: true }],
     ['a page that is not a full address', { expectedPages: ['handbook/support/on-call.md'] }],
     ['a question above the limit of the API', { question: 'a'.repeat(501) }],
     ['an unknown field, for example a typing mistake', { keyFact: 'The on-call engineer' }]
@@ -46,13 +48,13 @@ describe('parseQuestionSet', () => {
 });
 
 describe('evals/questions.json', () => {
-  it('is valid and holds 30 to 50 covered and 5 to 10 uncovered questions', async () => {
+  it('is valid and holds 30 to 60 covered and 5 to 10 uncovered questions', async () => {
     const { questions } = await readQuestionSet(QUESTIONS_FILE);
     const coveredCount = questions.filter(({ isCovered }) => isCovered).length;
     const uncoveredCount = questions.length - coveredCount;
 
     expect(coveredCount).toBeGreaterThanOrEqual(30);
-    expect(coveredCount).toBeLessThanOrEqual(50);
+    expect(coveredCount).toBeLessThanOrEqual(60);
     expect(uncoveredCount).toBeGreaterThanOrEqual(5);
     expect(uncoveredCount).toBeLessThanOrEqual(10);
   });

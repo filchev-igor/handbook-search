@@ -1,4 +1,4 @@
-import { findMisses, type SearchRow, type SearchSummary } from './measure-search';
+import { findMisses, type SearchRow, type SearchSummary, summarizeByDifficulty } from './measure-search';
 
 const PERCENT = 100;
 const SCORE_DECIMALS = 3;
@@ -14,9 +14,10 @@ export type SearchRunInfo = {
 
 type ReportOptions = {
   run: SearchRunInfo;
-  summary: SearchSummary;
   rows: SearchRow[];
 };
+
+type MetricName = Exclude<keyof SearchSummary, 'coveredCount' | 'meanReciprocalRank' | 'meanTokens'>;
 
 type ScoreRange = {
   rows: SearchRow[];
@@ -50,7 +51,14 @@ const formatScoreRange = ({ rows, group }: ScoreRange) => {
 const formatQuestionRow = (row: SearchRow, index: number) => {
   const rank = row.group === 'covered' ? (row.rank ?? 'not found') : '-';
 
-  return formatRow([index + 1, row.id, row.group, rank, row.topScore.toFixed(SCORE_DECIMALS), row.tokens]);
+  return formatRow([
+    index + 1,
+    row.id,
+    row.difficulty ?? row.group,
+    rank,
+    row.topScore.toFixed(SCORE_DECIMALS),
+    row.tokens
+  ]);
 };
 
 const formatMissRow = (row: SearchRow, index: number) => {
@@ -61,8 +69,14 @@ const formatMissRow = (row: SearchRow, index: number) => {
 };
 
 /** A report in markdown, so GitHub shows it as a page. */
-export const formatSearchReport = ({ run, summary, rows }: ReportOptions) => {
+export const formatSearchReport = ({ run, rows }: ReportOptions) => {
   const misses = findMisses(rows);
+  const { easy, hard, all } = summarizeByDifficulty(rows);
+  const summaries = [easy, hard, all];
+
+  const formatShares = (metric: MetricName) => {
+    return summaries.map((summary) => formatShare(summary[metric]));
+  };
 
   const lines = [
     `# Search evals: ${run.database}`,
@@ -75,19 +89,24 @@ export const formatSearchReport = ({ run, summary, rows }: ReportOptions) => {
     formatRow([4, 'Chunks', run.chunkCount]),
     formatRow([5, 'Questions', run.questionsVersion]),
     '',
-    formatRow(['#', 'Metric', 'Value']),
+    formatRow(['#', 'Metric', 'Easy', 'Hard', 'All']),
+    formatRow(['---', '---', '---', '---', '---']),
+    formatRow([1, 'Covered questions', ...summaries.map((summary) => summary.coveredCount)]),
+    formatRow([2, 'Hit rate at 1', ...formatShares('hitRateAt1')]),
+    formatRow([3, 'Hit rate at 3', ...formatShares('hitRateAt3')]),
+    formatRow([4, '**Hit rate at 5**', ...formatShares('hitRateAt5')]),
+    formatRow([5, 'Hit rate at 10', ...formatShares('hitRateAt10')]),
+    formatRow([6, 'Hit rate within 2,000 tokens', ...formatShares('budgetHitRate')]),
+    formatRow([7, 'MRR (top 20)', ...summaries.map((item) => item.meanReciprocalRank.toFixed(SCORE_DECIMALS))]),
+    formatRow([8, 'Tokens of the first 5 parts, average', ...summaries.map((summary) => summary.meanTokens)]),
+    '',
+    'A question whose answer is on two pages is a hit only when both are found; its place is that of the last one.',
+    '',
+    formatRow(['#', 'Group', 'Best scores']),
     formatRow(['---', '---', '---']),
-    formatRow([1, 'Covered questions', summary.coveredCount]),
-    formatRow([2, 'Hit rate at 1', formatShare(summary.hitRateAt1)]),
-    formatRow([3, 'Hit rate at 3', formatShare(summary.hitRateAt3)]),
-    formatRow([4, '**Hit rate at 5**', formatShare(summary.hitRateAt5)]),
-    formatRow([5, 'Hit rate at 10', formatShare(summary.hitRateAt10)]),
-    formatRow([6, 'Hit rate within 2,000 tokens', formatShare(summary.budgetHitRate)]),
-    formatRow([7, 'MRR (top 20)', summary.meanReciprocalRank.toFixed(SCORE_DECIMALS)]),
-    formatRow([8, 'Tokens of the first 5 parts, average', summary.meanTokens]),
-    formatRow([9, 'Best scores, covered questions', formatScoreRange({ rows, group: 'covered' })]),
-    formatRow([10, 'Best scores, not covered, close in topic', formatScoreRange({ rows, group: 'close' })]),
-    formatRow([11, 'Best scores, not covered, far', formatScoreRange({ rows, group: 'far' })]),
+    formatRow([1, 'Covered questions', formatScoreRange({ rows, group: 'covered' })]),
+    formatRow([2, 'Not covered, close in topic', formatScoreRange({ rows, group: 'close' })]),
+    formatRow([3, 'Not covered, far', formatScoreRange({ rows, group: 'far' })]),
     '',
     `Misses at 5: ${String(misses.length)}`,
     '',

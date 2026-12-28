@@ -14,7 +14,7 @@ import { countPendingChunks } from '@/db/embedding-store';
 import { chunks } from '@/db/schema';
 import { QUESTIONS_FILE, REPORTS_DIRECTORY } from '@/services/evals/eval-paths';
 import { formatSearchReport } from '@/services/evals/format-search-report';
-import { measureQuestion, type SearchRow, summarizeSearch } from '@/services/evals/measure-search';
+import { measureQuestion, type SearchRow, summarizeByDifficulty } from '@/services/evals/measure-search';
 import { createNodeSearch } from '@/services/evals/node-backend';
 import { type QuestionSet, readQuestionSet } from '@/services/evals/question-set';
 import { readErrorReason } from '@/utils/read-error-reason';
@@ -104,17 +104,17 @@ const runEvals = async () => {
   }
 
   const rows = await searchQuestions({ config, questionSet });
-  const summary = summarizeSearch(rows);
   const date = new Date().toISOString().slice(0, 'YYYY-MM-DD'.length);
   const run = { date, backend, database, embeddingModel, chunkCount, questionsVersion: questionSet.version };
-  const reportName = `${date}-search-${database}.md`;
+  // With the version: results of two question sets are not comparable, so one must not replace the other.
+  const reportName = `${date}-search-${database}-${questionSet.version}.md`;
   const reportPath = path.join(REPORTS_DIRECTORY, reportName);
-  const report = formatSearchReport({ run, summary, rows });
+  const report = formatSearchReport({ run, rows });
 
   await mkdir(REPORTS_DIRECTORY, { recursive: true });
   await writeFile(reportPath, report);
 
-  console.table(summary);
+  console.table(summarizeByDifficulty(rows));
   console.log('Report:', reportPath);
 };
 
