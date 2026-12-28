@@ -77,6 +77,27 @@ pnpm lint          # ESLint
 pnpm format:check  # Prettier (pnpm format to fix)
 ```
 
+### The Laravel backend
+
+The same API in PHP, in progress: only `/api/health` works so far. It runs in Docker (no PHP on the host): Nginx takes the HTTP requests and passes them to PHP-FPM, which keeps several PHP processes ready. The code is mounted, so a change needs no new build.
+
+```bash
+docker compose build api-laravel                                # once, and after a change of its Dockerfile or docker/
+docker compose run --rm --no-deps api-laravel composer install  # packages from composer.lock
+docker compose --profile laravel up                             # http://127.0.0.1:8000 (run it in its own terminal)
+curl http://127.0.0.1:8000/api/health                           # {"status":"ok","database":"up"}
+```
+
+It takes the database from `POSTGRES_*` in `.env` and can only read it: PostgreSQL refuses its writes (`PGOPTIONS` in `docker-compose.yml`). If your user id is not 1000 (`id -u`), set `APP_UID` and `APP_GID` in `.env`. The web app talks to it with `PROXY_API_URL=http://127.0.0.1:8000 pnpm --filter ./apps/web dev`.
+
+Checks (the CI runs the same, plus `composer audit`); the tests need the [test database](#test-database):
+
+```bash
+docker compose run --rm api-laravel vendor/bin/phpunit
+docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G
+docker compose run --rm --no-deps api-laravel vendor/bin/pint --test   # without --test it fixes the style
+```
+
 ### Loading the handbook
 
 Clone the handbook next to this project (not into it), then load one section:
