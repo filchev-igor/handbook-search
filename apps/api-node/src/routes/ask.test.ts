@@ -10,7 +10,7 @@ const SEARCH_USAGE = { embeddingModel: 'model-a', inputTokens: 5, embeddingMs: 1
 const MODEL_USAGE = {
   provider: 'gemini',
   model: 'model-b',
-  promptVersion: 'answer-v3',
+  promptVersion: 'answer-v2',
   inputTokens: 900,
   outputTokens: 40
 };

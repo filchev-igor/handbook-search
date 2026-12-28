@@ -1,4 +1,4 @@
-import { ANSWER_PROMPT_V3 } from '@/prompts/answer-prompt';
+import { ANSWER_PROMPT_V2 } from '@/prompts/answer-prompt';
 import { JUDGE_PROMPT_V1 } from '@/prompts/judge-prompt';
 import type { LlmPrice } from '@/types/llm';
 import { estimateCost } from '@/utils/estimate-cost';
@@ -35,7 +35,7 @@ export const planAnswers = ({ questions, answers, verdicts, partLimit, answerPri
   });
 
   const partTokens = partLimit * TOKENS_PER_PART;
-  const answerInputTokens = estimateTokens(ANSWER_PROMPT_V3.length) + partTokens + QUESTION_TOKENS;
+  const answerInputTokens = estimateTokens(ANSWER_PROMPT_V2.length) + partTokens + QUESTION_TOKENS;
   const judgeInputTokens = estimateTokens(JUDGE_PROMPT_V1.length) + partTokens + JUDGED_TEXT_TOKENS;
   const answerUsage = { inputTokens: answerInputTokens, outputTokens: ANSWER_OUTPUT_TOKENS };
   const verdictUsage = { inputTokens: judgeInputTokens, outputTokens: VERDICT_OUTPUT_TOKENS };
