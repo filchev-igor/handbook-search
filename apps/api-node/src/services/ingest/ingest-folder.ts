@@ -29,6 +29,8 @@ export type IngestReport = {
 type FolderOptions = {
   database: Database;
   folder: string;
+  /** Without it, the size of the main database (CHUNK_SIZE_TOKENS). */
+  chunkSizeTokens?: number | undefined;
 };
 
 type PageOptions = {
@@ -37,6 +39,7 @@ type PageOptions = {
   filePath: string;
   sourcePath: string;
   storedHash: string | undefined;
+  chunkSizeTokens: number | undefined;
 };
 
 type PageFile = {
@@ -60,10 +63,11 @@ const readPage = async ({ root, filePath }: PageFile) => {
   return { page: { title, body: markdown }, skippedIncludes };
 };
 
-const savePage = async ({ database, root, filePath, sourcePath, storedHash }: PageOptions): Promise<PageOutcome> => {
+const savePage = async (options: PageOptions): Promise<PageOutcome> => {
+  const { database, root, filePath, sourcePath, storedHash, chunkSizeTokens } = options;
   const { page, skippedIncludes } = await readPage({ root, filePath });
-  const contentHash = hashPage(page);
-  const pageChunks = chunkPage({ page });
+  const contentHash = hashPage({ page, chunkSizeTokens });
+  const pageChunks = chunkPage({ page, chunkSizeTokens });
   const chunkCount = pageChunks.length;
 
   if (contentHash === storedHash) {
@@ -99,7 +103,7 @@ const ingestPage = async (options: PageOptions): Promise<PageOutcome> => {
  * unchanged pages are skipped, each page is saved in its own transaction, and pages without a file are deleted only
  * after the whole folder was read, and only inside that folder.
  */
-export const ingestFolder = async ({ database, folder }: FolderOptions): Promise<IngestReport> => {
+export const ingestFolder = async ({ database, folder, chunkSizeTokens }: FolderOptions): Promise<IngestReport> => {
   const realFolder = await resolveFolder(folder);
   const root = await findHandbookRoot(realFolder);
   const folderPath = buildSourcePath({ root, filePath: realFolder });
@@ -110,7 +114,7 @@ export const ingestFolder = async ({ database, folder }: FolderOptions): Promise
   for await (const filePath of listPagePaths(realFolder)) {
     const sourcePath = buildSourcePath({ root, filePath });
     const storedHash = storedHashes.get(sourcePath);
-    const outcome = await ingestPage({ database, root, filePath, sourcePath, storedHash });
+    const outcome = await ingestPage({ database, root, filePath, sourcePath, storedHash, chunkSizeTokens });
 
     outcomes.push(outcome);
   }

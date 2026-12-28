@@ -158,7 +158,28 @@ The Ollama client is tested only against a local test server so far (decision 43
 
 ### Evals
 
-The question set is [evals/questions.json](evals/questions.json): 40 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 8 it does not answer. The commands that run them come with the next PRs of stage 7.
+The question set is [evals/questions.json](evals/questions.json): 56 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 9 it does not answer. 40 of the 56 are easy (written from the text of the page) and 16 hard (in other words, with the answer on two pages, or written without opening the handbook).
+
+The search evals check whether an expected page is among the first 1, 3, 5 and 10 chunks, and write a report to [evals/reports/](evals/reports/). When the answer is on two pages, both must be found. One run is 65 calls to the embedding provider (less than 0.001 USD); the answers and the judge come with the next PR of stage 7.
+
+```bash
+pnpm evals --backend node --only search         # only the number of calls
+pnpm evals --backend node --only search --yes   # the run and the report
+```
+
+Another chunk size is tried in a database of its own, so the paid vectors of the main one stay:
+
+```bash
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" handbook_chunks_800'
+docker compose run --rm -e FLYWAY_URL=jdbc:postgresql://db:5432/handbook_chunks_800 flyway migrate
+pnpm --filter ./apps/api-node ingest ../gitlab-handbook/content/handbook/support --database handbook_chunks_800 --chunk-size 800
+pnpm --filter ./apps/api-node embed --database handbook_chunks_800          # the estimate; add --yes to pay
+pnpm evals --backend node --only search --database handbook_chunks_800 --yes
+```
+
+For every database but the main one `ingest` needs `--chunk-size`, and for `handbook_chunks_<size>` it must be the size in the name: another size would replace all chunks and delete their paid vectors.
+
+For another text format, put `EMBEDDING_TEXT_FORMAT=content` before both `embed` and `evals`: the search uses only vectors made with the format of the config.
 
 ### Test database
 

@@ -14,11 +14,19 @@ const questionFields = {
 const coveredQuestionSchema = z.strictObject({
   ...questionFields,
   isCovered: z.literal(true),
+  /** `easy`: written from the text of the page; `hard`: in other words, on two pages, or written without the page. */
+  difficulty: z.enum(['easy', 'hard']),
   /** Every page that answers the question alone: finding one of them is a hit. */
   expectedPages: z.array(z.url({ protocol: /^https$/ })).min(1),
+  /** Each page holds only a part of the answer, so all of them must be found. */
+  isEveryPageRequired: z.literal(true).optional(),
   /** What a right answer must say, one fact in each line. The judge checks them one by one. */
   keyFacts: z.array(z.string().trim().min(1)).min(1)
 });
+
+const hasEnoughPages = ({ expectedPages, isEveryPageRequired }: z.infer<typeof coveredQuestionSchema>) => {
+  return !isEveryPageRequired || expectedPages.length > 1;
+};
 
 const uncoveredQuestionSchema = z.strictObject({
   ...questionFields,
@@ -27,7 +35,10 @@ const uncoveredQuestionSchema = z.strictObject({
   topic: z.enum(['close', 'far'])
 });
 
-const evalQuestionSchema = z.discriminatedUnion('isCovered', [coveredQuestionSchema, uncoveredQuestionSchema]);
+const evalQuestionSchema = z.discriminatedUnion('isCovered', [
+  coveredQuestionSchema.refine(hasEnoughPages, { error: 'isEveryPageRequired needs two pages or more' }),
+  uncoveredQuestionSchema
+]);
 
 export type EvalQuestion = z.infer<typeof evalQuestionSchema>;
 

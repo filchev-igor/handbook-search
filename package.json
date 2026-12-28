@@ -11,6 +11,7 @@
     "check": "pnpm typecheck && pnpm test",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "vitest run",
+    "evals": "pnpm --filter ./apps/api-node evals",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

@@ -1,4 +1,4 @@
-// `pnpm --filter ./apps/api-node embed [--limit <chunks>] [--yes]`: makes the missing vectors of the chunks.
+// `pnpm --filter ./apps/api-node embed [--database <name>] [--limit <chunks>] [--yes]`: makes the missing vectors.
 // Without --yes it only prints the estimate and calls nobody.
 import { parseArgs } from 'node:util';
 
@@ -11,10 +11,12 @@ import { createDatabaseConnection } from '@/db/client';
 import { type BatchReport, embedChunks } from '@/services/embedding/embed-chunks';
 import { type EmbeddingPlan, planEmbedding } from '@/services/embedding/plan-embedding';
 import { readErrorReason } from '@/utils/read-error-reason';
+import { replaceDatabaseName } from '@/utils/replace-database-name';
 
 const USD_DECIMALS = 3;
 
 const optionsSchema = z.object({
+  database: z.string().optional(),
   limit: z.coerce.number().int().positive().optional(),
   yes: z.boolean().default(false)
 });
@@ -25,7 +27,9 @@ type PlanReport = {
 };
 
 const readOptions = () => {
-  const { values } = parseArgs({ options: { limit: { type: 'string' }, yes: { type: 'boolean' } } });
+  const { values } = parseArgs({
+    options: { database: { type: 'string' }, limit: { type: 'string' }, yes: { type: 'boolean' } }
+  });
 
   return optionsSchema.parse(values);
 };
@@ -45,7 +49,8 @@ const runEmbed = async () => {
   const options = readOptions();
   const config = parseConfig(process.env);
   const embedder = createEmbedder(config);
-  const connection = createDatabaseConnection(config.DATABASE_URL);
+  const databaseUrl = replaceDatabaseName({ databaseUrl: config.DATABASE_URL, databaseName: options.database });
+  const connection = createDatabaseConnection(databaseUrl);
   const { database } = connection;
 
   try {
