@@ -20,6 +20,8 @@ export type RunOptions = {
   /** Another label is another independent run: it shows how much the answers change by chance. */
   runLabel: string;
   partLimit: number;
+  /** An older version only reads the saved run of that prompt; the app always answers with the current one. */
+  promptVersion?: string;
 };
 
 const createJudge = ({ GEMINI_API_KEY }: Config) => {
@@ -31,16 +33,20 @@ const createJudge = ({ GEMINI_API_KEY }: Config) => {
 };
 
 /** Everything that changes the answers is in the name of their file, so two different runs never mix. */
-export const prepareRun = ({ config, questionSet, backend, database, date, runLabel, partLimit }: RunOptions) => {
+export const prepareRun = (options: RunOptions) => {
+  const { config, questionSet, backend, database, date, runLabel, partLimit } = options;
+  const promptVersion = options.promptVersion ?? ANSWER_PROMPT_VERSION;
   const judge = createJudge(config);
   const llm = createLlmClient(config);
   const relevanceThreshold = config.RELEVANCE_THRESHOLD;
   // `qwen3.5:4b`: a colon is not allowed in file names on Windows.
   const modelName = llm.model.replaceAll(':', '-');
   const variant = `threshold-${String(relevanceThreshold)}_parts-${String(partLimit)}_run-${runLabel}`;
-  const answersName = [backend, database, questionSet.version, modelName, ANSWER_PROMPT_VERSION, variant].join('_');
+  const answersName = [backend, database, questionSet.version, modelName, promptVersion, variant].join('_');
   const answersFile = `${answersName}.jsonl`;
   const verdictsFile = `${answersName}_${judge.model}_${JUDGE_PROMPT_VERSION}.jsonl`;
+  const reportSubject = `answers-${database}-${questionSet.version}-${modelName}-${promptVersion}`;
+  const reportName = `${date}-${reportSubject}-parts-${String(partLimit)}-run-${runLabel}.md`;
 
   const info: AnswerRunInfo = {
     date,
@@ -48,7 +54,7 @@ export const prepareRun = ({ config, questionSet, backend, database, date, runLa
     database,
     questionsVersion: questionSet.version,
     answerModel: llm.model,
-    answerPromptVersion: ANSWER_PROMPT_VERSION,
+    answerPromptVersion: promptVersion,
     judgeModel: judge.model,
     judgePromptVersion: JUDGE_PROMPT_VERSION,
     partLimit,
@@ -60,6 +66,7 @@ export const prepareRun = ({ config, questionSet, backend, database, date, runLa
     judge,
     llm,
     info,
+    reportName,
     answersPath: path.join(RUNS_DIRECTORY, answersFile),
     verdictsPath: path.join(RUNS_DIRECTORY, verdictsFile)
   };

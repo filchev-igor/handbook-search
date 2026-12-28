@@ -16,7 +16,9 @@ import type { EvalQuestion, QuestionSet } from '@/services/evals/question-set';
 import { summarizeAnswersByDifficulty, summarizeRefusals } from '@/services/evals/summarize-answers';
 
 const LOCAL_HOST = '127.0.0.1';
-const COMPARED_PART_LIMITS = { base: 5, other: 10 };
+const COMPARED_PROMPTS = { base: 'answer-v2', other: 'answer-v3' };
+// Two runs of each prompt: the answers change a little by chance, and one run cannot show how much.
+const COMPARED_RUN_LABELS = ['1', '2'] as const;
 
 type AnswerEvalsOptions = RunOptions & {
   /** A trial run on some questions; they stay saved, so the full run does not pay for them again. */
@@ -100,7 +102,7 @@ const answerQuestions = async ({ config, run, questions }: PaidRunOptions) => {
 };
 
 export const runAnswerEvals = async ({ questionIds, isConfirmed, ...options }: AnswerEvalsOptions) => {
-  const { config, questionSet, database, date, runLabel, partLimit } = options;
+  const { config, questionSet, database, partLimit } = options;
   const run = prepareRun(options);
   const questions = selectQuestions({ questionSet, questionIds });
   const savedRun = await readSavedRun(run);
@@ -131,26 +133,28 @@ export const runAnswerEvals = async ({ questionIds, isConfirmed, ...options }: A
     return;
   }
 
-  const name = `${date}-answers-${database}-${questionSet.version}-parts-${String(partLimit)}-run-${runLabel}.md`;
   const report = formatAnswerReport({ run: run.info, rows });
 
-  await saveReport({ name, report });
+  await saveReport({ name: run.reportName, report });
 };
 
-/** Compares two finished runs that differ only in the number of parts. */
-export const compareAnswerEvals = async (options: Omit<RunOptions, 'partLimit'>) => {
-  const { questionSet, date, database, runLabel } = options;
+/** Compares two prompts by all their finished runs; everything else in the runs is the same. */
+export const compareAnswerEvals = async (options: Omit<RunOptions, 'runLabel' | 'promptVersion'>) => {
+  const { questionSet, date, database } = options;
 
-  const readRows = async (partLimit: number) => {
-    const run = prepareRun({ ...options, partLimit });
-    const savedRun = await readSavedRun(run);
+  const readRuns = async (promptVersion: string) => {
+    const preparedRuns = COMPARED_RUN_LABELS.map((runLabel) => prepareRun({ ...options, promptVersion, runLabel }));
+    const savedRuns = await Promise.all(preparedRuns.map((run) => readSavedRun(run)));
+    const runs = savedRuns.map((savedRun) => measureAnswers({ questions: questionSet.questions, ...savedRun }));
+    const { info } = prepareRun({ ...options, promptVersion, runLabel: COMPARED_RUN_LABELS[0] });
 
-    return { run: run.info, rows: measureAnswers({ questions: questionSet.questions, ...savedRun }) };
+    return { info, runs };
   };
 
-  const base = await readRows(COMPARED_PART_LIMITS.base);
-  const other = await readRows(COMPARED_PART_LIMITS.other);
-  const name = `${date}-answers-${database}-${questionSet.version}-compared-run-${runLabel}.md`;
+  const base = await readRuns(COMPARED_PROMPTS.base);
+  const other = await readRuns(COMPARED_PROMPTS.other);
+  const promptNames = `${COMPARED_PROMPTS.base}-and-${COMPARED_PROMPTS.other}`;
+  const name = `${date}-answers-${database}-${questionSet.version}-${promptNames}-compared.md`;
   const report = formatComparisonReport({ base, other });
 
   await saveReport({ name, report });

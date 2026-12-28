@@ -26,7 +26,7 @@ const optionsSchema = z.object({
   backend: z.enum(['node']),
   only: z.enum(['search', 'answers', 'compare']),
   database: z.string().optional(),
-  /** For `answers`: how many parts, at most, the model gets; the config decides when it is missing. */
+  /** For `answers` and `compare`: how many parts, at most, the model gets; without it the config decides. */
   parts: z.coerce.number().int().min(1).max(MAX_PARTS).optional(),
   /** For `answers`: a trial run on these ids, with commas between them. */
   questions: z.string().min(1).optional(),
@@ -129,8 +129,10 @@ const runEvals = async () => {
     return;
   }
 
+  const partLimit = parts ?? config.ANSWER_PART_LIMIT;
+
   if (only === 'compare') {
-    await compareAnswerEvals({ ...context, runLabel });
+    await compareAnswerEvals({ ...context, partLimit });
 
     return;
   }
@@ -139,7 +141,7 @@ const runEvals = async () => {
   await runAnswerEvals({
     ...context,
     runLabel,
-    partLimit: parts ?? config.ANSWER_PART_LIMIT,
+    partLimit,
     questionIds: questions?.split(',') ?? null,
     isConfirmed
   });

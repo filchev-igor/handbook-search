@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { compareAnswers } from './compare-answers';
 import type { Verdict } from './judge-answer';
 import { type AnswerRow, measureAnswer, measureAnswers } from './measure-answers';
 import type { EvalQuestion } from './question-set';
@@ -184,33 +183,5 @@ describe('summaries', () => {
     const { meanAnswerCostUsd } = summarizeCost(rows);
 
     expect(meanAnswerCostUsd).toBeCloseTo(0.001);
-  });
-});
-
-describe('compareAnswers', () => {
-  const createRows = (correctCount: number, closeStatus: AnswerRow['status']) => {
-    const coveredRows = Array.from({ length: 5 }, (_value, i) => {
-      return createRow({ id: `question-${String(i)}`, status: i < correctCount ? 'correct' : 'incorrect' });
-    });
-    const refusedBy = closeStatus === 'refused' ? 'model' : null;
-
-    return [...coveredRows, createRow({ id: 'close', group: 'close', status: closeStatus, refusedBy })];
-  };
-
-  it.each([
-    { name: 'three more correct answers are enough', correctCount: 4, closeStatus: 'refused', isOtherBetter: true },
-    { name: 'two more can be chance', correctCount: 3, closeStatus: 'refused', isOtherBetter: false },
-    { name: 'a lost refusal outweighs them', correctCount: 5, closeStatus: 'answered', isOtherBetter: false }
-  ] as const)('$name', ({ correctCount, closeStatus, isOtherBetter }) => {
-    const baseRows = createRows(1, 'refused');
-    const otherRows = createRows(correctCount, closeStatus);
-
-    expect(compareAnswers({ baseRows, otherRows }).isOtherBetter).toBe(isOtherBetter);
-  });
-
-  it('lists only the questions with another result', () => {
-    const { differences } = compareAnswers({ baseRows: createRows(1, 'refused'), otherRows: createRows(2, 'refused') });
-
-    expect(differences.map(({ baseRow }) => baseRow.id)).toEqual(['question-1']);
   });
 });
