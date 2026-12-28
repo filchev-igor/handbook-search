@@ -24,6 +24,8 @@ describe('parseConfig', () => {
       EMBEDDING_PROVIDER: 'gemini',
       EMBEDDING_TEXT_FORMAT: 'heading-content',
       RELEVANCE_THRESHOLD: 0.65,
+      ANSWER_PART_LIMIT: 5,
+      EXPOSE_USAGE: false,
       LLM_PROVIDER: 'gemini',
       OLLAMA_URL: 'http://127.0.0.1:11434'
     });
@@ -59,6 +61,18 @@ describe('parseConfig', () => {
     const environment = createEnvironment({ RELEVANCE_THRESHOLD: '' });
 
     expect(() => parseConfig(environment)).toThrow(/RELEVANCE_THRESHOLD/);
+  });
+
+  it('reads EXPOSE_USAGE=false as false, not as a text that is true', () => {
+    const config = parseConfig(createEnvironment({ EXPOSE_USAGE: 'false' }));
+
+    expect(config.EXPOSE_USAGE).toBe(false);
+  });
+
+  it.each(['0', '21', '2.5'])('refuses %s parts for an answer', (partLimit) => {
+    const environment = createEnvironment({ ANSWER_PART_LIMIT: partLimit });
+
+    expect(() => parseConfig(environment)).toThrow(/ANSWER_PART_LIMIT/);
   });
 
   it.each(['LLM_PROVIDER', 'EMBEDDING_PROVIDER'])('refuses a fake %s on the main database', (settingName) => {

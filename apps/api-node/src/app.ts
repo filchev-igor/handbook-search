@@ -14,6 +14,8 @@ const HTTP_INTERNAL_ERROR = 500;
 
 type AppOptions = {
   logLevel: Config['LOG_LEVEL'];
+  /** Adds the model and its tokens to the last event of /api/ask; off unless asked for. */
+  isUsageExposed?: boolean;
   ping: () => Promise<void>;
   search: Search;
   ask: Ask;
@@ -40,7 +42,7 @@ const handleUnknownRoute = (_request: FastifyRequest, reply: FastifyReply) => {
   return reply.code(HTTP_NOT_FOUND).send(errorBody);
 };
 
-export const buildApp = ({ logLevel, ping, search, ask }: AppOptions) => {
+export const buildApp = ({ logLevel, isUsageExposed = false, ping, search, ask }: AppOptions) => {
   const app = Fastify({
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] }
   });
@@ -49,7 +51,7 @@ export const buildApp = ({ logLevel, ping, search, ask }: AppOptions) => {
   app.setNotFoundHandler(handleUnknownRoute);
   registerHealthRoute({ app, ping });
   registerSearchRoute({ app, search });
-  registerAskRoute({ app, ask });
+  registerAskRoute({ app, ask, isUsageExposed });
 
   return app;
 };

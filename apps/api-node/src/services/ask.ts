@@ -8,12 +8,11 @@ import { buildAnswerPrompt } from '@/utils/build-answer-prompt';
 import { detectMarker, type MarkerState } from '@/utils/detect-marker';
 import { estimateCost } from '@/utils/estimate-cost';
 
-// Five parts of at most 400 tokens: about 2,000 tokens of the prompt.
-const PART_LIMIT = 5;
-
 type AskDependencies = {
   search: Search;
   llm: LlmClient;
+  /** How many parts, at most, the model gets. */
+  partLimit: number;
   /** A part with a lower score is not shown to the model; without any part the question is "not covered". */
   relevanceThreshold: number;
 };
@@ -137,9 +136,9 @@ const streamEvents = async function* ({ usage, ...options }: EventsOptions): Asy
 };
 
 /** Connects the answer to its search and model; the route gets only the finished function. */
-export const createAsk = ({ search, llm, relevanceThreshold }: AskDependencies): Ask => {
+export const createAsk = ({ search, llm, partLimit, relevanceThreshold }: AskDependencies): Ask => {
   return async ({ question, signal }: AskRequest) => {
-    const { results, usage: searchUsage } = await search({ query: question, limit: PART_LIMIT, signal });
+    const { results, usage: searchUsage } = await search({ query: question, limit: partLimit, signal });
 
     // The client may have left during the search: do not start a paid call for nobody.
     signal.throwIfAborted();
