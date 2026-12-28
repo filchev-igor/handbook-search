@@ -84,6 +84,19 @@ describe.skipIf(!testDatabaseUrl)('ingestFolder', () => {
     expect(await readChunkTexts({ database, sourcePath: HOURS_PATH })).toEqual(['Closed']);
   });
 
+  it('cuts by the given chunk size and builds the pages again when the size changes', async () => {
+    // 50 tokens are 200 characters: only one paragraph of 139 fits.
+    const paragraph = 'Open all day. '.repeat(10).trim();
+    const pageText = [paragraph, paragraph].join('\n\n');
+
+    handbook.writeFile(HOURS_FILE, createPage(pageText));
+    await ingest();
+    expect(await readChunkTexts({ database, sourcePath: HOURS_PATH })).toHaveLength(1);
+
+    await ingestFolder({ database, folder: handbook.resolvePath(SUPPORT_FOLDER), chunkSizeTokens: 50 });
+    expect(await readChunkTexts({ database, sourcePath: HOURS_PATH })).toEqual([paragraph, paragraph]);
+  });
+
   it('sees a change in an included file', async () => {
     handbook.writeFile(HOURS_FILE, createPage('{{% include "includes/shared.md" %}}'));
     await ingest();

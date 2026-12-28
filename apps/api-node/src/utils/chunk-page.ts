@@ -5,7 +5,7 @@ import { packParts, splitLongText } from './split-long-text';
 import { type Section, splitSections } from './split-sections';
 
 /**
- * The size limit of a chunk: the only place to change it (stage 7 compares 200, 400 and 800).
+ * The size limit of a chunk: the only place to change it. `ingest --chunk-size` tries another one in its own database.
  * A starting point for search quality: one vector describes one topic, and the text still makes sense alone.
  */
 export const CHUNK_SIZE_TOKENS = 400;
@@ -24,7 +24,7 @@ export type Chunk = {
 
 type ChunkOptions = {
   page: Page;
-  chunkSizeTokens?: number;
+  chunkSizeTokens?: number | undefined;
 };
 
 type SplitOptions = {
