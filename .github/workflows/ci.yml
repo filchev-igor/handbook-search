@@ -103,6 +103,8 @@ jobs:
       POSTGRES_DB: handbook
       POSTGRES_USER: handbook
       POSTGRES_PASSWORD: ci-only-password
+      # Starts without a key. Nothing in this job calls it: the tests use fakes, the checks of Nginx never reach a search.
+      EMBEDDING_PROVIDER: ollama
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -150,7 +152,7 @@ jobs:
           node-version-file: package.json
           package-manager-cache: false
 
-      - name: Nginx refuses what it should (CORS, files, large bodies, foreign Host)
+      - name: Nginx refuses what it should (CORS, files, large bodies, forms, foreign Host)
         run: node --test apps/api-laravel/docker/check-nginx.js
 
       - name: Logs of a failed run

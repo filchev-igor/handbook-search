@@ -125,8 +125,8 @@ describe('the Content-Type of a request', () => {
 
     const response = await app.inject({
       method: 'POST',
-      url: url ?? '',
-      headers: { 'content-type': contentType ?? '' },
+      url,
+      headers: { 'content-type': contentType },
       payload: '{"query":"on call"}'
     });
 

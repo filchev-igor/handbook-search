@@ -1,6 +1,6 @@
 // `node --test apps/api-laravel/docker/check-nginx.js`: asks the running backend through Nginx, whose settings PHPUnit does
 // not see. Another address: API_URL=http://127.0.0.1:<port>.
-/* global fetch, URL */
+/* global fetch, URL, URLSearchParams */
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { get } from 'node:http';
@@ -10,6 +10,7 @@ import { test } from 'node:test';
 
 const API_URL = process.env.API_URL ?? 'http://127.0.0.1:8000';
 const HEALTH_URL = new URL('/api/health', API_URL);
+const SEARCH_URL = new URL('/api/search', API_URL);
 const PROJECT_FILE_URL = new URL('/composer.json', API_URL);
 // Above the limit of 1 MiB in nginx.conf.
 const LARGE_BODY = 'a'.repeat(1_200_000);
@@ -40,6 +41,15 @@ const checkLargeBody = async () => {
   assert.deepEqual(errorBody, { status: 413, code: 'BAD_REQUEST', message: INVALID_REQUEST_MESSAGE });
 };
 
+// The form of another website: it needs no CORS preflight. Refused before the search, so it costs no paid call.
+const checkForm = async () => {
+  const response = await fetch(SEARCH_URL, { method: 'POST', body: new URLSearchParams({ query: 'on call' }) });
+  const errorBody = await response.json();
+
+  assert.equal(response.status, 415);
+  assert.deepEqual(errorBody, { status: 415, code: 'BAD_REQUEST', message: INVALID_REQUEST_MESSAGE });
+};
+
 // Not with `fetch`: it sends the Host of the address and drops ours without a word.
 const checkForeignHost = async () => {
   const request = get(HEALTH_URL, { headers: { Host: 'evil.example' } });
@@ -53,4 +63,5 @@ const checkForeignHost = async () => {
 test('another website gets no permission to read the answers', checkForeignOrigin);
 test('a file of the project is not given out', checkProjectFile);
 test('a body above 1 MiB is refused in the error format', checkLargeBody);
+test('a form is refused, only JSON is read', checkForm);
 test('a foreign Host is refused', checkForeignHost);
