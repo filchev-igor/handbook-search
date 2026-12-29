@@ -1,0 +1,157 @@
+// `node --test apps/api-laravel/docker/check-ask.js`: the stream of /api/ask through the real Nginx and PHP-FPM. PHPUnit sees
+// neither the buffers between them nor a client that leaves. It needs the backend with fake providers and the test
+// database, so it costs nothing (README.md); it adds one page there and removes it at the end.
+/* global AbortController, fetch, TextDecoder, URL */
+import assert from 'node:assert/strict';
+import { execFile, spawn } from 'node:child_process';
+import { once } from 'node:events';
+import process from 'node:process';
+import { after, before, test } from 'node:test';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { promisify } from 'node:util';
+
+const API_URL = process.env.API_URL ?? 'http://127.0.0.1:8000';
+const ASK_URL = new URL('/api/ask', API_URL);
+const HEARTBEAT = ':\n\n';
+const LEFT_MESSAGE = 'client left before the end of the answer';
+// The fake model writes a piece every 150 ms, or is silent for 30 s before its answer.
+const LONG_QUESTION = 'Who is on call for an expense?';
+const SILENT_QUESTION = 'Who is on call after a silence?';
+const SHORT_QUESTION = 'Who is on call?';
+// It takes about 1 s; the rest is for a slow machine. Far less than the 30 s of the fake model.
+const STOP_LIMIT_MS = 10_000;
+// How Nginx logs an answer: the number is the bytes of its body.
+const ACCESS_LOG_LINE = /"POST \/api\/ask HTTP\/1\.1" 200 (\d+)/g;
+// A heartbeat as it goes over HTTP/1.1: its length, a line break, the text, a line break.
+const HEARTBEAT_CHUNK_BYTES = `3\r\n${HEARTBEAT}\r\n`.length;
+const LOG_POLL_MS = 200;
+const SOURCE_PATH = 'check-ask.md';
+const DELETE_PAGE_SQL = `DELETE FROM documents WHERE source_path = '${SOURCE_PATH}';`;
+
+// The vector of the fake embedder for "on call": the second number is 1, the rest are 0.
+const INSERT_PAGE_SQL = `
+  WITH page AS (
+    INSERT INTO documents (source_path, url, title, content_hash)
+    VALUES ('${SOURCE_PATH}', 'https://example.com/on-call', 'On-Call Guide', 'hash')
+    RETURNING id
+  )
+  INSERT INTO chunks (document_id, position, heading_path, content, embedding, embedding_model)
+  SELECT id, 0, 'On-Call Guide', 'The manager is on call.', ('[0,1' || repeat(',0', 766) || ']')::vector,
+    'fake-embedding/768/heading-content-v1'
+  FROM page;`;
+
+const runCommand = promisify(execFile);
+
+/** Always the test database, whatever the backend uses. */
+const runSql = async (sql) => {
+  const psqlCommand = 'psql --quiet --set ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d handbook_test';
+  const psql = spawn('docker', ['compose', 'exec', '-T', 'db', 'sh', '-c', psqlCommand], {
+    stdio: ['pipe', 'inherit', 'inherit']
+  });
+
+  psql.stdin.end(sql);
+
+  const [exitCode] = await once(psql, 'close');
+
+  assert.equal(exitCode, 0, 'the SQL failed');
+};
+
+const readLogSince = async ({ service, startedAt }) => {
+  const { stdout, stderr } = await runCommand('docker', [
+    'compose',
+    '--profile',
+    'laravel',
+    'logs',
+    '--no-log-prefix',
+    '--since',
+    startedAt.toISOString(),
+    service
+  ]);
+
+  return stdout + stderr;
+};
+
+const askQuestion = async ({ question, signal }) => {
+  const response = await fetch(ASK_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ question }),
+    signal
+  });
+
+  assert.equal(response.status, 200);
+
+  return response;
+};
+
+/** Leaves after the first piece of the stream and waits until the log says that the work has stopped. */
+const checkLeaving = async ({ question, firstPiece }) => {
+  const startedAt = new Date();
+  const controller = new AbortController();
+  const response = await askQuestion({ question, signal: controller.signal });
+  const { value: firstBytes } = await response.body.getReader().read();
+  const firstText = new TextDecoder().decode(firstBytes);
+
+  assert.ok(firstText.startsWith(firstPiece), `the stream began with ${JSON.stringify(firstText)}`);
+  controller.abort();
+
+  const leftAt = performance.now();
+  let hasStopped = false;
+
+  while (!hasStopped && performance.now() - leftAt < STOP_LIMIT_MS) {
+    await sleep(LOG_POLL_MS);
+
+    const log = await readLogSince({ service: 'api-laravel', startedAt });
+
+    hasStopped = log.includes(LEFT_MESSAGE);
+  }
+
+  assert.ok(hasStopped, `the work went on for more than ${String(STOP_LIMIT_MS)} ms after the client had left`);
+
+  return startedAt;
+};
+
+/**
+ * Nginx must close its side at once. With `fastcgi_ignore_client_abort on` it goes on passing heartbeats to nobody until a
+ * write fails, so the work stops too, only seconds later: the time alone would not show the mistake for sure.
+ */
+const checkSilentLeaving = async () => {
+  const startedAt = await checkLeaving({ question: SILENT_QUESTION, firstPiece: HEARTBEAT });
+  const accessLog = await readLogSince({ service: 'api-laravel-nginx', startedAt });
+  const [, sentBytes] = [...accessLog.matchAll(ACCESS_LOG_LINE)].at(-1) ?? [];
+
+  assert.equal(Number(sentBytes), HEARTBEAT_CHUNK_BYTES, 'Nginx went on sending after the client had left');
+};
+
+const checkPieces = async () => {
+  const response = await askQuestion({ question: SHORT_QUESTION });
+  const decoder = new TextDecoder();
+  const pieces = [];
+
+  for await (const bytes of response.body) {
+    pieces.push(decoder.decode(bytes));
+  }
+
+  const text = pieces.join('');
+
+  // Five pieces of text and the end, 150 ms apart: a buffer on the way would join them into one.
+  assert.ok(pieces.length >= 5, `the answer came in ${String(pieces.length)} pieces`);
+  assert.match(text, /^event: token\ndata: \{"text":"The support "\}\n\n/);
+  assert.match(text, /event: done\ndata: \{"isCovered":true,.*"url":"https:\/\/example\.com\/on-call"\}\]\}\n\n$/);
+};
+
+before(async () => {
+  await runSql(DELETE_PAGE_SQL + INSERT_PAGE_SQL);
+});
+
+after(async () => {
+  await runSql(DELETE_PAGE_SQL);
+});
+
+test('the answer comes piece by piece', checkPieces);
+
+test('the work stops when the client leaves in the middle of the text', async () => {
+  await checkLeaving({ question: LONG_QUESTION, firstPiece: 'event: token' });
+});
+
+test('the work stops when the client leaves while the model is silent', checkSilentLeaving);
