@@ -153,6 +153,8 @@ final class SearchTest extends TestCase
     {
         return [
             'plain text' => ['text/plain'],
+            // isJson() of Laravel looks for "/json" anywhere in the header, and a website may send this type.
+            'plain text with /json in a parameter' => ['text/plain; x=/json'],
             'a form' => ['application/x-www-form-urlencoded'],
             'a form with files' => ['multipart/form-data; boundary=a'],
             'another JSON type' => ['application/vnd.api+json'],

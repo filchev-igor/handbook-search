@@ -21,8 +21,10 @@ final class RequireJson
     public function handle(Request $request, Closure $next): Response
     {
         $contentType = $request->headers->get('Content-Type', '') ?? '';
-        // `application/json; charset=utf-8` is JSON too. Not isJson(): it also accepts types like text/json.
-        $mediaType = strtolower(trim(explode(';', $contentType)[0]));
+        // `application/json; charset=utf-8` is JSON too. Not isJson(): it also accepts `text/plain; x=/json`.
+        $contentTypeParts = explode(';', $contentType);
+        $mediaTypeWithSpaces = trim($contentTypeParts[0]);
+        $mediaType = strtolower($mediaTypeWithSpaces);
         $hasNothingToRead = $contentType === '' && $request->getContent() === '';
 
         // A request without a body and its type goes on to the validation, which answers 400.
