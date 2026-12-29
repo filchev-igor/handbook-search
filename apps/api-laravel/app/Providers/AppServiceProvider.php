@@ -9,6 +9,8 @@ use App\Contracts\LlmClient;
 use App\Enums\EmbeddingProvider;
 use App\Enums\EmbeddingTextFormat;
 use App\Enums\LlmProvider;
+use App\Http\AnswerStream;
+use App\Services\AskService;
 use App\Services\Embedding\FakeEmbedder;
 use App\Services\Embedding\GeminiEmbedder;
 use App\Services\Embedding\OllamaEmbedder;
@@ -17,6 +19,8 @@ use App\Services\Llm\GeminiLlm;
 use App\Services\Llm\OllamaLlm;
 use App\Services\ProviderClient;
 use App\Services\ProviderStreamClient;
+use App\Services\SearchService;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
 /** Tells Laravel which class to give to code that asks for an interface. */
@@ -29,6 +33,25 @@ final class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(Embedder::class, $this->createEmbedder(...));
         $this->app->bind(LlmClient::class, $this->createLlmClient(...));
+        $this->app->bind(AskService::class, $this->createAskService(...));
+        $this->app->bind(AnswerStream::class, $this->createAnswerStream(...));
+    }
+
+    private function createAskService(Application $app): AskService
+    {
+        return new AskService(
+            $app->make(SearchService::class),
+            $app->make(LlmClient::class),
+            partLimit: (int) config()->string('answer.part_limit'),
+            relevanceThreshold: (float) config()->string('answer.relevance_threshold'),
+        );
+    }
+
+    private function createAnswerStream(): AnswerStream
+    {
+        $isUsageExposed = filter_var(config('answer.is_usage_exposed'), FILTER_VALIDATE_BOOLEAN);
+
+        return new AnswerStream($isUsageExposed);
     }
 
     private function createLlmClient(): LlmClient
