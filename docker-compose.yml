@@ -68,6 +68,11 @@ services:
       # Who embeds the question; the same provider and text format as in api-node, or no vector matches.
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
       EMBEDDING_TEXT_FORMAT: ${EMBEDDING_TEXT_FORMAT:-heading-content}
+      # Who writes the answers and from what: gemini or ollama; the container stops at once with claude.
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      RELEVANCE_THRESHOLD: ${RELEVANCE_THRESHOLD:-0.65}
+      ANSWER_PART_LIMIT: ${ANSWER_PART_LIMIT:-5}
+      EXPOSE_USAGE: ${EXPOSE_USAGE:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Not OLLAMA_URL of .env: 127.0.0.1 inside this container is the container itself.
       OLLAMA_URL: http://ollama:11434

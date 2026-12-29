@@ -103,8 +103,9 @@ jobs:
       POSTGRES_DB: handbook
       POSTGRES_USER: handbook
       POSTGRES_PASSWORD: ci-only-password
-      # Starts without a key. Nothing in this job calls it: the tests use fakes, the checks of Nginx never reach a search.
+      # Starts without a key. Nothing in this job calls it: the tests and the checks of the running backend use fakes.
       EMBEDDING_PROVIDER: ollama
+      LLM_PROVIDER: ollama
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -143,10 +144,16 @@ jobs:
         run: docker compose run --rm api-laravel vendor/bin/phpunit
 
       # The healthcheck of Nginx asks /api/health, so this fails when Nginx, PHP-FPM or the database does not work.
+      # Fake providers and the test database: the checks below ask real questions. --no-deps: the database already runs, and
+      # with another POSTGRES_DB compose would make it anew.
       - name: The whole backend starts
-        run: docker compose --profile laravel up -d --wait --wait-timeout 60 api-laravel-nginx
+        env:
+          POSTGRES_DB: handbook_test
+          EMBEDDING_PROVIDER: fake
+          LLM_PROVIDER: fake
+        run: docker compose --profile laravel up -d --wait --wait-timeout 60 --no-deps api-laravel api-laravel-nginx
 
-      # For the next step only; it needs no packages.
+      # For the next two steps only; they need no packages.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: package.json
@@ -154,6 +161,9 @@ jobs:
 
       - name: Nginx refuses what it should (CORS, files, large bodies, forms, foreign Host)
         run: node --test apps/api-laravel/docker/check-nginx.js
+
+      - name: The answer is streamed and the work stops when the client leaves
+        run: node --test apps/api-laravel/docker/check-ask.js
 
       - name: Logs of a failed run
         if: failure()

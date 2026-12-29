@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Illuminate\Support\Facades\Artisan;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class CheckConfigTest extends TestCase
@@ -48,13 +49,59 @@ final class CheckConfigTest extends TestCase
         $this->assertStringContainsString('EMBEDDING_TEXT_FORMAT must be one of: heading-content, content', $output);
     }
 
-    public function test_it_refuses_the_fake_provider_on_the_main_database(): void
+    public function test_it_needs_the_key_also_when_gemini_only_writes_the_answers(): void
     {
-        config(['embedding.provider' => 'fake', 'database.connections.pgsql.database' => 'handbook']);
+        config(['embedding.provider' => 'ollama', 'answer.provider' => 'gemini']);
+
+        $this->assertSame(1, Artisan::call('handbook:check-config'));
+        $this->assertStringContainsString('missing: GEMINI_API_KEY', Artisan::output());
+    }
+
+    /** @return array<string, array{string, mixed, string}> */
+    public static function provideWrongAnswerSettings(): array
+    {
+        return [
+            // api-node has it, Laravel does not.
+            'the provider claude' => ['provider', 'claude', 'LLM_PROVIDER must be one of: gemini, ollama, fake'],
+            'a threshold of 0' => ['relevance_threshold', '0', 'RELEVANCE_THRESHOLD must be'],
+            'a threshold above 1' => ['relevance_threshold', '1.1', 'RELEVANCE_THRESHOLD must be'],
+            'a threshold as a word' => ['relevance_threshold', 'high', 'RELEVANCE_THRESHOLD must be'],
+            'no part' => ['part_limit', '0', 'ANSWER_PART_LIMIT must be'],
+            '21 parts' => ['part_limit', '21', 'ANSWER_PART_LIMIT must be'],
+            'half a part' => ['part_limit', '2.5', 'ANSWER_PART_LIMIT must be'],
+            'an unclear switch' => ['is_usage_exposed', 'maybe', 'EXPOSE_USAGE must be'],
+        ];
+    }
+
+    #[DataProvider('provideWrongAnswerSettings')]
+    public function test_it_refuses(string $setting, mixed $value, string $problem): void
+    {
+        config(["answer.{$setting}" => $value]);
 
         $exitCode = Artisan::call('handbook:check-config');
 
         $this->assertSame(1, $exitCode);
-        $this->assertStringContainsString('EMBEDDING_PROVIDER=fake works only with a database', Artisan::output());
+        $this->assertStringContainsString($problem, Artisan::output());
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function provideProviderSettings(): array
+    {
+        return [
+            'vectors' => ['embedding.provider', 'EMBEDDING_PROVIDER'],
+            'answers' => ['answer.provider', 'LLM_PROVIDER'],
+        ];
+    }
+
+    #[DataProvider('provideProviderSettings')]
+    public function test_it_refuses_a_fake_on_the_main_database_for(string $setting, string $name): void
+    {
+        config(['embedding.provider' => 'ollama', 'answer.provider' => 'ollama', $setting => 'fake']);
+        config(['database.connections.pgsql.database' => 'handbook']);
+
+        $exitCode = Artisan::call('handbook:check-config');
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringContainsString("{$name}=fake works only with a database", Artisan::output());
     }
 }

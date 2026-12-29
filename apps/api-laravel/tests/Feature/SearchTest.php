@@ -15,16 +15,13 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\InsertsChunks;
 use Tests\RecordingEmbedder;
 use Tests\TestCase;
 
 final class SearchTest extends TestCase
 {
-    private const int VECTOR_SIZE = 768;
-
-    private const string MODEL = 'php-test-model';
-
-    private const string PAGE_URL = 'https://example.com/';
+    use InsertsChunks;
 
     private const array INVALID_REQUEST_BODY = [
         'status' => 400,
@@ -34,16 +31,12 @@ final class SearchTest extends TestCase
 
     private RecordingEmbedder $embedder;
 
-    /** The rows live only inside a transaction that is rolled back, so nothing stays in the database. */
     protected function setUp(): void
     {
         parent::setUp();
 
         $this->embedder = $this->bindEmbedder();
-
-        DB::beginTransaction();
-        // The connection is read only (PGOPTIONS); this allows writes in this one transaction.
-        DB::statement('SET TRANSACTION READ WRITE');
+        $this->beginWritableTransaction();
     }
 
     protected function tearDown(): void
@@ -255,45 +248,5 @@ final class SearchTest extends TestCase
         $this->app->instance(Embedder::class, $embedder);
 
         return $embedder;
-    }
-
-    /**
-     * A vector in the plane of the first two axes: 0 degrees is the query, 90 degrees has nothing in common with it.
-     *
-     * @return list<float>
-     */
-    private function createVector(float $degrees): array
-    {
-        $radians = deg2rad($degrees);
-
-        return [cos($radians), sin($radians), ...array_fill(0, self::VECTOR_SIZE - 2, 0.0)];
-    }
-
-    /**
-     * One page with these chunks, inserted in this order.
-     *
-     * @param  array<string, float|int|null>  $degreesByContent  the angle of each vector to the query
-     */
-    private function insertChunks(array $degreesByContent, ?string $embeddingModel = self::MODEL): void
-    {
-        $documentId = DB::table('documents')->insertGetId([
-            'source_path' => uniqid('php-test-', more_entropy: true),
-            'url' => self::PAGE_URL,
-            'title' => 'Page',
-            'content_hash' => 'hash',
-        ]);
-        $position = 0;
-
-        foreach ($degreesByContent as $content => $degrees) {
-            DB::table('chunks')->insert([
-                'document_id' => $documentId,
-                'position' => $position,
-                'heading_path' => 'Page > Part',
-                'content' => $content,
-                'embedding' => $degrees === null ? null : json_encode($this->createVector($degrees)),
-                'embedding_model' => $embeddingModel,
-            ]);
-            $position++;
-        }
     }
 }

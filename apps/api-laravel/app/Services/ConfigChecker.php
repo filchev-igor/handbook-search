@@ -6,10 +6,14 @@ namespace App\Services;
 
 use App\Enums\EmbeddingProvider;
 use App\Enums\EmbeddingTextFormat;
+use App\Enums\LlmProvider;
 
 final class ConfigChecker
 {
     private const string TEST_DATABASE_SUFFIX = '_test';
+
+    /** The highest limit of /api/search, as in api-node. */
+    private const int MAX_PART_LIMIT = 20;
 
     /** Where Laravel keeps a setting => the environment variable it comes from. */
     private const array REQUIRED_SETTINGS = [
@@ -19,8 +23,14 @@ final class ConfigChecker
         'database.connections.pgsql.password' => 'DB_PASSWORD',
     ];
 
-    /** Needed only when the embeddings come from Gemini. */
+    /** Needed only when Gemini makes the embeddings or writes the answers. */
     private const array GEMINI_SETTINGS = ['embedding.gemini_api_key' => 'GEMINI_API_KEY'];
+
+    /** Which setting chooses a provider => its environment variable. */
+    private const array PROVIDER_SETTINGS = [
+        'embedding.provider' => 'EMBEDDING_PROVIDER',
+        'answer.provider' => 'LLM_PROVIDER',
+    ];
 
     /**
      * The names of the missing settings, never their values: a value may be a secret.
@@ -30,8 +40,9 @@ final class ConfigChecker
     public function findMissingSettings(): array
     {
         $requiredSettings = self::REQUIRED_SETTINGS;
+        $providers = [config('embedding.provider'), config('answer.provider')];
 
-        if (config('embedding.provider') === EmbeddingProvider::Gemini->value) {
+        if (in_array(EmbeddingProvider::Gemini->value, $providers, true)) {
             $requiredSettings = [...$requiredSettings, ...self::GEMINI_SETTINGS];
         }
 
@@ -51,31 +62,80 @@ final class ConfigChecker
      */
     public function findInvalidSettings(): array
     {
-        $problems = [];
-        $providers = array_column(EmbeddingProvider::cases(), 'value');
-        $textFormats = array_column(EmbeddingTextFormat::cases(), 'value');
+        return [...$this->findUnknownValues(), ...$this->findInvalidNumbers(), ...$this->findFakesOnRealDatabase()];
+    }
 
-        if (! in_array(config('embedding.provider'), $providers, true)) {
-            $problems[] = 'EMBEDDING_PROVIDER must be one of: '.implode(', ', $providers);
+    /** @return list<string> */
+    private function findUnknownValues(): array
+    {
+        $problems = [];
+        $embeddingProviders = array_column(EmbeddingProvider::cases(), 'value');
+        $textFormats = array_column(EmbeddingTextFormat::cases(), 'value');
+        $llmProviders = array_column(LlmProvider::cases(), 'value');
+        $isUsageExposed = filter_var(config('answer.is_usage_exposed'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+        if (! in_array(config('embedding.provider'), $embeddingProviders, true)) {
+            $problems[] = 'EMBEDDING_PROVIDER must be one of: '.implode(', ', $embeddingProviders);
         }
 
         if (! in_array(config('embedding.text_format'), $textFormats, true)) {
             $problems[] = 'EMBEDDING_TEXT_FORMAT must be one of: '.implode(', ', $textFormats);
         }
 
-        if ($this->isFakeOnRealDatabase()) {
-            $problems[] = 'EMBEDDING_PROVIDER=fake works only with a database whose name ends with _test';
+        if (! in_array(config('answer.provider'), $llmProviders, true)) {
+            $problems[] = 'LLM_PROVIDER must be one of: '.implode(', ', $llmProviders);
+        }
+
+        if ($isUsageExposed === null) {
+            $problems[] = 'EXPOSE_USAGE must be true or false';
         }
 
         return $problems;
     }
 
-    /** The same rule as in api-node: a fake never answers from the main database. */
-    private function isFakeOnRealDatabase(): bool
+    /** @return list<string> */
+    private function findInvalidNumbers(): array
+    {
+        $problems = [];
+        $threshold = filter_var(config('answer.relevance_threshold'), FILTER_VALIDATE_FLOAT);
+        $partLimitRange = ['options' => ['min_range' => 1, 'max_range' => self::MAX_PART_LIMIT]];
+        $partLimit = filter_var(config('answer.part_limit'), FILTER_VALIDATE_INT, $partLimitRange);
+
+        // Above 0: with 0 every part would pass, and "not covered" would depend on the model alone.
+        if ($threshold === false || $threshold <= 0 || $threshold > 1) {
+            $problems[] = 'RELEVANCE_THRESHOLD must be a number above 0 and at most 1';
+        }
+
+        if ($partLimit === false) {
+            $problems[] = 'ANSWER_PART_LIMIT must be a whole number from 1 to '.self::MAX_PART_LIMIT;
+        }
+
+        return $problems;
+    }
+
+    /**
+     * The same rule as in api-node: a fake never answers from the main database.
+     *
+     * @return list<string>
+     */
+    private function findFakesOnRealDatabase(): array
     {
         $database = config('database.connections.pgsql.database');
         $isTestDatabase = is_string($database) && str_ends_with($database, self::TEST_DATABASE_SUFFIX);
 
-        return config('embedding.provider') === EmbeddingProvider::Fake->value && ! $isTestDatabase;
+        if ($isTestDatabase) {
+            return [];
+        }
+
+        $fakeSettings = array_filter(
+            self::PROVIDER_SETTINGS,
+            fn (string $configKey): bool => config($configKey) === EmbeddingProvider::Fake->value,
+            ARRAY_FILTER_USE_KEY,
+        );
+
+        return array_values(array_map(
+            fn (string $name): string => "{$name}=fake works only with a database whose name ends with _test",
+            $fakeSettings,
+        ));
     }
 }

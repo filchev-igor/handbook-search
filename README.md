@@ -81,7 +81,7 @@ pnpm format:check  # Prettier (pnpm format to fix)
 
 ### The Laravel backend
 
-The same API in PHP, in progress: `/api/health` and `/api/search` work so far, `/api/ask` is next. It runs in Docker (no PHP on the host): Nginx takes the HTTP requests and passes them to PHP-FPM, which keeps several PHP processes ready. The code is mounted, so a change needs no new build.
+The same API in PHP: `/api/health`, `/api/search` and `/api/ask`. It runs in Docker (no PHP on the host): Nginx takes the HTTP requests and passes them to PHP-FPM, which keeps several PHP processes ready. The code is mounted, so a change needs no new build.
 
 ```bash
 docker compose build api-laravel                                # once, and after a change of its Dockerfile or docker/
@@ -93,6 +93,12 @@ curl http://127.0.0.1:8000/api/health                           # {"status":"ok"
 It takes the database from `POSTGRES_*` in `.env` and can only read it: PostgreSQL refuses its writes (`PGOPTIONS` in `docker-compose.yml`). If your user id is not 1000 (`id -u`), set `APP_UID` and `APP_GID` in `.env`. The web app talks to it with `PROXY_API_URL=http://127.0.0.1:8000 pnpm --filter ./apps/web dev`.
 
 The embedding provider comes from the same settings in `.env` as for api-node (`EMBEDDING_PROVIDER`, `EMBEDDING_TEXT_FORMAT`, `GEMINI_API_KEY`), so both search the same vectors; only the address of Ollama is set in `docker-compose.yml`. A missing key or a wrong value stops the container with its name in the log. After a change of `.env` run `docker compose --profile laravel up` again: it makes a new container.
+
+The answers use the settings of api-node too (`LLM_PROVIDER`, `RELEVANCE_THRESHOLD`, `ANSWER_PART_LIMIT`, `EXPOSE_USAGE`), but only with `gemini` or `ollama`: with `LLM_PROVIDER=claude` the container stops at once. One real question to the running backend (about 0.0005 USD with Gemini); `-N` shows the pieces as they come:
+
+```bash
+curl -N http://127.0.0.1:8000/api/ask -H 'Content-Type: application/json' -d '{"question":"Who is on call at the weekend?"}'
+```
 
 One real search without a server, the twin of `smoke:search` in api-node (one paid call of a few tokens):
 
@@ -107,6 +113,14 @@ docker compose run --rm api-laravel vendor/bin/phpunit
 docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G
 docker compose run --rm --no-deps api-laravel vendor/bin/pint --test   # without --test it fixes the style
 node --test apps/api-laravel/docker/check-nginx.js                     # Nginx itself; needs the running backend
+```
+
+`check-ask.js` checks the stream of `/api/ask` through the real Nginx and PHP-FPM: the pieces come at once, and the work stops when the client leaves. It needs fake providers and the test database, so it costs nothing. The first command switches the running backend to them, the last one switches it back to `.env`:
+
+```bash
+POSTGRES_DB=handbook_test EMBEDDING_PROVIDER=fake LLM_PROVIDER=fake LOG_LEVEL=info docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
+node --test apps/api-laravel/docker/check-ask.js
+docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
 ```
 
 After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
