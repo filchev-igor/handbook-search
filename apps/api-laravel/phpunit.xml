@@ -25,5 +25,9 @@
         <server name="APP_ENV" value="testing" force="true"/>
         <server name="DB_DATABASE" value="handbook_test" force="true"/>
         <server name="LOG_CHANNEL" value="null" force="true"/>
+        <!-- No test may pay: neither the real provider nor the real key of the container. -->
+        <server name="EMBEDDING_PROVIDER" value="fake" force="true"/>
+        <server name="EMBEDDING_TEXT_FORMAT" value="heading-content" force="true"/>
+        <server name="GEMINI_API_KEY" value="" force="true"/>
     </php>
 </phpunit>

@@ -12,20 +12,25 @@ final class CheckConfig extends Command
 {
     protected $signature = 'handbook:check-config';
 
-    protected $description = 'Fail with the names of the missing settings';
+    protected $description = 'Fail with the names of the missing and the wrong settings';
 
     public function handle(ConfigChecker $configChecker): int
     {
         $missingSettings = $configChecker->findMissingSettings();
+        $invalidSettings = $configChecker->findInvalidSettings();
 
-        if ($missingSettings === []) {
-            return self::SUCCESS;
+        if ($missingSettings !== []) {
+            $names = implode(', ', $missingSettings);
+
+            $this->error("Invalid configuration, missing: {$names}");
         }
 
-        $names = implode(', ', $missingSettings);
+        foreach ($invalidSettings as $problem) {
+            $this->error("Invalid configuration: {$problem}");
+        }
 
-        $this->error("Invalid configuration, missing: {$names}");
+        $isValid = $missingSettings === [] && $invalidSettings === [];
 
-        return self::FAILURE;
+        return $isValid ? self::SUCCESS : self::FAILURE;
     }
 }
