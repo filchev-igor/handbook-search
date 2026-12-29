@@ -11,7 +11,8 @@ const failUnusedService = () => {
 };
 
 const createApp = (ping: () => Promise<void>) => {
-  const app = buildApp({ logLevel: 'silent', ping, search: failUnusedService, ask: failUnusedService });
+  const llmName = { provider: 'fake', model: 'fake-model' };
+  const app = buildApp({ logLevel: 'silent', llmName, ping, search: failUnusedService, ask: failUnusedService });
 
   openApps.push(app);
 

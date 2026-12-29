@@ -32,7 +32,9 @@ const createApp = (ask: Ask, isUsageExposed?: boolean) => {
   const search = () => Promise.reject(new Error('not used here'));
   const usageOptions = isUsageExposed === undefined ? {} : { isUsageExposed };
 
-  openApp = buildApp({ logLevel: 'silent', ping: () => Promise.resolve(), search, ask, ...usageOptions });
+  const llmName = { provider: 'fake', model: 'fake-model' };
+
+  openApp = buildApp({ logLevel: 'silent', llmName, ping: () => Promise.resolve(), search, ask, ...usageOptions });
 
   return openApp;
 };

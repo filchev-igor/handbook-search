@@ -14,7 +14,8 @@ import { promisify } from 'node:util';
 const API_URL = process.env.API_URL ?? 'http://127.0.0.1:8000';
 const ASK_URL = new URL('/api/ask', API_URL);
 const HEARTBEAT = ':\n\n';
-const LEFT_MESSAGE = 'client left before the end of the answer';
+const LEFT_LOG_LINE =
+  /"client left before the end of the answer","context":\{"provider":"fake","model":"fake-llm","elapsedMs":\d+\}/;
 // The fake model writes a piece every 150 ms, or is silent for 30 s before its answer.
 const LONG_QUESTION = 'Who is on call for an expense?';
 const SILENT_QUESTION = 'Who is on call after a silence?';
@@ -111,7 +112,7 @@ const checkLeaving = async ({ question, firstPiece }) => {
 
     const log = await readLogSince({ service: 'api-laravel', startedAt });
 
-    hasStopped = log.includes(LEFT_MESSAGE);
+    hasStopped = LEFT_LOG_LINE.test(log);
   }
 
   assert.ok(hasStopped, STILL_WORKING_MESSAGE);
