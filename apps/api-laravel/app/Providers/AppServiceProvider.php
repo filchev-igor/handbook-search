@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Embedder;
+use App\Contracts\LlmClient;
 use App\Enums\EmbeddingProvider;
 use App\Enums\EmbeddingTextFormat;
+use App\Enums\LlmProvider;
 use App\Services\Embedding\FakeEmbedder;
 use App\Services\Embedding\GeminiEmbedder;
 use App\Services\Embedding\OllamaEmbedder;
+use App\Services\Llm\FakeLlm;
+use App\Services\Llm\GeminiLlm;
+use App\Services\Llm\OllamaLlm;
 use App\Services\ProviderClient;
+use App\Services\ProviderStreamClient;
 use Illuminate\Support\ServiceProvider;
 
 /** Tells Laravel which class to give to code that asks for an interface. */
@@ -22,6 +28,19 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(Embedder::class, $this->createEmbedder(...));
+        $this->app->bind(LlmClient::class, $this->createLlmClient(...));
+    }
+
+    private function createLlmClient(): LlmClient
+    {
+        $provider = LlmProvider::from(config()->string('answer.provider'));
+        $streamClient = new ProviderStreamClient;
+
+        return match ($provider) {
+            LlmProvider::Gemini => new GeminiLlm($streamClient, apiKey: trim(config()->string('answer.gemini_api_key'))),
+            LlmProvider::Ollama => new OllamaLlm($streamClient, baseUrl: config()->string('answer.ollama_url')),
+            LlmProvider::Fake => new FakeLlm,
+        };
     }
 
     private function createEmbedder(): Embedder
