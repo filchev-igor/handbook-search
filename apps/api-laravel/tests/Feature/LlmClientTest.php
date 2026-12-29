@@ -127,7 +127,10 @@ final class LlmClientTest extends TestCase
     #[DataProvider('provideFailures')]
     public function test_it_fails_after(string $provider, array $events, string $reason): void
     {
-        $provider === 'gemini' ? $this->fakeGemini($events) : $this->fakeOllama($events);
+        match ($provider) {
+            'gemini' => $this->fakeGemini($events),
+            default => $this->fakeOllama($events),
+        };
 
         $this->expectException(UpstreamException::class);
         $this->expectExceptionMessage($reason);

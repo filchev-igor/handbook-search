@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { performance } from 'node:perf_hooks';
 import process from 'node:process';
 import { after, before, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -20,11 +21,14 @@ const SILENT_QUESTION = 'Who is on call after a silence?';
 const SHORT_QUESTION = 'Who is on call?';
 // It takes about 1 s; the rest is for a slow machine. Far less than the 30 s of the fake model.
 const STOP_LIMIT_MS = 10_000;
+const STILL_WORKING_MESSAGE = `the work went on for more than ${String(STOP_LIMIT_MS)} ms after the client had left`;
 // How Nginx logs an answer: the number is the bytes of its body.
 const ACCESS_LOG_LINE = /"POST \/api\/ask HTTP\/1\.1" 200 (\d+)/g;
 // A heartbeat as it goes over HTTP/1.1: its length, a line break, the text, a line break.
 const HEARTBEAT_CHUNK_BYTES = `3\r\n${HEARTBEAT}\r\n`.length;
 const LOG_POLL_MS = 200;
+// Five pieces of text and the end, 150 ms apart: a buffer on the way would join them into one.
+const MIN_PIECES = 5;
 const SOURCE_PATH = 'check-ask.md';
 const DELETE_PAGE_SQL = `DELETE FROM documents WHERE source_path = '${SOURCE_PATH}';`;
 
@@ -39,6 +43,9 @@ const INSERT_PAGE_SQL = `
   SELECT id, 0, 'On-Call Guide', 'The manager is on call.', ('[0,1' || repeat(',0', 766) || ']')::vector,
     'fake-embedding/768/heading-content-v1'
   FROM page;`;
+
+// A run that was killed may have left its page.
+const REPLACE_PAGE_SQL = DELETE_PAGE_SQL + INSERT_PAGE_SQL;
 
 const runCommand = promisify(execFile);
 
@@ -91,8 +98,9 @@ const checkLeaving = async ({ question, firstPiece }) => {
   const response = await askQuestion({ question, signal: controller.signal });
   const { value: firstBytes } = await response.body.getReader().read();
   const firstText = new TextDecoder().decode(firstBytes);
+  const firstTextMessage = `the stream began with ${JSON.stringify(firstText)}`;
 
-  assert.ok(firstText.startsWith(firstPiece), `the stream began with ${JSON.stringify(firstText)}`);
+  assert.ok(firstText.startsWith(firstPiece), firstTextMessage);
   controller.abort();
 
   const leftAt = performance.now();
@@ -106,7 +114,7 @@ const checkLeaving = async ({ question, firstPiece }) => {
     hasStopped = log.includes(LEFT_MESSAGE);
   }
 
-  assert.ok(hasStopped, `the work went on for more than ${String(STOP_LIMIT_MS)} ms after the client had left`);
+  assert.ok(hasStopped, STILL_WORKING_MESSAGE);
 
   return startedAt;
 };
@@ -133,15 +141,16 @@ const checkPieces = async () => {
   }
 
   const text = pieces.join('');
+  const hasManyPieces = pieces.length >= MIN_PIECES;
+  const pieceCountMessage = `the answer came in ${String(pieces.length)} pieces`;
 
-  // Five pieces of text and the end, 150 ms apart: a buffer on the way would join them into one.
-  assert.ok(pieces.length >= 5, `the answer came in ${String(pieces.length)} pieces`);
+  assert.ok(hasManyPieces, pieceCountMessage);
   assert.match(text, /^event: token\ndata: \{"text":"The support "\}\n\n/);
   assert.match(text, /event: done\ndata: \{"isCovered":true,.*"url":"https:\/\/example\.com\/on-call"\}\]\}\n\n$/);
 };
 
 before(async () => {
-  await runSql(DELETE_PAGE_SQL + INSERT_PAGE_SQL);
+  await runSql(REPLACE_PAGE_SQL);
 });
 
 after(async () => {
