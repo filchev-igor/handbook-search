@@ -6,6 +6,7 @@ import { registerHealthRoute } from '@/routes/health';
 import { registerSearchRoute } from '@/routes/search';
 import type { Ask } from '@/types/ask';
 import type { ErrorBody } from '@/types/errors';
+import type { LlmName } from '@/types/llm';
 import { InvalidRequestError } from '@/types/request-errors';
 import type { Search } from '@/types/search';
 import { createErrorBody } from '@/utils/create-error-body';
@@ -19,6 +20,8 @@ type AppOptions = {
   logLevel: Config['LOG_LEVEL'];
   /** Adds the model and its tokens to the last event of /api/ask; off unless asked for. */
   isUsageExposed?: boolean;
+  /** For the log of an answer that nobody waited for. */
+  llmName: LlmName;
   ping: () => Promise<void>;
   search: Search;
   ask: Ask;
@@ -63,7 +66,7 @@ const checkRequestHost = (request: FastifyRequest) => {
   return Promise.resolve();
 };
 
-export const buildApp = ({ logLevel, isUsageExposed = false, ping, search, ask }: AppOptions) => {
+export const buildApp = ({ logLevel, isUsageExposed = false, llmName, ping, search, ask }: AppOptions) => {
   const app = Fastify({
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] }
   });
@@ -77,7 +80,7 @@ export const buildApp = ({ logLevel, isUsageExposed = false, ping, search, ask }
   app.addHook('onRequest', checkRequestHost);
   registerHealthRoute({ app, ping });
   registerSearchRoute({ app, search });
-  registerAskRoute({ app, ask, isUsageExposed });
+  registerAskRoute({ app, ask, isUsageExposed, llmName });
 
   return app;
 };

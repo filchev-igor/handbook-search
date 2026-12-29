@@ -62,3 +62,6 @@ export type LlmClient = {
   price: LlmPrice;
   streamAnswer: StreamAnswer;
 };
+
+/** Which model answers, for the log. */
+export type LlmName = Pick<LlmClient, 'provider' | 'model'>;

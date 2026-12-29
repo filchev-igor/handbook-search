@@ -4,6 +4,7 @@ import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest }
 import { z } from 'zod';
 
 import type { Ask, AskDoneEvent, AskEvent } from '@/types/ask';
+import type { LlmName } from '@/types/llm';
 import { InvalidRequestError } from '@/types/request-errors';
 import { createErrorBody } from '@/utils/create-error-body';
 
@@ -18,6 +19,7 @@ type AskRouteOptions = {
   app: FastifyInstance;
   ask: Ask;
   isUsageExposed: boolean;
+  llmName: LlmName;
 };
 
 type EventMessage = {
@@ -28,6 +30,7 @@ type EventMessage = {
 type MessagesOptions = {
   events: AsyncIterable<AskEvent>;
   isUsageExposed: boolean;
+  llmName: LlmName;
   signal: AbortSignal;
   log: FastifyBaseLogger;
 };
@@ -79,7 +82,9 @@ const createDoneContent = ({ event, isUsageExposed }: DoneOptions) => {
 };
 
 /** Writes the events in the format of the contract; whatever happens, a client that is still there gets a last event. */
-const streamMessages = async function* ({ events, isUsageExposed, signal, log }: MessagesOptions) {
+const streamMessages = async function* ({ events, isUsageExposed, llmName, signal, log }: MessagesOptions) {
+  // The search is already done; the model is called when the first event is read.
+  const startedAt = performance.now();
   let isFinished = false;
 
   try {
@@ -105,12 +110,15 @@ const streamMessages = async function* ({ events, isUsageExposed, signal, log }:
   } finally {
     // Also runs when Fastify closes the stream because the client left.
     if (!isFinished) {
-      log.info('client left before the end of the answer');
+      const elapsedMs = performance.now() - startedAt;
+
+      // The provider never told the tokens, so there is no price: only which model worked for nobody, and how long.
+      log.info({ ...llmName, elapsedMs: Math.round(elapsedMs) }, 'client left before the end of the answer');
     }
   }
 };
 
-export const registerAskRoute = ({ app, ask, isUsageExposed }: AskRouteOptions) => {
+export const registerAskRoute = ({ app, ask, isUsageExposed, llmName }: AskRouteOptions) => {
   const handleQuestionAsk = async (request: FastifyRequest, reply: FastifyReply) => {
     const parsedBody = askRequestSchema.safeParse(request.body);
 
@@ -120,7 +128,7 @@ export const registerAskRoute = ({ app, ask, isUsageExposed }: AskRouteOptions) 
 
     const signal = createDisconnectSignal(reply);
     const events = await ask({ question: parsedBody.data.question, signal });
-    const messages = streamMessages({ events, isUsageExposed, signal, log: request.log });
+    const messages = streamMessages({ events, isUsageExposed, llmName, signal, log: request.log });
 
     return reply
       .header('Content-Type', 'text/event-stream; charset=utf-8')

@@ -1,6 +1,8 @@
 import type { LlmPrice, LlmUsage } from '@/types/llm';
 
 const TOKENS_PER_PRICE_UNIT = 1_000_000;
+// The same as in api-laravel (LlmModel.php).
+const COST_DECIMALS = 8;
 
 type CostOptions = {
   usage: LlmUsage;
@@ -19,5 +21,8 @@ export const estimateCost = ({ usage, price }: CostOptions) => {
   const inputCost = inputTokens * price.usdPerMillionInputTokens;
   const outputCost = outputTokens * price.usdPerMillionOutputTokens;
 
-  return (inputCost + outputCost) / TOKENS_PER_PRICE_UNIT;
+  const cost = (inputCost + outputCost) / TOKENS_PER_PRICE_UNIT;
+
+  // Without it the log shows 0.0005770999999999999 in place of 0.0005771.
+  return Number(cost.toFixed(COST_DECIMALS));
 };

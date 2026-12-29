@@ -24,6 +24,7 @@ export const assembleApp = (config: Config) => {
   const app = buildApp({
     logLevel: config.LOG_LEVEL,
     isUsageExposed: config.EXPOSE_USAGE,
+    llmName: { provider: llm.provider, model: llm.model },
     ping: databaseConnection.ping,
     search,
     ask

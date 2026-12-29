@@ -20,7 +20,9 @@ let openApp: App | undefined;
 const createApp = (search: Search) => {
   const ask = () => Promise.reject(new Error('not used here'));
 
-  openApp = buildApp({ logLevel: 'silent', ping: () => Promise.resolve(), search, ask });
+  const llmName = { provider: 'fake', model: 'fake-model' };
+
+  openApp = buildApp({ logLevel: 'silent', llmName, ping: () => Promise.resolve(), search, ask });
 
   return openApp;
 };

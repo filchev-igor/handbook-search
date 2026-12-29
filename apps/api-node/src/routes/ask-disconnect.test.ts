@@ -4,6 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '@/app';
 import type { Ask, AskEvent, AskRequest } from '@/types/ask';
 
+const LLM_NAME = { provider: 'fake', model: 'fake-model' };
+
 type App = ReturnType<typeof buildApp>;
 
 type AnswerRequest = (signal: AbortSignal) => ReturnType<Ask>;
@@ -36,7 +38,16 @@ const askServer = async (answerRequest: AnswerRequest) => {
 
   const search = () => Promise.reject(new Error('not used here'));
 
-  openApp = buildApp({ logLevel: 'silent', ping: () => Promise.resolve(), search, ask });
+  openApp = buildApp({ logLevel: 'silent', llmName: LLM_NAME, ping: () => Promise.resolve(), search, ask });
+
+  const logInfo = vi.fn();
+
+  // Every request has a log of its own, made by Fastify.
+  openApp.addHook('onRequest', (request) => {
+    vi.spyOn(request.log, 'info').mockImplementation(logInfo);
+
+    return Promise.resolve();
+  });
 
   const address = await openApp.listen({ host: '127.0.0.1', port: 0 });
   const url = `${address}/api/ask`;
@@ -48,7 +59,7 @@ const askServer = async (answerRequest: AnswerRequest) => {
     signal: controller.signal
   });
 
-  return { answer, controller, requests };
+  return { answer, controller, requests, logInfo };
 };
 
 afterEach(async () => {
@@ -87,6 +98,21 @@ describe('POST /api/ask when the client leaves', () => {
 
     await vi.waitFor(() => {
       expect(requests[0]?.signal.aborted).toBe(true);
+    });
+  });
+
+  it('logs which model worked for nobody, and how long', async () => {
+    const { answer, controller, logInfo } = await askServer((signal) => Promise.resolve(streamOnePiece(signal)));
+    const response = await answer;
+
+    await response.body?.getReader().read();
+    controller.abort();
+
+    await vi.waitFor(() => {
+      expect(logInfo).toHaveBeenCalledWith(
+        { ...LLM_NAME, elapsedMs: expect.any(Number) as number },
+        'client left before the end of the answer'
+      );
     });
   });
 });

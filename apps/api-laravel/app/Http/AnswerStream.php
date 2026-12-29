@@ -6,6 +6,7 @@ namespace App\Http;
 
 use App\Data\AnswerText;
 use App\Data\AskDone;
+use App\Data\LlmModel;
 use Generator;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -24,7 +25,12 @@ final readonly class AnswerStream
     /** A comment of SSE: every client ignores it. */
     private const string HEARTBEAT = ":\n\n";
 
-    public function __construct(private bool $isUsageExposed) {}
+    private const int NS_PER_MS = 1_000_000;
+
+    public function __construct(
+        private bool $isUsageExposed,
+        private LlmModel $model,
+    ) {}
 
     /**
      * Whatever happens, a client that is still there gets exactly one last event, and nothing after it.
@@ -48,6 +54,8 @@ final readonly class AnswerStream
     /** @param Generator<int, AnswerText|AskDone|null> $events */
     private function sendEvents(Generator $events): void
     {
+        // The search is already done; the model is called when the first event is read.
+        $startedAt = hrtime(true);
         // Null: nothing was written yet. The first silence of the model gets a heartbeat at once, because the client may have
         // left during the search, and it takes two writes to find that out (the first one only makes Nginx refuse).
         $lastWriteAt = null;
@@ -68,7 +76,12 @@ final readonly class AnswerStream
             }
 
             if (connection_aborted() === 1) {
-                Log::info('client left before the end of the answer');
+                // The provider never told the tokens, so there is no price. The same fields as in api-node.
+                Log::info('client left before the end of the answer', [
+                    'provider' => $this->model->provider,
+                    'model' => $this->model->model,
+                    'elapsedMs' => intdiv(hrtime(true) - $startedAt, self::NS_PER_MS),
+                ]);
 
                 return;
             }

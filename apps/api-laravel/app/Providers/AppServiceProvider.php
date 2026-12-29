@@ -47,11 +47,12 @@ final class AppServiceProvider extends ServiceProvider
         );
     }
 
-    private function createAnswerStream(): AnswerStream
+    private function createAnswerStream(Application $app): AnswerStream
     {
         $isUsageExposed = filter_var(config('answer.is_usage_exposed'), FILTER_VALIDATE_BOOLEAN);
+        $model = $app->make(LlmClient::class)->getModel();
 
-        return new AnswerStream($isUsageExposed);
+        return new AnswerStream($isUsageExposed, $model);
     }
 
     private function createLlmClient(): LlmClient

@@ -9,6 +9,9 @@ final readonly class LlmModel
 {
     private const int TOKENS_PER_PRICE_UNIT = 1_000_000;
 
+    /** The same as in api-node (estimate-cost.ts). */
+    private const int COST_DECIMALS = 8;
+
     public function __construct(
         public string $provider,
         public string $model,
@@ -27,6 +30,9 @@ final readonly class LlmModel
         $inputCost = $finish->inputTokens * $this->usdPerMillionInputTokens;
         $outputCost = $finish->outputTokens * $this->usdPerMillionOutputTokens;
 
-        return ($inputCost + $outputCost) / self::TOKENS_PER_PRICE_UNIT;
+        $cost = ($inputCost + $outputCost) / self::TOKENS_PER_PRICE_UNIT;
+
+        // Without it the log shows 0.0005770999999999999 in place of 0.0005771.
+        return round($cost, self::COST_DECIMALS);
     }
 }

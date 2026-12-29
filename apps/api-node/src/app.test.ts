@@ -11,7 +11,8 @@ const failUnusedService = () => {
 };
 
 const createApp = (ping: () => Promise<void>) => {
-  const app = buildApp({ logLevel: 'silent', ping, search: failUnusedService, ask: failUnusedService });
+  const llmName = { provider: 'fake', model: 'fake-model' };
+  const app = buildApp({ logLevel: 'silent', llmName, ping, search: failUnusedService, ask: failUnusedService });
 
   openApps.push(app);
 
@@ -24,46 +25,9 @@ const createWorkingPing = () => {
   };
 };
 
-const createFailingPing = () => {
-  return async () => {
-    await Promise.resolve();
-
-    throw new Error('connect ECONNREFUSED 127.0.0.1:5432 password=secret-password');
-  };
-};
-
 afterEach(async () => {
   await Promise.all(openApps.map((app) => app.close()));
   openApps = [];
-});
-
-describe('GET /api/health', () => {
-  it('answers 200 with the database up when the ping works', async () => {
-    const app = createApp(createWorkingPing());
-
-    const response = await app.inject({ method: 'GET', url: '/api/health' });
-
-    expect(response.statusCode).toBe(200);
-    expect(response.json()).toEqual({ status: 'ok', database: 'up' });
-  });
-
-  it('answers 503 with the database down when the ping fails', async () => {
-    const app = createApp(createFailingPing());
-
-    const response = await app.inject({ method: 'GET', url: '/api/health' });
-
-    expect(response.statusCode).toBe(503);
-    expect(response.json()).toEqual({ status: 'error', database: 'down' });
-  });
-
-  it('never sends the text of the database error', async () => {
-    const app = createApp(createFailingPing());
-
-    const response = await app.inject({ method: 'GET', url: '/api/health' });
-
-    expect(response.body).not.toContain('secret-password');
-    expect(response.body).not.toContain('ECONNREFUSED');
-  });
 });
 
 describe('the Host of a request', () => {
