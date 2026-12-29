@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http;
 
+use App\Exceptions\SearchUnavailableException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
@@ -15,6 +16,14 @@ final class ErrorResponder
 {
     public static function respond(Throwable $exception): JsonResponse
     {
+        if ($exception instanceof SearchUnavailableException) {
+            return self::createResponse(
+                Response::HTTP_SERVICE_UNAVAILABLE,
+                'SEARCH_UNAVAILABLE',
+                'The search is not available right now. Try again later.',
+            );
+        }
+
         $status = self::readStatus($exception);
 
         // A known path with another method is a 404 too: api-node (Fastify) does not tell them apart.

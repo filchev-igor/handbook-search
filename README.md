@@ -59,7 +59,7 @@ pnpm --filter ./apps/api-node dev          # API on http://127.0.0.1:3000 (run i
 curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 ```
 
-Both backends answer only to the names `localhost` and `127.0.0.1`: a request with another `Host` gets a 400, so a website cannot reach the local API through a name of its own (DNS rebinding, decision 92).
+Both backends answer only to the names `localhost` and `127.0.0.1`: a request with another `Host` gets a 400, so a website cannot reach the local API through a name of its own (DNS rebinding, decision 92). A body must have the `Content-Type` `application/json`; any other type gets a 415 (decision 94).
 
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
@@ -81,7 +81,7 @@ pnpm format:check  # Prettier (pnpm format to fix)
 
 ### The Laravel backend
 
-The same API in PHP, in progress: only `/api/health` works so far. It runs in Docker (no PHP on the host): Nginx takes the HTTP requests and passes them to PHP-FPM, which keeps several PHP processes ready. The code is mounted, so a change needs no new build.
+The same API in PHP, in progress: `/api/health` and `/api/search` work so far, `/api/ask` is next. It runs in Docker (no PHP on the host): Nginx takes the HTTP requests and passes them to PHP-FPM, which keeps several PHP processes ready. The code is mounted, so a change needs no new build.
 
 ```bash
 docker compose build api-laravel                                # once, and after a change of its Dockerfile or docker/
@@ -91,6 +91,14 @@ curl http://127.0.0.1:8000/api/health                           # {"status":"ok"
 ```
 
 It takes the database from `POSTGRES_*` in `.env` and can only read it: PostgreSQL refuses its writes (`PGOPTIONS` in `docker-compose.yml`). If your user id is not 1000 (`id -u`), set `APP_UID` and `APP_GID` in `.env`. The web app talks to it with `PROXY_API_URL=http://127.0.0.1:8000 pnpm --filter ./apps/web dev`.
+
+The embedding provider comes from the same settings in `.env` as for api-node (`EMBEDDING_PROVIDER`, `EMBEDDING_TEXT_FORMAT`, `GEMINI_API_KEY`), so both search the same vectors; only the address of Ollama is set in `docker-compose.yml`. A missing key or a wrong value stops the container with its name in the log. After a change of `.env` run `docker compose --profile laravel up` again: it makes a new container.
+
+One real search without a server, the twin of `smoke:search` in api-node (one paid call of a few tokens):
+
+```bash
+docker compose run --rm api-laravel php artisan smoke:search "Who is on call at the weekend?"
+```
 
 Checks (the CI runs the same, plus `composer audit`); the tests need the [test database](#test-database):
 

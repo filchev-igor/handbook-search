@@ -110,6 +110,52 @@ describe('the Host of a request', () => {
   });
 });
 
+describe('the Content-Type of a request', () => {
+  const contentTypes = [
+    'text/plain',
+    'application/x-www-form-urlencoded',
+    'multipart/form-data; boundary=a',
+    'application/vnd.api+json'
+  ];
+  const requests = ['/api/search', '/api/ask'].flatMap((url) => contentTypes.map((contentType) => [url, contentType]));
+
+  // The search and the answer of this app always fail with a 500, so a 415 means that they were not called.
+  it.each(requests)('is refused by %s with 415 when it is %s', async (url, contentType) => {
+    const app = createApp(createWorkingPing());
+
+    const response = await app.inject({
+      method: 'POST',
+      url,
+      headers: { 'content-type': contentType },
+      payload: '{"query":"on call"}'
+    });
+
+    expect(response.statusCode).toBe(415);
+    expect(response.json()).toEqual({ status: 415, code: 'BAD_REQUEST', message: 'The request is not valid.' });
+  });
+
+  it('is accepted when it is application/json with a charset', async () => {
+    const app = createApp(createWorkingPing());
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/search',
+      headers: { 'content-type': 'Application/JSON; charset=utf-8' },
+      payload: '{}'
+    });
+
+    expect(response.statusCode).toBe(400);
+  });
+
+  it('is refused with 415 when a body has none', async () => {
+    const app = createApp(createWorkingPing());
+
+    const response = await app.inject({ method: 'POST', url: '/api/search', payload: '{"query":"on call"}' });
+
+    expect(response.statusCode).toBe(415);
+  });
+});
+
 describe('errors', () => {
   it('answers an unknown route with 404 in the error format', async () => {
     const app = createApp(createWorkingPing());

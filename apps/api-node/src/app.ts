@@ -68,6 +68,9 @@ export const buildApp = ({ logLevel, isUsageExposed = false, ping, search, ask }
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] }
   });
 
+  // Only application/json is left: a website may send plain text or a form to this API without asking the browser first
+  // (no CORS preflight), JSON it may not. Fastify answers 415 to every type without a parser.
+  app.removeContentTypeParser('text/plain');
   app.setErrorHandler(handleRequestError);
   app.setNotFoundHandler(handleUnknownRoute);
   // The first step of every request, before its body is read; also for unknown routes.

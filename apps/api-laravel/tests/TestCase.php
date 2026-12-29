@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
+use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 abstract class TestCase extends BaseTestCase
@@ -19,5 +20,8 @@ abstract class TestCase extends BaseTestCase
         if (! str_ends_with($database, '_test')) {
             throw new RuntimeException("The tests need a database whose name ends with _test, not {$database}");
         }
+
+        // A call that a test did not fake fails instead of going to a real (paid) provider.
+        Http::preventStrayRequests();
     }
 }
