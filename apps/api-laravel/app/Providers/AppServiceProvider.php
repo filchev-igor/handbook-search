@@ -1,0 +1,49 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Providers;
+
+use App\Contracts\Embedder;
+use App\Enums\EmbeddingProvider;
+use App\Enums\EmbeddingTextFormat;
+use App\Services\Embedding\FakeEmbedder;
+use App\Services\Embedding\GeminiEmbedder;
+use App\Services\Embedding\OllamaEmbedder;
+use App\Services\ProviderClient;
+use Illuminate\Support\ServiceProvider;
+
+/** Tells Laravel which class to give to code that asks for an interface. */
+final class AppServiceProvider extends ServiceProvider
+{
+    /** All attempts together: a person waits for this answer. The same limit as in api-node (search.ts). */
+    private const float QUERY_EMBEDDING_TIMEOUT_SECONDS = 10.0;
+
+    public function register(): void
+    {
+        $this->app->bind(Embedder::class, $this->createEmbedder(...));
+    }
+
+    private function createEmbedder(): Embedder
+    {
+        $provider = EmbeddingProvider::from(config()->string('embedding.provider'));
+        $textFormat = EmbeddingTextFormat::from(config()->string('embedding.text_format'));
+        $providerClient = new ProviderClient;
+
+        return match ($provider) {
+            EmbeddingProvider::Gemini => new GeminiEmbedder(
+                $providerClient,
+                $textFormat,
+                apiKey: trim(config()->string('embedding.gemini_api_key')),
+                timeoutSeconds: self::QUERY_EMBEDDING_TIMEOUT_SECONDS,
+            ),
+            EmbeddingProvider::Ollama => new OllamaEmbedder(
+                $providerClient,
+                $textFormat,
+                baseUrl: config()->string('embedding.ollama_url'),
+                timeoutSeconds: self::QUERY_EMBEDDING_TIMEOUT_SECONDS,
+            ),
+            EmbeddingProvider::Fake => new FakeEmbedder($textFormat),
+        };
+    }
+}
