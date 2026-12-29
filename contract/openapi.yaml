@@ -117,6 +117,9 @@ paths:
             line>`. First any number of `token` events (AskTokenEvent), also none; then exactly one last event, either
             `done` (AskDoneEvent) or `error` (Error). A stream that closes without a last event was broken off.
             A client ignores events with other names.
+            While the model is silent, a backend may send comments: a line that starts with a colon, then an empty line.
+            They carry nothing and a client ignores them; writing them is how a backend notices that the client left.
+            No comment comes after the last event.
           content:
             text/event-stream:
               schema:
@@ -135,8 +138,10 @@ paths:
                     data: {"isCovered":true,"isCutOff":false,"sources":[{"title":"Support On-Call Guide","url":"https://handbook.gitlab.com/handbook/support/on-call/"}]}
 
                 notCovered:
-                  summary: The handbook does not cover the question
+                  summary: The handbook does not cover the question; the model was silent for a while
                   value: |+
+                    :
+
                     event: done
                     data: {"isCovered":false,"isCutOff":false,"sources":[]}
 
