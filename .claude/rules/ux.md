@@ -7,7 +7,7 @@ paths:
 
 # UX and design rules (web)
 
-Design goal: a calm, clear page that a new user understands in five seconds. First a plain working page, then a separate design step. In the design step, visual decisions follow "Answers and options" in `workflow.md`: 3 numbered variants (one page with Tailwind from a CDN, not committed) and my pick before any code.
+Design goal: a calm, clear page that a new user understands in five seconds. First a plain working page, then a separate design step. A new look or restyle is chosen with the design-picker skill: live numbered variants on light and dark, in rounds, until every part is picked; never ship a look that was not picked.
 
 ## Nielsen's 10 heuristics applied to this page
 1. Visibility of system status: show "Searching the handbook…" before the first token, a typing indicator while streaming, and when the answer is done.
