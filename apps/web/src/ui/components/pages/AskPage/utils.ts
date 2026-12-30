@@ -24,7 +24,7 @@ export const getButtonState = ({ status, isDoneShown }: ButtonStateOptions): But
 
 const getDoneText = ({ isCovered, isCutOff }: AskDoneEvent) => {
   if (!isCovered) {
-    return "The handbook doesn't cover this question. Try to ask it in other words.";
+    return "The Support section doesn't cover this question.";
   }
 
   if (isCutOff) {

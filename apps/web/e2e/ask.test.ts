@@ -4,6 +4,8 @@ import { expect, type Page, test } from '@playwright/test';
 const ON_CALL_QUESTION = 'Who is on call at the weekend?';
 const ON_CALL_ANSWER = 'The support manager of the week is on call.';
 const LONG_ANSWER_QUESTION = 'How do I send an expense report?';
+// The fake model breaks off its first answer to a question with "fail" (fake-llm.ts).
+const BROKEN_ANSWER_QUESTION = 'Why does the on call page fail?';
 const LAST_STEP = 'Step 200.';
 const SERVER_ERROR = { status: 503, code: 'SEARCH_UNAVAILABLE', message: 'The search is not available right now.' };
 
@@ -14,7 +16,7 @@ type AnswerSnapshot = {
 
 const askQuestion = async (page: Page, question: string) => {
   await page.getByRole('textbox', { name: 'Ask the Support handbook' }).fill(question);
-  await page.getByRole('button', { name: 'Ask' }).click();
+  await page.getByRole('button', { name: 'Ask', exact: true }).click();
 };
 
 /** Remembers every state of the answer inside the page, so a short one cannot slip between two looks of the test. */
@@ -74,6 +76,16 @@ test('shows an error of the server, and Retry brings the answer', async ({ page 
 
   await expect(page.getByTestId('answer')).toHaveText(ON_CALL_ANSWER);
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('keeps the text of an answer that broke off, and Retry brings the whole one', async ({ page }) => {
+  await askQuestion(page, BROKEN_ANSWER_QUESTION);
+
+  await expect(page.getByRole('alert')).toContainText('Your question is kept.');
+  await expect(page.getByTestId('answer')).toHaveText('The support manager');
+  await page.getByRole('button', { name: 'Retry' }).click();
+
+  await expect(page.getByTestId('answer')).toHaveText(ON_CALL_ANSWER);
 });
 
 test('stops in the middle of an answer and closes the request', async ({ page }) => {

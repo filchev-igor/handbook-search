@@ -58,11 +58,17 @@ describe('AskPage', () => {
 
     stubServer([respond]);
     renderPage();
-    await askQuestion();
+
+    const user = await askQuestion();
+
     send({ name: 'done', content: NOT_COVERED });
 
-    await waitForStatus(/doesn't cover this question/);
+    await waitForStatus("The Support section doesn't cover this question.");
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy answer' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Try other words' }));
+    expect(document.activeElement).toBe(findQuestionBox());
   });
 
   it('says that the end of a cut off answer is missing', async () => {

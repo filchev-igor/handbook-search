@@ -5,7 +5,6 @@ import { useQuestionField } from '@/ui/hooks/useQuestionField';
 
 import { AnswerPanel } from './AnswerPanel';
 import { AnswerSteps } from './AnswerSteps';
-import { AnswerText } from './AnswerText/AnswerText';
 import { ExampleQuestions } from './ExampleQuestions';
 import { QuestionForm } from './QuestionForm';
 import { getButtonState } from './utils';
@@ -35,13 +34,12 @@ export const AskPage = () => {
         <AnswerSteps status={status} />
         <AnswerPanel
           status={status}
+          answer={answer}
           outcome={outcome}
           errorMessage={errorMessage}
           onRetry={handleQuestionRetry}
           onFieldFocus={handleFieldFocus}
-        >
-          <AnswerText text={answer} />
-        </AnswerPanel>
+        />
         {hasExamples && <ExampleQuestions onPick={handleExamplePick} />}
       </main>
     </>

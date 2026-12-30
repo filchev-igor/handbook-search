@@ -1,28 +1,32 @@
-import type { ReactElement } from 'react';
-
 import type { AskDoneEvent } from '@/ui/api/contract';
 import { Card } from '@/ui/components/shared/Card';
 import { LinkButton } from '@/ui/components/shared/LinkButton';
 import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
 
+import { AnswerError } from './AnswerError';
+import { AnswerText } from './AnswerText/AnswerText';
+import { CopyButton } from './CopyButton/CopyButton';
 import { SourceList } from './SourceList';
 import { getStatusText } from './utils';
 
 type AnswerPanelProps = {
   status: AskStatus;
+  answer: string;
   outcome: AskDoneEvent | null;
   errorMessage: string | null;
   onRetry: () => void;
   onFieldFocus: () => void;
-  children: ReactElement;
 };
 
-export const AnswerPanel = ({ status, outcome, errorMessage, onRetry, onFieldFocus, children }: AnswerPanelProps) => {
+export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, onFieldFocus }: AnswerPanelProps) => {
   const statusText = getStatusText({ status, outcome });
   const sources = outcome?.sources ?? [];
   // While it searches, the steps under the form say so and there is nothing to put into the card yet.
   const isCardShown = status !== 'idle' && status !== 'searching';
   const isStreaming = status === 'streaming';
+  const isRefused = outcome?.isCovered === false;
+  const hasTitle = statusText !== '' && !isRefused;
+  const hasCopy = answer !== '' && !isStreaming;
   const hasError = errorMessage !== null;
   const hasSources = sources.length > 0;
   // An error and "not covered" have their own way on.
@@ -36,19 +40,22 @@ export const AnswerPanel = ({ status, outcome, errorMessage, onRetry, onFieldFoc
         {statusText}
       </p>
       <div hidden={!isCardShown}>
-        <Card title={statusText && <p aria-hidden="true">{statusText}</p>} footer={warning}>
+        <Card
+          title={hasTitle && <p aria-hidden="true">{statusText}</p>}
+          headerAction={hasCopy && <CopyButton text={answer} />}
+          footer={warning}
+        >
           {/* `aria-busy` lets a screen reader wait for the whole answer instead of reading every piece. */}
           <div aria-live="polite" aria-busy={isStreaming} className="wrap-break-word" data-testid="answer">
-            {children}
+            <AnswerText text={answer} />
           </div>
-          {hasError && (
-            <div role="alert" className="text-error">
-              <p>{errorMessage}</p>
-              <div className="mt-2">
-                <LinkButton label="Retry" onClick={onRetry} />
-              </div>
+          {isRefused && (
+            <div className="space-y-2">
+              <p aria-hidden="true">{statusText}</p>
+              <LinkButton label="Try other words" onClick={onFieldFocus} />
             </div>
           )}
+          {hasError && <AnswerError message={errorMessage} onRetry={onRetry} />}
         </Card>
       </div>
       {hasSources && <SourceList sources={sources} />}
