@@ -1,13 +1,15 @@
+import type { ScrollPosition } from '@/ui/types/scroll';
+
 import {
-  SCROLL_BAR_BENT_RADIUS_X,
-  SCROLL_BAR_BENT_RADIUS_Y,
-  SCROLL_BAR_CORNER_ZONE,
-  SCROLL_BAR_GAP,
-  SCROLL_BAR_HANDLE_MIN_HEIGHT,
-  SCROLL_BAR_HANDLE_RADIUS,
-  SCROLL_BAR_WIDTH
+  TEXT_AREA_SCROLL_BAR_BENT_RADIUS_X,
+  TEXT_AREA_SCROLL_BAR_BENT_RADIUS_Y,
+  TEXT_AREA_SCROLL_BAR_CORNER_ZONE,
+  TEXT_AREA_SCROLL_BAR_GAP,
+  TEXT_AREA_SCROLL_BAR_HANDLE_MIN_HEIGHT,
+  TEXT_AREA_SCROLL_BAR_HANDLE_RADIUS,
+  TEXT_AREA_SCROLL_BAR_WIDTH
 } from './constants';
-import type { ScrollHandle, ScrollPosition } from './types';
+import type { ScrollHandle } from './types';
 
 type HandlePathOptions = ScrollHandle & { barHeight: number };
 
@@ -20,25 +22,27 @@ type DragOptions = {
 type PathCommand = (string | number)[];
 
 const clampShare = (share: number) => {
-  return Math.min(Math.max(share, 0), 1);
+  const shareFromZero = Math.max(share, 0);
+
+  return Math.min(shareFromZero, 1);
 };
 
 /** The bar is as high as the field; the handle keeps a gap to both its ends. */
 const getGrooveHeight = (barHeight: number) => {
-  return barHeight - 2 * SCROLL_BAR_GAP;
+  return barHeight - 2 * TEXT_AREA_SCROLL_BAR_GAP;
 };
 
 export const getScrollHandle = ({ scrollTop, scrollHeight, clientHeight }: ScrollPosition): ScrollHandle => {
   const grooveHeight = getGrooveHeight(clientHeight);
   const proportionalHeight = (grooveHeight * clientHeight) / scrollHeight;
-  const height = Math.max(proportionalHeight, SCROLL_BAR_HANDLE_MIN_HEIGHT);
+  const height = Math.max(proportionalHeight, TEXT_AREA_SCROLL_BAR_HANDLE_MIN_HEIGHT);
 
   const hiddenHeight = scrollHeight - clientHeight;
   const rawShare = hiddenHeight > 0 ? scrollTop / hiddenHeight : 0;
   // Safari scrolls past the ends for a moment.
   const scrolledShare = clampShare(rawShare);
 
-  return { top: SCROLL_BAR_GAP + scrolledShare * (grooveHeight - height), height };
+  return { top: TEXT_AREA_SCROLL_BAR_GAP + scrolledShare * (grooveHeight - height), height };
 };
 
 /** Where the text scrolls to when the handle is dragged: the handle has a shorter way than the text. */
@@ -56,7 +60,8 @@ export const getDraggedScrollTop = ({ position, distance }: DragOptions) => {
 
 /** 0 outside the corner of the frame, 1 where the handle touches the end of its groove. */
 const getBentShare = (distanceToEdge: number) => {
-  const share = (SCROLL_BAR_CORNER_ZONE - distanceToEdge) / (SCROLL_BAR_CORNER_ZONE - SCROLL_BAR_GAP);
+  const share =
+    (TEXT_AREA_SCROLL_BAR_CORNER_ZONE - distanceToEdge) / (TEXT_AREA_SCROLL_BAR_CORNER_ZONE - TEXT_AREA_SCROLL_BAR_GAP);
 
   return clampShare(share);
 };
@@ -65,8 +70,12 @@ const getOuterRadius = (distanceToEdge: number) => {
   const bentShare = getBentShare(distanceToEdge);
 
   return {
-    x: SCROLL_BAR_HANDLE_RADIUS + bentShare * (SCROLL_BAR_BENT_RADIUS_X - SCROLL_BAR_HANDLE_RADIUS),
-    y: SCROLL_BAR_HANDLE_RADIUS + bentShare * (SCROLL_BAR_BENT_RADIUS_Y - SCROLL_BAR_HANDLE_RADIUS)
+    x:
+      TEXT_AREA_SCROLL_BAR_HANDLE_RADIUS +
+      bentShare * (TEXT_AREA_SCROLL_BAR_BENT_RADIUS_X - TEXT_AREA_SCROLL_BAR_HANDLE_RADIUS),
+    y:
+      TEXT_AREA_SCROLL_BAR_HANDLE_RADIUS +
+      bentShare * (TEXT_AREA_SCROLL_BAR_BENT_RADIUS_Y - TEXT_AREA_SCROLL_BAR_HANDLE_RADIUS)
   };
 };
 
@@ -76,10 +85,10 @@ const joinPath = (commands: PathCommand[]) => {
 
 /** The outline of the handle (SVG path): near an end of the bar its outer corner bends to follow the corner of the frame. */
 export const getHandlePath = ({ top, height, barHeight }: HandlePathOptions) => {
-  const left = SCROLL_BAR_GAP;
-  const right = SCROLL_BAR_WIDTH - SCROLL_BAR_GAP;
+  const left = TEXT_AREA_SCROLL_BAR_GAP;
+  const right = TEXT_AREA_SCROLL_BAR_WIDTH - TEXT_AREA_SCROLL_BAR_GAP;
   const bottom = top + height;
-  const radius = SCROLL_BAR_HANDLE_RADIUS;
+  const radius = TEXT_AREA_SCROLL_BAR_HANDLE_RADIUS;
   const distanceToBarEnd = barHeight - bottom;
   const upper = getOuterRadius(top);
   const lower = getOuterRadius(distanceToBarEnd);
@@ -101,7 +110,7 @@ export const getHandlePath = ({ top, height, barHeight }: HandlePathOptions) => 
 
 /** The right edge of the frame with its two round corners. */
 export const getBarPath = (barHeight: number) => {
-  const radius = SCROLL_BAR_WIDTH;
+  const radius = TEXT_AREA_SCROLL_BAR_WIDTH;
 
   return joinPath([
     ['M', 0, 0],

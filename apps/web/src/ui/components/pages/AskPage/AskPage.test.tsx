@@ -158,13 +158,14 @@ describe('AskPage', () => {
     renderPage();
 
     const user = await askQuestion('Old question');
+    const questionBox = findQuestionBox();
 
     oldStream.send({ name: 'token', content: { text: 'Old text' } });
     await screen.findByText('Old text');
 
     // The button says Stop now, so a new question goes with Enter.
-    await user.clear(findQuestionBox());
-    await user.type(findQuestionBox(), 'New question{Enter}');
+    await user.clear(questionBox);
+    await user.type(questionBox, 'New question{Enter}');
     expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
     oldStream.send({ name: 'token', content: { text: ' and more' } });
     newStream.send({ name: 'token', content: { text: 'New text' } });

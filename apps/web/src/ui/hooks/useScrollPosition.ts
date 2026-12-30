@@ -1,5 +1,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 
+import type { ScrollPosition } from '@/ui/types/scroll';
+
 type WatchOptions = {
   element: HTMLElement | null;
   onChange: () => void;
@@ -24,7 +26,7 @@ const watchElement = ({ element, onChange }: WatchOptions) => {
  * Where an element is scrolled to. The browser owns these numbers, so React reads them from it and compares them again
  * after every render: a new text in the element needs no event.
  */
-export const useScrollPosition = (element: HTMLElement | null) => {
+export const useScrollPosition = (element: HTMLElement | null): ScrollPosition => {
   const subscribe = useCallback(
     (onChange: () => void) => {
       return watchElement({ element, onChange });

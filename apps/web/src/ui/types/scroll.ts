@@ -1,0 +1,6 @@
+/** What the browser tells about a scrolled element. */
+export type ScrollPosition = {
+  scrollTop: number;
+  scrollHeight: number;
+  clientHeight: number;
+};

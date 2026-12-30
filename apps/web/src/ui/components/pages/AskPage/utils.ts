@@ -1,6 +1,6 @@
 import type { AskDoneEvent } from '@/ui/api/contract';
-import type { ButtonState } from '@/ui/components/shared/Button/Button';
 import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
+import type { ButtonState } from '@/ui/types/button';
 
 type StatusTextOptions = {
   status: AskStatus;

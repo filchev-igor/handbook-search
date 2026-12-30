@@ -3,7 +3,9 @@ import { userEvent } from '@testing-library/user-event';
 import type { SubmitEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { Button, type ButtonState } from './Button';
+import type { ButtonState } from '@/ui/types/button';
+
+import { Button } from './Button';
 
 const renderButton = (state: ButtonState) => {
   const handleStop = vi.fn();

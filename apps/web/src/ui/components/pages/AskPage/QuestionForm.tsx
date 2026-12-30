@@ -1,8 +1,9 @@
 import { type KeyboardEvent, type SubmitEvent, useState } from 'react';
 
-import { Button, type ButtonState } from '@/ui/components/shared/Button/Button';
+import { Button } from '@/ui/components/shared/Button/Button';
 import { TextArea } from '@/ui/components/shared/TextArea/TextArea';
 import { QUESTION_MAX_LENGTH } from '@/ui/constants';
+import type { ButtonState } from '@/ui/types/button';
 
 const COUNTER_FROM_LENGTH = 450;
 

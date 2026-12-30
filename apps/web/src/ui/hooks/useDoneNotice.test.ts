@@ -5,7 +5,9 @@ import type { AskDoneEvent } from '@/ui/api/contract';
 
 import { useDoneNotice } from './useDoneNotice';
 
-const createOutcome = (): AskDoneEvent => ({ type: 'done', isCovered: true, isCutOff: false, sources: [] });
+const createOutcome = (): AskDoneEvent => {
+  return { type: 'done', isCovered: true, isCutOff: false, sources: [] };
+};
 
 const renderNotice = () => {
   const initialProps: AskDoneEvent | null = null;

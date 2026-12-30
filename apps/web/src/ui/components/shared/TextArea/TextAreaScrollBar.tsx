@@ -1,12 +1,8 @@
 import { type PointerEvent, useState } from 'react';
 
-import type { ScrollPosition } from './types';
-import { getBarPath, getDraggedScrollTop, getHandlePath, getScrollHandle } from './utils';
+import type { ScrollPosition } from '@/ui/types/scroll';
 
-type TextAreaScrollBarProps = {
-  textArea: HTMLTextAreaElement | null;
-  position: ScrollPosition;
-};
+import { getBarPath, getDraggedScrollTop, getHandlePath, getScrollHandle } from './utils';
 
 type DragStart = {
   pointerY: number;
@@ -14,7 +10,13 @@ type DragStart = {
 };
 
 /** Drawn for the mouse and the finger only: the wheel, the keys and a screen reader work with the text area itself. */
-export const TextAreaScrollBar = ({ textArea, position }: TextAreaScrollBarProps) => {
+export const TextAreaScrollBar = ({
+  textArea,
+  position
+}: {
+  textArea: HTMLTextAreaElement | null;
+  position: ScrollPosition;
+}) => {
   const [dragStart, setDragStart] = useState<DragStart | null>(null);
 
   const barHeight = position.clientHeight;

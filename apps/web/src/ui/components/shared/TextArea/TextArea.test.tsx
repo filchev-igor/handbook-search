@@ -3,8 +3,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TextArea } from './TextArea';
 
+type ElementHeights = {
+  scrollHeight: number;
+  clientHeight: number;
+};
+
 // jsdom has no layout, so the test says how high the text and the field are.
-const stubHeights = ({ scrollHeight, clientHeight }: { scrollHeight: number; clientHeight: number }) => {
+const stubHeights = ({ scrollHeight, clientHeight }: ElementHeights) => {
   vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(scrollHeight);
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(clientHeight);
 };
@@ -52,10 +57,11 @@ describe('TextArea', () => {
     stubHeights({ scrollHeight: 400, clientHeight: 200 });
 
     const { scrollBy, scrollTo } = renderTextArea();
+    const scrollBar = findScrollBar();
 
     // The handle takes 2.5 to 100.
-    fireEvent.pointerDown(findScrollBar(), { clientY: 150 });
-    fireEvent.pointerMove(findScrollBar(), { clientY: 180 });
+    fireEvent.pointerDown(scrollBar, { clientY: 150 });
+    fireEvent.pointerMove(scrollBar, { clientY: 180 });
 
     expect(scrollBy.mock.calls).toEqual([[{ top: 200 }]]);
     expect(scrollTo).not.toHaveBeenCalled();

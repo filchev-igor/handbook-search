@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react';
 
 import { Spinner } from '@/ui/components/shared/Spinner';
+import type { ButtonState } from '@/ui/types/button';
 
 import {
   BUTTON_ARROW_STYLES,
@@ -9,8 +10,6 @@ import {
   BUTTON_STYLES,
   getButtonFaceStyles
 } from './styles';
-
-export type ButtonState = 'ready' | 'working' | 'done';
 
 type ButtonProps = {
   state: ButtonState;
