@@ -60,6 +60,7 @@ General rules from my project template (`claude-template`). The project's own fa
 - Never commit directly to `main`, except the very first setup commit.
 - Many small commits in a branch, with conventional messages (`feat:`, `fix:`, `test:`, `refactor:`, `chore:`, `docs:`), without asking. Before every commit run `git status` and add files explicitly; never commit `.env` or the personal files listed in `.git/info/exclude`.
 - Before `gh pr create`, reread the diff against `code-style.md` and list in "What was checked" what you found and fixed.
+- Before reporting a PR with UI or style changes, run a subagent that reads `code-style.md`, `react.md` (in a Vue project `vue.md`) and `web.md` and checks only the diff (`git diff main...HEAD`), rule by rule. It lists every place that breaks a rule: the file, the line and the rule; it changes nothing.
 - When the work is done: push and open a PR with `gh pr create`. Title `<P>-N: <what was done>`. Body in three parts: what was changed (and why), what was deliberately not touched or simplified, what was checked.
 - The PR description also has a "Review guide" section, under 15 lines, with three lists:
   1. "Read line by line": security, data writes and deletes, cost, the contract, migrations. For each: the file and lines, and what could go wrong.
