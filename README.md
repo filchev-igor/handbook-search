@@ -69,7 +69,7 @@ The web app runs next to the API, in a terminal of its own:
 pnpm --filter ./apps/web dev               # the page on http://localhost:5173; it passes /api to the API on port 3000
 ```
 
-Ask a question to see the answer as it is written, then its sources. Stop, a new question or closing the page cancels the request, so the model stops too. The colours follow the light or dark setting of the system. Do not add `--host`: the dev server is for this machine only.
+Ask a question to see the answer as it is written, then its sources. Stop or closing the page cancels the request, so the model stops too; Enter sends nothing until the answer is stopped or done. The colours follow the light or dark setting of the system. Do not add `--host`: the dev server is for this machine only.
 
 #### The page without paid calls
 

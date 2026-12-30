@@ -12,7 +12,7 @@ Design goal: a calm, clear page that a new user understands in five seconds. Fir
 ## Nielsen's 10 heuristics applied to this page
 1. Visibility of system status: show "Searching the handbook…" before the first token, a typing indicator while streaming, and when the answer is done.
 2. Match with the real world: plain words ("The handbook doesn't cover this"), not "score below threshold"; sources show page titles, not ids.
-3. User control and freedom: a Stop button while streaming; a new question cancels the old one; the question stays editable.
+3. User control and freedom: a Stop button while streaming; the question stays editable, but Enter sends nothing until the answer is stopped or done, so one action never means two things.
 4. Consistency and standards: one primary button style, links look like links, the same spacing scale everywhere.
 5. Error prevention: the Ask button is disabled for an empty or too long question; the character limit is shown near the limit.
 6. Recognition rather than recall: 3–4 example questions on the empty page; recent questions of this session are listed.

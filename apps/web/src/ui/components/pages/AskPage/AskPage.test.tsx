@@ -150,10 +150,10 @@ describe('AskPage', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('cancels the old question when a new one is asked, and shows only the new answer', async () => {
+  it('sends nothing with Enter while an answer is written; after Stop the new question gets its own answer', async () => {
     const oldStream = createFakeStream();
     const newStream = createFakeStream();
-    const { signals } = stubServer([oldStream.respond, newStream.respond]);
+    const { questions, signals } = stubServer([oldStream.respond, newStream.respond]);
 
     renderPage();
 
@@ -163,9 +163,14 @@ describe('AskPage', () => {
     oldStream.send({ name: 'token', content: { text: 'Old text' } });
     await screen.findByText('Old text');
 
-    // The button says Stop now, so a new question goes with Enter.
     await user.clear(questionBox);
     await user.type(questionBox, 'New question{Enter}');
+    expect(questions).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+    expect(questionBox.value).toBe('New question');
+
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    await user.type(questionBox, '{Enter}');
     expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
     oldStream.send({ name: 'token', content: { text: ' and more' } });
     newStream.send({ name: 'token', content: { text: 'New text' } });

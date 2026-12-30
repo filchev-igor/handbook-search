@@ -22,15 +22,17 @@ export const QuestionForm = ({ buttonState, onAsk, onStop }: QuestionFormProps) 
   const characterCount = Array.from(question).length;
   const isTooLong = characterCount > QUESTION_MAX_LENGTH;
   const isAskAllowed = question !== '' && !isTooLong;
+  const isWorking = buttonState === 'working';
   // An answer can be stopped also when the field was emptied meanwhile.
-  const isButtonEnabled = isAskAllowed || buttonState === 'working';
+  const isButtonEnabled = isAskAllowed || isWorking;
   const hasCounter = characterCount >= COUNTER_FROM_LENGTH;
   const counterText = `${String(characterCount)} of ${String(QUESTION_MAX_LENGTH)}`;
 
   const handleQuestionSubmit = (e: SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (isAskAllowed) {
+    // Enter while an answer is being written: it must not stop that answer and send a second paid question.
+    if (isAskAllowed && !isWorking) {
       onAsk(question);
     }
   };
