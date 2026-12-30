@@ -41,7 +41,8 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
   // An error and "not covered" have their own way on.
   const hasNextQuestionLink = status === 'stopped' || outcome?.isCovered === true;
   const warning = hasSources && 'An answer can be wrong: check it in the sources.';
-  const plainAnswer = getPlainText(answer);
+  // Only for the button: while the answer is written, it would be parsed a second time with every piece.
+  const plainAnswer = hasCopy ? getPlainText(answer) : '';
 
   const handleAnswerRetry = () => {
     // Retry disappears with the error, and the focus would fall back to the top of the page.

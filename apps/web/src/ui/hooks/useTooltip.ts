@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 type Tooltip = {
-  /** False after Escape, until the pointer or the focus comes to the control again. */
+  /** False after Escape, until the control calls `handleTooltipRestore` (the pointer, the focus or a click). */
   isTooltipAllowed: boolean;
   handleTooltipRestore: () => void;
 };
