@@ -1,21 +1,25 @@
+import type { ReactElement } from 'react';
+
 import type { AskDoneEvent } from '@/ui/api/contract';
 import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
 
-import { AnswerText } from './AnswerText/AnswerText';
 import { SourceList } from './SourceList';
 import { getStatusText } from './utils';
 
 type AnswerPanelProps = {
   status: AskStatus;
-  answer: string;
   outcome: AskDoneEvent | null;
   errorMessage: string | null;
   onRetry: () => void;
+  children: ReactElement;
 };
 
-export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry }: AnswerPanelProps) => {
+export const AnswerPanel = ({ status, outcome, errorMessage, onRetry, children }: AnswerPanelProps) => {
   const statusText = getStatusText({ status, outcome });
   const sources = outcome?.sources ?? [];
+  const isStreaming = status === 'streaming';
+  const hasError = errorMessage !== null;
+  const hasSources = sources.length > 0;
 
   return (
     <section className="mt-6" aria-label="Answer">
@@ -23,10 +27,10 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry }: 
         {statusText}
       </p>
       {/* `aria-busy` lets a screen reader wait for the whole answer instead of reading every piece. */}
-      <div aria-live="polite" aria-busy={status === 'streaming'} className="mt-2 break-words" data-testid="answer">
-        <AnswerText text={answer} />
+      <div aria-live="polite" aria-busy={isStreaming} className="mt-2 break-words" data-testid="answer">
+        {children}
       </div>
-      {errorMessage !== null && (
+      {hasError && (
         <div role="alert" className="mt-2 rounded border border-red-700 p-3">
           <p>{errorMessage}</p>
           <button type="button" className="mt-2 rounded border border-gray-500 px-4 py-2" onClick={onRetry}>
@@ -34,7 +38,7 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry }: 
           </button>
         </div>
       )}
-      {sources.length > 0 && <SourceList sources={sources} />}
+      {hasSources && <SourceList sources={sources} />}
     </section>
   );
 };

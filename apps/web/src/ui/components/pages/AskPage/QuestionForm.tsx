@@ -20,6 +20,7 @@ export const QuestionForm = ({ isInProgress, onAsk, onStop }: QuestionFormProps)
   const isTooLong = characterCount > QUESTION_MAX_LENGTH;
   const isAskAllowed = question !== '' && !isTooLong;
   const hasCounter = characterCount >= COUNTER_FROM_LENGTH;
+  const counterText = ` ${String(characterCount)} of ${String(QUESTION_MAX_LENGTH)} characters.`;
 
   const handleTextChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setText(e.target.value);
@@ -60,7 +61,7 @@ export const QuestionForm = ({ isInProgress, onAsk, onStop }: QuestionFormProps)
       />
       <p id="question-hint" className="mt-1 text-sm text-gray-600">
         Enter sends, Shift+Enter adds a line.
-        {hasCounter && ` ${String(characterCount)} of ${String(QUESTION_MAX_LENGTH)} characters.`}
+        {hasCounter && counterText}
       </p>
       <div className="mt-2 flex gap-2">
         <button

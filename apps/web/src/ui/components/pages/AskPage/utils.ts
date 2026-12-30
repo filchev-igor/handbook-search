@@ -32,5 +32,9 @@ export const getStatusText = ({ status, outcome }: StatusTextOptions) => {
     return 'Stopped.';
   }
 
-  return outcome ? getDoneText(outcome) : '';
+  if (!outcome) {
+    return '';
+  }
+
+  return getDoneText(outcome);
 };

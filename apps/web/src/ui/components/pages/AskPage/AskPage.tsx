@@ -1,6 +1,7 @@
 import { useAskQuestion } from '@/ui/hooks/api/useAskQuestion';
 
 import { AnswerPanel } from './AnswerPanel';
+import { AnswerText } from './AnswerText/AnswerText';
 import { QuestionForm } from './QuestionForm';
 
 export const AskPage = () => {
@@ -14,13 +15,9 @@ export const AskPage = () => {
       <h1 className="text-2xl font-semibold">Handbook Search</h1>
       <p className="mt-2">Ask a question about the GitLab Handbook and get an answer with links to its pages.</p>
       <QuestionForm isInProgress={isInProgress} onAsk={handleQuestionAsk} onStop={handleAnswerStop} />
-      <AnswerPanel
-        status={status}
-        answer={answer}
-        outcome={outcome}
-        errorMessage={errorMessage}
-        onRetry={handleQuestionRetry}
-      />
+      <AnswerPanel status={status} outcome={outcome} errorMessage={errorMessage} onRetry={handleQuestionRetry}>
+        <AnswerText text={answer} />
+      </AnswerPanel>
     </main>
   );
 };
