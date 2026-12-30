@@ -3,17 +3,17 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { ANSWER_PROMPT_VERSION } from '@/prompts/answer-prompt';
-import { createAnswerClient } from '@/services/evals/answer-client';
-import { collectAnswers, collectVerdicts } from '@/services/evals/collect-answers';
+import { createAnswerClient } from '@/services/evals/answers/answer-client';
+import { collectAnswers, collectVerdicts } from '@/services/evals/answers/collect-answers';
+import { planAnswers } from '@/services/evals/answers/plan-answers';
+import { type PreparedRun, prepareRun, readSavedRun, type RunOptions } from '@/services/evals/answers/prepare-run';
 import { REPORTS_DIRECTORY, RUNS_DIRECTORY } from '@/services/evals/eval-paths';
-import { formatAnswerReport } from '@/services/evals/format-answer-report';
-import { formatComparisonReport } from '@/services/evals/format-comparison-report';
-import { measureAnswers } from '@/services/evals/measure-answers';
 import { openBackend } from '@/services/evals/open-backend';
-import { planAnswers } from '@/services/evals/plan-answers';
-import { type PreparedRun, prepareRun, readSavedRun, type RunOptions } from '@/services/evals/prepare-run';
 import type { EvalQuestion, QuestionSet } from '@/services/evals/question-set';
-import { summarizeAnswersByDifficulty, summarizeRefusals } from '@/services/evals/summarize-answers';
+import { formatAnswerReport } from '@/services/evals/report-formats/format-answer-report';
+import { formatComparisonReport } from '@/services/evals/report-formats/format-comparison-report';
+import { measureAnswers } from '@/services/evals/scores/measure-answers';
+import { summarizeAnswersByDifficulty, summarizeRefusals } from '@/services/evals/scores/summarize-answers';
 
 const COMPARED_PROMPTS = { base: 'answer-v2', other: 'answer-v3' };
 // Two runs of each prompt: the answers change a little by chance, and one run cannot show how much.

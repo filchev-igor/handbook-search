@@ -1,3 +1,6 @@
+import type { AnswerRow } from '@/services/evals/scores/measure-answers';
+import { summarizeCost, summarizeRefusals } from '@/services/evals/scores/summarize-answers';
+import type { AnswerRunInfo } from '@/services/evals/types';
 import { formatNumberedTable } from '@/utils/format-markdown';
 import { formatSeconds, formatUsd } from '@/utils/format-numbers';
 
@@ -9,9 +12,6 @@ import {
   formatRefusalCells,
   formatRunRows
 } from './format-answer-cells';
-import type { AnswerRow } from './measure-answers';
-import { summarizeCost, summarizeRefusals } from './summarize-answers';
-import type { AnswerRunInfo } from './types';
 
 type ReportOptions = {
   run: AnswerRunInfo;

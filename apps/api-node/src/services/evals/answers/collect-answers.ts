@@ -1,10 +1,10 @@
+import type { EvalQuestion } from '@/services/evals/question-set';
 import type { JsonModel, LlmPrice } from '@/types/llm';
 import { estimateCost } from '@/utils/estimate-cost';
 import { runInParallel } from '@/utils/run-in-parallel';
 
 import type { AnswerClient } from './answer-client';
 import { judgeAnswer } from './judge-answer';
-import type { EvalQuestion } from './question-set';
 import {
   type AnswerRecord,
   answerRecordSchema,

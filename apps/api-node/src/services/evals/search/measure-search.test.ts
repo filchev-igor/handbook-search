@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import type { EvalQuestion } from '@/services/evals/question-set';
+
 import { findMisses, type FoundPart, measureQuestion, summarizeByDifficulty, summarizeSearch } from './measure-search';
-import type { EvalQuestion } from './question-set';
 
 const EXPECTED_PAGE = 'https://handbook.gitlab.com/handbook/support/on-call/';
 const OTHER_EXPECTED_PAGE = 'https://handbook.gitlab.com/handbook/support/channels/';

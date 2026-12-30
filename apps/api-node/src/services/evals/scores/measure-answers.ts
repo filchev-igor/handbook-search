@@ -1,7 +1,7 @@
-import type { Verdict } from './judge-answer';
-import { findRank } from './measure-search';
-import type { EvalQuestion } from './question-set';
-import type { AnswerRecord, VerdictRecord } from './run-records';
+import type { Verdict } from '@/services/evals/answers/judge-answer';
+import type { AnswerRecord, VerdictRecord } from '@/services/evals/answers/run-records';
+import type { EvalQuestion } from '@/services/evals/question-set';
+import { findRank } from '@/services/evals/search/measure-search';
 
 type Claim = Verdict['contradictions'][number];
 
