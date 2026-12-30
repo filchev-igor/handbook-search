@@ -32,6 +32,6 @@ React-specific rules; the general web rules are in `web.md`.
 - Render the answer as text (or through a safe markdown renderer with HTML disabled, after my OK on the package).
 
 ## Tests
-- Two Vitest projects: `unit` (Node: pure functions) and `ui` (jsdom: `ui/hooks`, `ui/context`, `ui/components`); the `test` script runs both. The folder decides the environment.
+- Two Vitest projects: `unit` (Node: pure functions) and `ui` (jsdom: `ui/hooks`, `ui/context`, `ui/components`); the `test` script runs both. The folder decides the environment; in `ui/components` the extension does: `.test.tsx` runs in `ui`, `.test.ts` (the `utils.ts` of a component) in `unit`.
 - A test of a hook with a query or a mutation puts `QueryClientProvider` around it (`createTestQueryClient` and `Providers` in `apps/web/src/ui/testUtils.tsx`).
 - The stream is tested with a fake `fetch` that returns a `ReadableStream` of SSE events; cancellation by aborting mid-stream.

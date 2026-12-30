@@ -3,7 +3,7 @@ export type TextPart = {
   isBold: boolean;
 };
 
-export type TextBlock = {
+type TextBlock = {
   kind: 'text';
   parts: TextPart[];
 };
