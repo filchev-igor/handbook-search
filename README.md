@@ -71,7 +71,31 @@ pnpm --filter ./apps/web dev               # the page on http://localhost:5173; 
 
 Ask a question to see the answer as it is written, then its sources. Stop, a new question or closing the page cancels the request, so the model stops too. The colours follow the light or dark setting of the system. Do not add `--host`: the dev server is for this machine only.
 
-Checks (the CI runs the same, plus `pnpm audit --audit-level=high`, a schema drift check and the end-to-end tests):
+#### The page without paid calls
+
+The same page over fake providers: prepared vectors and answers, no key is read, nothing leaves this machine. It needs the [test database](#test-database) and two terminals; Ctrl+C in the first one empties that database again.
+
+```bash
+pnpm --filter ./apps/api-node dev:fake     # the API on port 3100; its log says "providers: embeddings=fake, answers=fake"
+pnpm --filter ./apps/web dev:fake          # the page on http://localhost:5173, connected to port 3100
+```
+
+A question for each state:
+
+| #   | State                       | Question                                        |
+| --- | --------------------------- | ----------------------------------------------- |
+| 1   | searching, for 3 seconds    | `Who is on call? Answer slowly`                 |
+| 2   | writing for 30 s, Stop      | `How do I send an expense report?`              |
+| 3   | done, with a source         | `Who is on call at the weekend?`                |
+| 4   | not covered                 | `How do I bake bread?`                          |
+| 5   | an error, then Retry works  | `Why does the on call page fail?`               |
+| 6   | the server is not reachable | any question after Ctrl+C in the first terminal |
+
+Do not run it at the same time as `pnpm test`, PHPUnit or the end-to-end tests: all of them use `handbook_test`.
+
+#### Checks
+
+The CI runs the same (plus `pnpm audit --audit-level=high`, a schema drift check and the end-to-end tests):
 
 ```bash
 pnpm check         # types and tests (pnpm typecheck and pnpm test; one file: pnpm test <path>)

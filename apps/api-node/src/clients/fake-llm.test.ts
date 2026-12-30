@@ -16,6 +16,19 @@ describe('createFakeLlm', () => {
     expect(events.at(-1)?.type).toBe('finish');
   });
 
+  it('breaks off in the middle when the question says "fail", and answers the same question the next time', async () => {
+    const { streamAnswer } = createFakeLlm({ piecePauseMs: 0 });
+    const prompt = { ...PROMPT, userPrompt: '<question>\nWhy does the on call page fail?\n</question>' };
+    const firstTry = streamAnswer(prompt);
+
+    expect((await firstTry.next()).value).toEqual({ type: 'text', text: 'The support ' });
+    await expect(collectValues(firstTry)).rejects.toThrow(/on purpose/);
+
+    const events = await collectValues(streamAnswer(prompt));
+
+    expect(events.at(-1)?.type).toBe('finish');
+  });
+
   it('stops waiting when the client leaves', async () => {
     const controller = new AbortController();
     const events = createFakeLlm({ piecePauseMs: 60_000 }).streamAnswer({ ...PROMPT, signal: controller.signal });

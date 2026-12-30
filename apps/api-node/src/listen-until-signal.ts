@@ -23,4 +23,9 @@ export const listenUntilSignal = async ({ app, config }: ListenOptions) => {
   }
 
   await app.listen({ host: config.API_HOST, port: config.API_PORT });
+
+  // The first thing to look at before a question: a real provider costs money, a fake one does not.
+  const providersMessage = `providers: embeddings=${config.EMBEDDING_PROVIDER}, answers=${config.LLM_PROVIDER}`;
+
+  app.log.info(providersMessage);
 };

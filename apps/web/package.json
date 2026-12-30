@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:fake": "PROXY_API_URL=http://127.0.0.1:3100 VITE_API_BASE_URL= vite",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test:e2e": "playwright test"

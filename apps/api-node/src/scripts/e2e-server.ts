@@ -1,4 +1,5 @@
-// `pnpm start:e2e <folder>`, started by Playwright: the real app over the test database, with fake providers.
+// `pnpm start:e2e <folder>`, started by Playwright, and `pnpm dev:fake`, started by hand to look at the page:
+// the real app over the test database, with fake providers.
 import path from 'node:path';
 
 import { assembleApp } from '@/assemble-app';
@@ -43,7 +44,7 @@ if (!folderArgument || !testDatabaseUrl) {
 const config = parseConfig({
   DATABASE_URL: testDatabaseUrl,
   API_PORT: E2E_API_PORT,
-  LOG_LEVEL: 'warn',
+  LOG_LEVEL: 'info',
   EMBEDDING_PROVIDER: 'fake',
   LLM_PROVIDER: 'fake'
 });
