@@ -15,8 +15,8 @@ export const BUTTON_BLOB_STYLES = [
 
 /** A layer above the blobs and not a border of the button: next to a border the fill leaves a thin gap. */
 export const BUTTON_BORDER_STYLES = [
-  'absolute inset-0 rounded-full border-2 border-navy transition-colors duration-300 dark:border-lavender',
-  'dark:group-hover:border-lavender-strong dark:group-data-working:border-lavender-strong'
+  'absolute inset-0 rounded-full border-2 border-button-border transition-colors duration-300',
+  'group-hover:border-button-border-active group-data-working:border-button-border-active'
 ].join(' ');
 
 export const BUTTON_ARROW_STYLES = 'size-4 transition-transform duration-300 group-hover:translate-x-0.75';

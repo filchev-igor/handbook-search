@@ -1,44 +1,21 @@
 import { onlineManager } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFakeStream, Providers, stubServer } from '@/ui/testUtils';
+import { createFakeStream, stubServer } from '@/ui/testUtils';
 
-import { AskPage } from './AskPage';
+import {
+  askQuestion,
+  COVERED_OUTCOME,
+  findQuestionBox,
+  QUESTION,
+  REFUSED_OUTCOME,
+  renderPage,
+  SOURCE,
+  waitForStatus
+} from './testPage';
 
-const QUESTION = 'Who is on call?';
-const SOURCE = { title: 'On-Call Guide', url: 'https://handbook.gitlab.com/handbook/support/on-call/' };
-const DONE = { isCovered: true, isCutOff: false, sources: [SOURCE] };
 const SERVER_ERROR = { status: 503, code: 'SEARCH_UNAVAILABLE', message: 'The search is not available right now.' };
-
-const renderPage = () => {
-  return render(
-    <Providers>
-      <AskPage />
-    </Providers>
-  );
-};
-
-const findQuestionBox = () => {
-  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Ask the Support handbook' });
-};
-
-/** The status is on the page twice: for a screen reader and for the eye. */
-const waitForStatus = async (text: string | RegExp) => {
-  await screen.findByText(text, { selector: '[role="status"]' });
-};
-
-const askQuestion = async (question = QUESTION) => {
-  const user = userEvent.setup();
-  const questionBox = findQuestionBox();
-
-  await user.clear(questionBox);
-  await user.type(questionBox, question);
-  await user.click(screen.getByRole('button', { name: 'Ask' }));
-
-  return user;
-};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -52,23 +29,26 @@ describe('AskPage', () => {
 
     renderPage();
     await askQuestion();
-    await waitForStatus('Searching the handbook…');
+    await waitForStatus('Searching 312 pages');
 
     // Both pairs of stars are cut in two by the stream.
     send({ name: 'token', content: { text: 'The *' } });
     await screen.findByText('The *');
-    expect(screen.getByRole('status').textContent).toBe('Writing the answer…');
+    expect(screen.getByRole('status').textContent).toBe('Writing the answer');
+    // The title of the card; the status is for the eye only in the steps.
+    expect(screen.getByText('Answer')).toBeDefined();
     expect(screen.queryByRole('link')).toBeNull();
 
     send({ name: 'token', content: { text: '*manager*' } });
-    await screen.findByText('The **manager*');
+    await screen.findByText('*manager*');
+    expect(screen.getByTestId('answer').textContent).toBe('The **manager*');
     send({ name: 'token', content: { text: '* of the week.' } });
-    send({ name: 'done', content: DONE });
+    send({ name: 'done', content: COVERED_OUTCOME });
 
     const link = await screen.findByRole('link', { name: SOURCE.title });
 
     expect(link.getAttribute('href')).toBe(SOURCE.url);
-    expect(screen.getByText('manager').tagName).toBe('STRONG');
+    expect(screen.getByText('manager').closest('strong')).not.toBeNull();
     expect(screen.getByTestId('answer').textContent).toBe('The manager of the week.');
     expect(screen.getByRole('status').textContent).toContain('Done.');
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
@@ -80,11 +60,17 @@ describe('AskPage', () => {
 
     stubServer([respond]);
     renderPage();
-    await askQuestion();
-    send({ name: 'done', content: { isCovered: false, isCutOff: false, sources: [] } });
 
-    await waitForStatus(/doesn't cover this question/);
+    const user = await askQuestion();
+
+    send({ name: 'done', content: REFUSED_OUTCOME });
+
+    await waitForStatus("The Support section doesn't cover this question.");
     expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Copy answer' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Try other words' }));
+    expect(document.activeElement).toBe(findQuestionBox());
   });
 
   it('says that the end of a cut off answer is missing', async () => {
@@ -94,7 +80,7 @@ describe('AskPage', () => {
     renderPage();
     await askQuestion();
     send({ name: 'token', content: { text: 'A long' } });
-    send({ name: 'done', content: { ...DONE, isCutOff: true } });
+    send({ name: 'done', content: { ...COVERED_OUTCOME, isCutOff: true } });
 
     await waitForStatus(/its end is missing/);
   });
@@ -113,7 +99,7 @@ describe('AskPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(screen.queryByRole('alert')).toBeNull();
-    send({ name: 'done', content: DONE });
+    send({ name: 'done', content: COVERED_OUTCOME });
 
     await screen.findByRole('link', { name: SOURCE.title });
     expect(questions).toEqual([{ question: QUESTION }, { question: QUESTION }]);
@@ -130,6 +116,7 @@ describe('AskPage', () => {
 
     await screen.findByRole('alert');
     expect(screen.getByTestId('answer').textContent).toBe('The manager');
+    expect(screen.queryByRole('button', { name: 'Copy answer' })).toBeNull();
   });
 
   it('stops the request and keeps the text when Stop is pressed', async () => {
@@ -150,10 +137,10 @@ describe('AskPage', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('cancels the old question when a new one is asked, and shows only the new answer', async () => {
+  it('sends nothing with Enter while an answer is written; after Stop the new question gets its own answer', async () => {
     const oldStream = createFakeStream();
     const newStream = createFakeStream();
-    const { signals } = stubServer([oldStream.respond, newStream.respond]);
+    const { questions, signals } = stubServer([oldStream.respond, newStream.respond]);
 
     renderPage();
 
@@ -163,16 +150,21 @@ describe('AskPage', () => {
     oldStream.send({ name: 'token', content: { text: 'Old text' } });
     await screen.findByText('Old text');
 
-    // The button says Stop now, so a new question goes with Enter.
     await user.clear(questionBox);
     await user.type(questionBox, 'New question{Enter}');
+    expect(questions).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(false);
+    expect(questionBox.value).toBe('New question');
+
+    await user.click(screen.getByRole('button', { name: 'Stop' }));
+    await user.type(questionBox, '{Enter}');
     expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
     oldStream.send({ name: 'token', content: { text: ' and more' } });
     newStream.send({ name: 'token', content: { text: 'New text' } });
 
     await screen.findByText('New text');
     expect(screen.getByTestId('answer').textContent).toBe('New text');
-    expect(screen.getByRole('status').textContent).toBe('Writing the answer…');
+    expect(screen.getByRole('status').textContent).toBe('Writing the answer');
   });
 
   it('cancels the question when the page goes away', async () => {

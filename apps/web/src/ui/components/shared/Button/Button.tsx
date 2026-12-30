@@ -1,5 +1,6 @@
 import type { MouseEvent } from 'react';
 
+import { CheckIcon } from '@/ui/components/shared/CheckIcon';
 import { Spinner } from '@/ui/components/shared/Spinner';
 import type { ButtonState } from '@/ui/types/button';
 
@@ -65,9 +66,7 @@ export const Button = ({ state, label, isEnabled, onStop }: ButtonProps) => {
         Stop
       </span>
       <span aria-hidden="true" className={getButtonFaceStyles({ isShown: isDone })}>
-        <svg className="size-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M3 8.5l3.5 3.5L13 4.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <CheckIcon />
         Done
       </span>
     </button>

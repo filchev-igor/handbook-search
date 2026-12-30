@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { createRef } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { TextArea } from './TextArea';
@@ -20,6 +21,7 @@ const renderTextArea = () => {
 
   render(
     <TextArea
+      fieldReference={createRef()}
       id="question"
       label="Question"
       value="Text"

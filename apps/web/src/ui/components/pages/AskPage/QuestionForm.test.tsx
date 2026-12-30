@@ -3,14 +3,29 @@ import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { QUESTION_MAX_LENGTH } from '@/ui/constants';
+import { useQuestionField } from '@/ui/hooks/useQuestionField';
 
 import { QuestionForm } from './QuestionForm';
 
+const FormWithText = ({ onAsk }: { onAsk: (question: string) => void }) => {
+  const { fieldReference, text, handleTextChange } = useQuestionField();
+
+  return (
+    <QuestionForm
+      fieldReference={fieldReference}
+      text={text}
+      buttonState="ready"
+      onTextChange={handleTextChange}
+      onAsk={onAsk}
+      onStop={vi.fn()}
+    />
+  );
+};
+
 const renderForm = () => {
   const handleAsk = vi.fn<(question: string) => void>();
-  const handleStop = vi.fn();
 
-  render(<QuestionForm buttonState="ready" onAsk={handleAsk} onStop={handleStop} />);
+  render(<FormWithText onAsk={handleAsk} />);
 
   return {
     handleAsk,
@@ -51,6 +66,20 @@ describe('QuestionForm', () => {
     expect(askButton.disabled).toBe(true);
     expect(screen.getByText('501 of 500')).toBeDefined();
     expect(handleAsk).not.toHaveBeenCalled();
+  });
+
+  it('shows the count from 450 characters, in the colour of an error only over the limit', async () => {
+    const { questionBox } = renderForm();
+
+    await userEvent.click(questionBox);
+    await userEvent.paste('a'.repeat(449));
+    expect(screen.queryByText(/of 500/)).toBeNull();
+
+    await userEvent.paste('b');
+    expect(screen.getByText('450 of 500').className).not.toContain('text-over-limit');
+
+    await userEvent.paste('c'.repeat(51));
+    expect(screen.getByText('501 of 500').className).toContain('text-over-limit');
   });
 
   it('counts an emoji as one character', async () => {
