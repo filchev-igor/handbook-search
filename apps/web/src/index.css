@@ -1,1 +1,94 @@
 @import 'tailwindcss';
+
+/* The only colours of the page: the default palette of Tailwind is off, so a colour outside the design does not build. */
+@theme {
+  --color-*: initial;
+  --color-page: #f2eee7;
+  --color-header: #e8baeb;
+  --color-surface: #ffffff;
+  --color-border: #e1d9cc;
+  --color-ink: #05183d;
+  --color-muted: #3d4a63;
+  --color-navy: #191e46;
+  --color-lavender: #c4b5fd;
+  --color-lavender-strong: #a78bfa;
+  --color-lavender-light: #ddd6fe;
+  --color-error: #a3262a;
+  --color-over-limit: #e03131;
+  /* The frame of the field and the focus rings: lavender is too pale on light (1.6:1, WCAG asks for 3:1), decision 113. */
+  --color-frame: #8b5cf6;
+  --color-focus: #8b5cf6;
+
+  --font-sans: system-ui, sans-serif;
+
+  --radius-frame: 12px;
+  --inset-shadow-frame: inset 0 0 0 1.5px var(--color-frame);
+  --radius-card: 8px;
+  --shadow-button: 0 6px 20px rgb(25 30 70 / 0.42);
+
+  --animate-bar: bar 0.9s ease-in-out infinite;
+
+  @keyframes bar {
+    0%,
+    100% {
+      transform: scaleY(0.3);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-page: #10132e;
+    --color-header: #191e46;
+    --color-surface: #191e46;
+    --color-border: #2e3466;
+    --color-ink: #f8fafc;
+    --color-muted: #c9cce0;
+    --color-error: #ffa8a8;
+    --color-over-limit: #ff8787;
+    --color-frame: #c4b5fd;
+    --color-focus: #a78bfa;
+  }
+}
+
+@layer base {
+  :root {
+    color-scheme: light dark;
+  }
+
+  body {
+    background-color: var(--color-page);
+    color: var(--color-ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}
+
+/* Tailwind delays only transitions (`delay-150`), not animations. */
+@utility animation-delay-* {
+  animation-delay: calc(--value(integer) * 1ms);
+}
+
+/* The field draws its own scroll bar (TextAreaScrollBar). */
+@utility scrollbar-hidden {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
