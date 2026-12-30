@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { parseAnswer } from './utils';
+import { getPlainText, parseAnswer } from './utils';
 
 const createPlainParts = (text: string) => {
   return [{ text, isBold: false }];
@@ -80,5 +80,19 @@ describe('parseAnswer', () => {
     const blocks = parseAnswer('<script>alert(1)</script>');
 
     expect(blocks).toEqual([{ kind: 'text', parts: [{ text: '<script>alert(1)</script>', isBold: false }] }]);
+  });
+});
+
+describe('getPlainText', () => {
+  it('drops the stars of bold text and the marks and numbers of lists', () => {
+    const plainText = getPlainText('The **manager**:\n\n- **One**\n- Two\n\nThen:\n1. Three\n2. Four');
+
+    expect(plainText).toBe('The manager:\n\nOne\nTwo\n\nThen:\n\nThree\nFour');
+  });
+
+  it('keeps what the page shows as it is: line breaks, code and stars without a pair', () => {
+    const text = 'Run `a * b`\n2 ** 3\n\n# Title';
+
+    expect(getPlainText(text)).toBe(text);
   });
 });
