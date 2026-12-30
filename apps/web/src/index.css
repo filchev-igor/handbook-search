@@ -29,6 +29,13 @@
   --shadow-button: 0 6px 20px rgb(25 30 70 / 0.42);
 
   --animate-bar: bar 0.9s ease-in-out infinite;
+  --animate-appear: appear 0.35s ease-out;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
 
   @keyframes bar {
     0%,

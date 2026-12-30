@@ -18,7 +18,8 @@ type AnswerPanelProps = {
 export const AnswerPanel = ({ status, outcome, errorMessage, onRetry, children }: AnswerPanelProps) => {
   const statusText = getStatusText({ status, outcome });
   const sources = outcome?.sources ?? [];
-  const isStarted = status !== 'idle';
+  // While it searches, the steps under the form say so and there is nothing to put into the card yet.
+  const isCardShown = status !== 'idle' && status !== 'searching';
   const isStreaming = status === 'streaming';
   const hasError = errorMessage !== null;
   const hasSources = sources.length > 0;
@@ -30,7 +31,7 @@ export const AnswerPanel = ({ status, outcome, errorMessage, onRetry, children }
       <p role="status" className="sr-only">
         {statusText}
       </p>
-      <div hidden={!isStarted}>
+      <div hidden={!isCardShown}>
         <Card title={statusText && <p aria-hidden="true">{statusText}</p>} footer={warning}>
           {/* `aria-busy` lets a screen reader wait for the whole answer instead of reading every piece. */}
           <div aria-live="polite" aria-busy={isStreaming} className="wrap-break-word" data-testid="answer">

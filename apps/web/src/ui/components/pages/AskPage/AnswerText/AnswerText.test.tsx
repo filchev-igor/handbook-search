@@ -3,10 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import { AnswerText } from './AnswerText';
 
+/** Without the classes and the spans that let the text fade in: only the structure. */
 const renderHtml = (text: string) => {
   const { container } = render(<AnswerText text={text} />);
 
-  return container.firstElementChild?.innerHTML.replaceAll(/ class="[^"]*"/g, '');
+  return container.firstElementChild?.innerHTML.replaceAll(/ class="[^"]*"|<\/?span[^>]*>/g, '');
 };
 
 describe('AnswerText', () => {

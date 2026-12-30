@@ -2,6 +2,8 @@ import type { AskDoneEvent } from '@/ui/api/contract';
 import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
 import type { ButtonState } from '@/ui/types/button';
 
+import { SEARCHING_TEXT, WRITING_TEXT } from './constants';
+
 type StatusTextOptions = {
   status: AskStatus;
   outcome: AskDoneEvent | null;
@@ -35,11 +37,11 @@ const getDoneText = ({ isCovered, isCutOff }: AskDoneEvent) => {
 /** What is happening now, in words for the person who asked. A failure has its own message, so it gives no text. */
 export const getStatusText = ({ status, outcome }: StatusTextOptions) => {
   if (status === 'searching') {
-    return 'Searching the handbook…';
+    return SEARCHING_TEXT;
   }
 
   if (status === 'streaming') {
-    return 'Writing the answer…';
+    return WRITING_TEXT;
   }
 
   if (status === 'stopped') {

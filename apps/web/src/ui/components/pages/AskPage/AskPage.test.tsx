@@ -52,23 +52,24 @@ describe('AskPage', () => {
 
     renderPage();
     await askQuestion();
-    await waitForStatus('Searching the handbook…');
+    await waitForStatus('Searching 312 pages');
 
     // Both pairs of stars are cut in two by the stream.
     send({ name: 'token', content: { text: 'The *' } });
     await screen.findByText('The *');
-    expect(screen.getByRole('status').textContent).toBe('Writing the answer…');
+    expect(screen.getByRole('status').textContent).toBe('Writing the answer');
     expect(screen.queryByRole('link')).toBeNull();
 
     send({ name: 'token', content: { text: '*manager*' } });
-    await screen.findByText('The **manager*');
+    await screen.findByText('*manager*');
+    expect(screen.getByTestId('answer').textContent).toBe('The **manager*');
     send({ name: 'token', content: { text: '* of the week.' } });
     send({ name: 'done', content: DONE });
 
     const link = await screen.findByRole('link', { name: SOURCE.title });
 
     expect(link.getAttribute('href')).toBe(SOURCE.url);
-    expect(screen.getByText('manager').tagName).toBe('STRONG');
+    expect(screen.getByText('manager').closest('strong')).not.toBeNull();
     expect(screen.getByTestId('answer').textContent).toBe('The manager of the week.');
     expect(screen.getByRole('status').textContent).toContain('Done.');
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
@@ -177,7 +178,7 @@ describe('AskPage', () => {
 
     await screen.findByText('New text');
     expect(screen.getByTestId('answer').textContent).toBe('New text');
-    expect(screen.getByRole('status').textContent).toBe('Writing the answer…');
+    expect(screen.getByRole('status').textContent).toBe('Writing the answer');
   });
 
   it('cancels the question when the page goes away', async () => {

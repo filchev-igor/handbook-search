@@ -1,9 +1,14 @@
+import { AppearingText } from './AppearingText';
 import type { TextPart } from './types';
 
 export const FormattedPart = ({ part }: { part: TextPart }) => {
   if (part.isBold) {
-    return <strong>{part.text}</strong>;
+    return (
+      <strong>
+        <AppearingText text={part.text} />
+      </strong>
+    );
   }
 
-  return part.text;
+  return <AppearingText text={part.text} />;
 };
