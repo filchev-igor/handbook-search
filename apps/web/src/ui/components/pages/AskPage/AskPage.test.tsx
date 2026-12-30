@@ -49,18 +49,22 @@ describe('AskPage', () => {
     await askQuestion();
     await screen.findByText('Searching the handbook…');
 
-    send({ name: 'token', content: { text: 'The **manager**' } });
-    await screen.findByText('The **manager**');
+    // Both pairs of stars are cut in two by the stream.
+    send({ name: 'token', content: { text: 'The *' } });
+    await screen.findByText('The *');
     expect(screen.getByRole('status').textContent).toBe('Writing the answer…');
     expect(screen.queryByRole('link')).toBeNull();
 
-    send({ name: 'token', content: { text: ' of the week.' } });
+    send({ name: 'token', content: { text: '*manager*' } });
+    await screen.findByText('The **manager*');
+    send({ name: 'token', content: { text: '* of the week.' } });
     send({ name: 'done', content: DONE });
 
     const link = await screen.findByRole('link', { name: SOURCE.title });
 
     expect(link.getAttribute('href')).toBe(SOURCE.url);
-    expect(screen.getByTestId('answer').textContent).toBe('The **manager** of the week.');
+    expect(screen.getByText('manager').tagName).toBe('STRONG');
+    expect(screen.getByTestId('answer').textContent).toBe('The manager of the week.');
     expect(screen.getByRole('status').textContent).toContain('Done.');
     expect(screen.queryByRole('button', { name: 'Stop' })).toBeNull();
     expect(questions).toEqual([{ question: QUESTION }]);
