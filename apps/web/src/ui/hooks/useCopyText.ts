@@ -2,15 +2,15 @@ import { useEffect, useState } from 'react';
 
 const COPY_NOTICE_TIME_MS = 2_000;
 
-type CopyState = 'ready' | 'copied' | 'failed';
+type CopyStage = 'ready' | 'copied' | 'failed';
 
 type CopyText = {
   /** `copied` and `failed` last for a moment after a click. */
-  copyState: CopyState;
+  copyState: CopyStage;
   handleTextCopy: () => void;
 };
 
-const writeToClipboard = async (text: string): Promise<CopyState> => {
+const writeToClipboard = async (text: string): Promise<CopyStage> => {
   try {
     await navigator.clipboard.writeText(text);
 
@@ -31,7 +31,7 @@ const startNoticeTimer = (onEnd: () => void) => {
 };
 
 export const useCopyText = (text: string): CopyText => {
-  const [copyState, setCopyState] = useState<CopyState>('ready');
+  const [copyState, setCopyState] = useState<CopyStage>('ready');
 
   const handleTextCopy = () => {
     void writeToClipboard(text).then(setCopyState);

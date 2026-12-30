@@ -1,9 +1,4 @@
-type ExampleQuestionProps = {
-  question: string;
-  onPick: (question: string) => void;
-};
-
-export const ExampleQuestion = ({ question, onPick }: ExampleQuestionProps) => {
+export const ExampleQuestion = ({ question, onPick }: { question: string; onPick: (question: string) => void }) => {
   const handleQuestionPick = () => {
     onPick(question);
   };

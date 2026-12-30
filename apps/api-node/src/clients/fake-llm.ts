@@ -30,7 +30,7 @@ export const createFakeLlm = ({ piecePauseMs = PIECE_PAUSE_MS }: FakeOptions = {
   const failedQuestions = new Set<string>();
 
   /** The first try fails and the next one works, so Retry has something to show. */
-  const hasNextFailure = (question: string) => {
+  const takeNextFailure = (question: string) => {
     if (!question.includes('fail') || failedQuestions.delete(question)) {
       return false;
     }
@@ -44,7 +44,7 @@ export const createFakeLlm = ({ piecePauseMs = PIECE_PAUSE_MS }: FakeOptions = {
     const sleepOptions = signal ? { signal } : {};
     const question = findQuestion(userPrompt);
     const answer = question.includes('expense') ? LONG_ANSWER : SHORT_ANSWER;
-    const isBroken = hasNextFailure(question);
+    const isBroken = takeNextFailure(question);
     const pieces = isBroken ? answer.slice(0, PIECES_BEFORE_FAILURE) : answer;
 
     if (question.includes('slow')) {

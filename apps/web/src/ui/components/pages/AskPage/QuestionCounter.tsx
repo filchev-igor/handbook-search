@@ -2,7 +2,7 @@ import { QUESTION_MAX_LENGTH } from '@/ui/constants';
 
 const FULL_RING = 100;
 
-/** The length of the question in words and as a ring that fills up to the limit. */
+/** The number of characters as text, and as a ring that fills up to the limit. */
 export const QuestionCounter = ({ characterCount }: { characterCount: number }) => {
   const isOverLimit = characterCount > QUESTION_MAX_LENGTH;
   const textStyles = isOverLimit ? 'text-over-limit' : 'text-muted';

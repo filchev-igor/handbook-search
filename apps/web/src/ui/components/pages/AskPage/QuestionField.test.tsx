@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createFakeStream, stubServer } from '@/ui/testUtils';
 
 import { EXAMPLE_QUESTIONS } from './constants';
-import { askQuestion, DONE, findQuestionBox, NOT_COVERED, renderPage } from './testPage';
+import { askQuestion, COVERED_OUTCOME, findQuestionBox, REFUSED_OUTCOME, renderPage } from './testPage';
 
 const [EXAMPLE = ''] = EXAMPLE_QUESTIONS;
 
@@ -54,7 +54,7 @@ describe('question field of AskPage', () => {
 
     expect(screen.queryByText('Try asking')).toBeNull();
     send({ name: 'token', content: { text: 'The manager' } });
-    send({ name: 'done', content: DONE });
+    send({ name: 'done', content: COVERED_OUTCOME });
     await user.click(await screen.findByRole('button', { name: 'Ask another question' }));
 
     expect(document.activeElement).toBe(findQuestionBox());
@@ -66,7 +66,7 @@ describe('question field of AskPage', () => {
     stubServer([respond]);
     renderPage();
     await askQuestion();
-    send({ name: 'done', content: NOT_COVERED });
+    send({ name: 'done', content: REFUSED_OUTCOME });
 
     expect(await screen.findByText('Try asking')).toBeDefined();
   });

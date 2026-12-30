@@ -32,7 +32,7 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
   const hasCopy = hasAnswer && !isStreaming && !hasError;
   const hasSources = sources.length > 0;
   // An error and "not covered" have their own way on.
-  const isAnswerEnded = status === 'stopped' || outcome?.isCovered === true;
+  const hasNextQuestionLink = status === 'stopped' || outcome?.isCovered === true;
   const warning = hasSources && 'An answer can be wrong: check it in the sources.';
 
   return (
@@ -65,7 +65,7 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
         </Card>
       </div>
       {hasSources && <SourceList sources={sources} />}
-      {isAnswerEnded && (
+      {hasNextQuestionLink && (
         <div className="mt-6">
           <LinkButton label="Ask another question" onClick={onFieldFocus} />
         </div>

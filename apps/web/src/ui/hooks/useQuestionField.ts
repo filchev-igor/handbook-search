@@ -14,9 +14,10 @@ type QuestionField = {
 /** The text of the question, and the ways back into its field from other places of the page. */
 export const useQuestionField = (): QuestionField => {
   const fieldReference = useRef<HTMLTextAreaElement>(null);
-  const [text, setText] = useState('');
 
   useFocusShortcut(fieldReference);
+
+  const [text, setText] = useState('');
 
   const handleFieldFocus = () => {
     // The browser also scrolls to the field, so it is one tap away from the end of a long answer.

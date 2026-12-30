@@ -1,5 +1,7 @@
 import { useState } from 'react';
 
+import { addNewPiece } from './utils';
+
 /** Text that only grows at its end: each new piece fades in, what is already on the page stays still. */
 export const AppearingText = ({ text }: { text: string }) => {
   const [pieces, setPieces] = useState([text]);
@@ -8,12 +10,12 @@ export const AppearingText = ({ text }: { text: string }) => {
 
   // State set while rendering, not in an effect: React renders again at once, so the old text is never painted.
   if (text !== shownText) {
-    // Not a continuation when a pair of ** closed: "a **b" became "a " and a bold "b".
-    const nextPieces = text.startsWith(shownText) ? [...pieces, text.slice(shownText.length)] : [text];
+    const nextPieces = addNewPiece({ pieces, text });
 
     setPieces(nextPieces);
   }
 
+  // The keys are places: pieces are only added at the end, so a place always means the same piece.
   return (
     <>
       {pieces.map((piece, i) => (

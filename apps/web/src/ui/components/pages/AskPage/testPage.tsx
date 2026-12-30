@@ -8,8 +8,8 @@ import { AskPage } from './AskPage';
 
 export const QUESTION = 'Who is on call?';
 export const SOURCE = { title: 'On-Call Guide', url: 'https://handbook.gitlab.com/handbook/support/on-call/' };
-export const DONE = { isCovered: true, isCutOff: false, sources: [SOURCE] };
-export const NOT_COVERED = { isCovered: false, isCutOff: false, sources: [] };
+export const COVERED_OUTCOME = { isCovered: true, isCutOff: false, sources: [SOURCE] };
+export const REFUSED_OUTCOME = { isCovered: false, isCutOff: false, sources: [] };
 
 export const renderPage = () => {
   return render(

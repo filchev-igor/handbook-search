@@ -6,10 +6,10 @@ import { createFakeStream, stubServer } from '@/ui/testUtils';
 
 import {
   askQuestion,
-  DONE,
+  COVERED_OUTCOME,
   findQuestionBox,
-  NOT_COVERED,
   QUESTION,
+  REFUSED_OUTCOME,
   renderPage,
   SOURCE,
   waitForStatus
@@ -41,7 +41,7 @@ describe('AskPage', () => {
     await screen.findByText('*manager*');
     expect(screen.getByTestId('answer').textContent).toBe('The **manager*');
     send({ name: 'token', content: { text: '* of the week.' } });
-    send({ name: 'done', content: DONE });
+    send({ name: 'done', content: COVERED_OUTCOME });
 
     const link = await screen.findByRole('link', { name: SOURCE.title });
 
@@ -61,7 +61,7 @@ describe('AskPage', () => {
 
     const user = await askQuestion();
 
-    send({ name: 'done', content: NOT_COVERED });
+    send({ name: 'done', content: REFUSED_OUTCOME });
 
     await waitForStatus("The Support section doesn't cover this question.");
     expect(screen.queryByRole('alert')).toBeNull();
@@ -78,7 +78,7 @@ describe('AskPage', () => {
     renderPage();
     await askQuestion();
     send({ name: 'token', content: { text: 'A long' } });
-    send({ name: 'done', content: { ...DONE, isCutOff: true } });
+    send({ name: 'done', content: { ...COVERED_OUTCOME, isCutOff: true } });
 
     await waitForStatus(/its end is missing/);
   });
@@ -97,7 +97,7 @@ describe('AskPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(screen.queryByRole('alert')).toBeNull();
-    send({ name: 'done', content: DONE });
+    send({ name: 'done', content: COVERED_OUTCOME });
 
     await screen.findByRole('link', { name: SOURCE.title });
     expect(questions).toEqual([{ question: QUESTION }, { question: QUESTION }]);

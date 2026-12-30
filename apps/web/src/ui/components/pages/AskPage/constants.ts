@@ -2,7 +2,6 @@
 const LOADED_PAGE_COUNT = 312;
 export const SEARCHING_TEXT = `Searching ${String(LOADED_PAGE_COUNT)} pages`;
 export const WRITING_TEXT = 'Writing the answer';
-export const COUNTER_FROM_LENGTH = 450;
 
 // From evals/questions.json, so it is known that the handbook answers them.
 export const EXAMPLE_QUESTIONS = [

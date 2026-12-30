@@ -5,8 +5,9 @@ import { TextArea } from '@/ui/components/shared/TextArea/TextArea';
 import { QUESTION_MAX_LENGTH } from '@/ui/constants';
 import type { ButtonState } from '@/ui/types/button';
 
-import { COUNTER_FROM_LENGTH } from './constants';
 import { QuestionCounter } from './QuestionCounter';
+
+const COUNTER_FROM_LENGTH = 450;
 
 type QuestionFormProps = {
   fieldReference: RefObject<HTMLTextAreaElement | null>;

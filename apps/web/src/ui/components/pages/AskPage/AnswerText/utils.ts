@@ -15,6 +15,11 @@ type Line = {
   text: string;
 };
 
+type PiecesOptions = {
+  pieces: string[];
+  text: string;
+};
+
 const EMPTY_TEXT_LINE: Line = { kind: 'text', number: FIRST_NUMBER, text: '' };
 
 const parseLine = (line: string): Line => {
@@ -96,6 +101,20 @@ const hasText = (block: AnswerBlock) => {
   }
 
   return true;
+};
+
+/** Splits a grown text into the pieces already shown and the new one; another text becomes one piece. */
+export const addNewPiece = ({ pieces, text }: PiecesOptions): string[] => {
+  const shownText = pieces.join('');
+
+  // Not a continuation when a pair of ** closed: "a **b" became "a " and a bold "b".
+  if (!text.startsWith(shownText)) {
+    return [text];
+  }
+
+  const newPiece = text.slice(shownText.length);
+
+  return [...pieces, newPiece];
 };
 
 /**
