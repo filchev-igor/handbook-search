@@ -1,58 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Verdict } from './judge-answer';
-import { type AnswerRow, measureAnswer, measureAnswers } from './measure-answers';
+import { measureAnswer, measureAnswers } from './measure-answers';
 import type { EvalQuestion } from './question-set';
-import type { AnswerRecord } from './run-records';
-import { summarizeAnswers, summarizeCost, summarizeRefusals } from './summarize-answers';
+import { CLAIM, COVERED_QUESTION, createAnswer, createVerdict, EXPECTED_PAGE } from './test-answers';
 
-const EXPECTED_PAGE = 'https://handbook.gitlab.com/handbook/support/on-call/';
 const SECOND_PAGE = 'https://handbook.gitlab.com/handbook/support/channels/';
 const WRONG_PAGE = 'https://handbook.gitlab.com/handbook/support/';
-const USAGE = { provider: 'gemini', model: 'a', promptVersion: 'v', inputTokens: 1, outputTokens: 1 };
-const CLAIM = { claim: 'It is blue.', reason: 'Not said.' };
-
-const COVERED_QUESTION: EvalQuestion = {
-  id: 'weekend',
-  question: 'Who is on call?',
-  isCovered: true,
-  difficulty: 'easy',
-  expectedPages: [EXPECTED_PAGE],
-  keyFacts: ['The engineer', 'At the weekend']
-};
 
 const CLOSE_QUESTION: EvalQuestion = { id: 'salary', question: 'The salary?', isCovered: false, topic: 'close' };
-
-const createAnswer = (overrides: Partial<AnswerRecord> = {}): AnswerRecord => {
-  return {
-    id: 'weekend',
-    text: 'The engineer.',
-    isCovered: true,
-    isCutOff: false,
-    usage: USAGE,
-    costUsd: 0.001,
-    firstTextMs: 500,
-    totalMs: 1_000,
-    parts: [{ url: EXPECTED_PAGE, headingPath: 'Page', content: 'Text', score: 0.8 }],
-    ...overrides
-  };
-};
-
-const createVerdict = (marks: boolean[], overrides: Partial<Verdict> = {}): Verdict => {
-  const facts = marks.map((isPresent, i) => ({ number: i + 1, reason: 'Because.', isPresent }));
-
-  return { facts, contradictions: [], unsupportedClaims: [], ...overrides };
-};
-
-const createRow = (overrides: Partial<AnswerRow> = {}): AnswerRow => {
-  const row = measureAnswer({
-    question: COVERED_QUESTION,
-    answer: createAnswer(),
-    verdict: createVerdict([true, true])
-  });
-
-  return { ...row, judgeCostUsd: 0.004, ...overrides };
-};
 
 describe('measureAnswer', () => {
   it('is correct with every fact and no contradiction, also when it has a claim that is not in the parts', () => {
@@ -138,50 +93,5 @@ describe('measureAnswers', () => {
     const rows = measureAnswers({ questions: [CLOSE_QUESTION], answers: [answer], verdicts: [] });
 
     expect(rows).toMatchObject([{ id: 'salary', status: 'refused', judgeCostUsd: 0 }]);
-  });
-});
-
-describe('summaries', () => {
-  const rows = [
-    createRow(),
-    createRow({ status: 'incorrect', factShare: 0.5, errorSource: 'search', unsupportedClaims: [CLAIM] }),
-    createRow({ status: 'refused', refusedBy: 'model', factShare: 0, errorSource: 'model', firstTextMs: null }),
-    createRow({ group: 'close', difficulty: null, status: 'answered', factShare: null, unsupportedClaims: [CLAIM] }),
-    createRow({ group: 'close', difficulty: null, status: 'refused', refusedBy: 'model', factShare: null }),
-    createRow({
-      group: 'far',
-      difficulty: null,
-      status: 'refused',
-      refusedBy: 'threshold',
-      factShare: null,
-      costUsd: 0,
-      firstTextMs: null
-    })
-  ];
-
-  it('counts only the covered questions, and the grounded ones only among the answers', () => {
-    expect(summarizeAnswers(rows)).toEqual({
-      coveredCount: 3,
-      correctCount: 1,
-      meanFactShare: 0.5,
-      wrongRefusalCount: 1,
-      searchErrorCount: 1,
-      modelErrorCount: 1,
-      answeredCount: 2,
-      groundedCount: 1
-    });
-  });
-
-  it('shows the refusals of close and far questions apart, with who refused', () => {
-    expect(summarizeRefusals(rows)).toEqual({
-      close: { questionCount: 2, thresholdRefusalCount: 0, modelRefusalCount: 1, answeredCount: 1 },
-      far: { questionCount: 1, thresholdRefusalCount: 1, modelRefusalCount: 0, answeredCount: 0 }
-    });
-  });
-
-  it('leaves the free refusals of the threshold out of the average price', () => {
-    const { meanAnswerCostUsd } = summarizeCost(rows);
-
-    expect(meanAnswerCostUsd).toBeCloseTo(0.001);
   });
 });

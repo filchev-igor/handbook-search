@@ -7,9 +7,9 @@ import { ANSWER_PROMPT_VERSION } from '@/prompts/answer-prompt';
 import { JUDGE_PROMPT_VERSION } from '@/prompts/judge-prompt';
 
 import { RUNS_DIRECTORY } from './eval-paths';
-import type { AnswerRunInfo } from './format-answer-report';
 import type { QuestionSet } from './question-set';
 import { answerRecordSchema, readRecords, verdictRecordSchema } from './run-records';
+import type { AnswerRunInfo } from './types';
 
 export type RunOptions = {
   config: Config;

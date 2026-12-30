@@ -2,9 +2,9 @@ import { formatNumberedTable, formatShare } from '@/utils/format-markdown';
 import { formatCount, formatSeconds, formatUsd } from '@/utils/format-numbers';
 
 import { compareAnswers, countInventedAnswers, MAX_INVENTED_GAIN, MIN_CORRECT_GAIN } from './compare-answers';
-import type { AnswerRunInfo } from './format-answer-report';
 import type { AnswerRow } from './measure-answers';
 import { summarizeAnswers, summarizeCost, summarizeRefusals } from './summarize-answers';
+import type { AnswerRunInfo } from './types';
 
 const METRIC_NAMES = [
   '**Correct answers**',

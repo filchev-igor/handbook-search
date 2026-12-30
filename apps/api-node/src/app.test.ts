@@ -1,38 +1,12 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { buildApp } from './app';
+import { closeApps, createApp } from './test-app';
 
-type App = ReturnType<typeof buildApp>;
-
-let openApps: App[] = [];
-
-const failUnusedService = () => {
-  return Promise.reject(new Error('not used here'));
-};
-
-const createApp = (ping: () => Promise<void>) => {
-  const llmName = { provider: 'fake', model: 'fake-model' };
-  const app = buildApp({ logLevel: 'silent', llmName, ping, search: failUnusedService, ask: failUnusedService });
-
-  openApps.push(app);
-
-  return app;
-};
-
-const createWorkingPing = () => {
-  return async () => {
-    // The database answered.
-  };
-};
-
-afterEach(async () => {
-  await Promise.all(openApps.map((app) => app.close()));
-  openApps = [];
-});
+afterEach(closeApps);
 
 describe('the Host of a request', () => {
   it.each(['localhost', 'localhost:5173', '127.0.0.1:3000', 'LOCALHOST'])('is accepted when it is %s', async (host) => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({ method: 'GET', url: '/api/health', headers: { host } });
 
@@ -42,7 +16,7 @@ describe('the Host of a request', () => {
   it.each(['evil.example', 'evil.example:3000', 'localhost.evil.example', '127.0.0.1.evil.example'])(
     'is refused with 400 when it is %s',
     async (host) => {
-      const app = createApp(createWorkingPing());
+      const app = createApp();
 
       const response = await app.inject({ method: 'GET', url: '/api/health', headers: { host } });
 
@@ -52,7 +26,7 @@ describe('the Host of a request', () => {
   );
 
   it('is checked before a paid search starts', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     // The search of this app always fails with a 500, so a 400 means that it was not called.
     const response = await app.inject({
@@ -66,7 +40,7 @@ describe('the Host of a request', () => {
   });
 
   it('is checked for an unknown route too', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({ method: 'GET', url: '/api/unknown', headers: { host: 'evil.example' } });
 
@@ -85,7 +59,7 @@ describe('the Content-Type of a request', () => {
 
   // The search and the answer of this app always fail with a 500, so a 415 means that they were not called.
   it.each(requests)('is refused by %s with 415 when it is %s', async (url, contentType) => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({
       method: 'POST',
@@ -99,7 +73,7 @@ describe('the Content-Type of a request', () => {
   });
 
   it('is accepted when it is application/json with a charset', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({
       method: 'POST',
@@ -112,7 +86,7 @@ describe('the Content-Type of a request', () => {
   });
 
   it('is refused with 415 when a body has none', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({ method: 'POST', url: '/api/search', payload: '{"query":"on call"}' });
 
@@ -122,7 +96,7 @@ describe('the Content-Type of a request', () => {
 
 describe('errors', () => {
   it('answers an unknown route with 404 in the error format', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({ method: 'GET', url: '/api/unknown' });
 
@@ -131,7 +105,7 @@ describe('errors', () => {
   });
 
   it('turns an exception into a 500 without its message or stack', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     app.get('/api/failing', async () => {
       await Promise.resolve();
@@ -151,7 +125,7 @@ describe('errors', () => {
   });
 
   it('keeps the status of a client error such as a broken JSON body', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     app.post('/api/echo', async () => {
       await Promise.resolve();
