@@ -39,14 +39,19 @@ describe('findRepositoryRoot', () => {
 
     createWorkspaceFile(temporaryDirectory);
 
-    expect(findRepositoryRoot(shallowDirectory)).toBe(temporaryDirectory);
-    expect(findRepositoryRoot(deepDirectory)).toBe(temporaryDirectory);
+    const rootFromShallow = findRepositoryRoot(shallowDirectory);
+    const rootFromDeep = findRepositoryRoot(deepDirectory);
+
+    expect(rootFromShallow).toBe(temporaryDirectory);
+    expect(rootFromDeep).toBe(temporaryDirectory);
   });
 
   it('returns the folder itself when the workspace file is in it', () => {
     createWorkspaceFile(temporaryDirectory);
 
-    expect(findRepositoryRoot(temporaryDirectory)).toBe(temporaryDirectory);
+    const repositoryRoot = findRepositoryRoot(temporaryDirectory);
+
+    expect(repositoryRoot).toBe(temporaryDirectory);
   });
 
   it('stops at the nearest workspace file', () => {
@@ -56,7 +61,9 @@ describe('findRepositoryRoot', () => {
     createWorkspaceFile(temporaryDirectory);
     createWorkspaceFile(innerRoot);
 
-    expect(findRepositoryRoot(startDirectory)).toBe(innerRoot);
+    const repositoryRoot = findRepositoryRoot(startDirectory);
+
+    expect(repositoryRoot).toBe(innerRoot);
   });
 
   it('fails clearly when no parent folder has the workspace file', () => {
