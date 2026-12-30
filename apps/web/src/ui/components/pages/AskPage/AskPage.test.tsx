@@ -21,7 +21,12 @@ const renderPage = () => {
 };
 
 const findQuestionBox = () => {
-  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Your question' });
+  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Ask the Support handbook' });
+};
+
+/** The status is on the page twice: for a screen reader and for the eye. */
+const waitForStatus = async (text: string | RegExp) => {
+  await screen.findByText(text, { selector: '[role="status"]' });
 };
 
 const askQuestion = async (question = QUESTION) => {
@@ -47,7 +52,7 @@ describe('AskPage', () => {
 
     renderPage();
     await askQuestion();
-    await screen.findByText('Searching the handbook…');
+    await waitForStatus('Searching the handbook…');
 
     // Both pairs of stars are cut in two by the stream.
     send({ name: 'token', content: { text: 'The *' } });
@@ -78,7 +83,7 @@ describe('AskPage', () => {
     await askQuestion();
     send({ name: 'done', content: { isCovered: false, isCutOff: false, sources: [] } });
 
-    await screen.findByText(/doesn't cover this question/);
+    await waitForStatus(/doesn't cover this question/);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
@@ -91,7 +96,7 @@ describe('AskPage', () => {
     send({ name: 'token', content: { text: 'A long' } });
     send({ name: 'done', content: { ...DONE, isCutOff: true } });
 
-    await screen.findByText(/its end is missing/);
+    await waitForStatus(/its end is missing/);
   });
 
   it('shows the error of the server, and Retry sends the same question again', async () => {
@@ -139,7 +144,7 @@ describe('AskPage', () => {
     await screen.findByText('The manager');
     await user.click(screen.getByRole('button', { name: 'Stop' }));
 
-    await screen.findByText('Stopped.');
+    await waitForStatus('Stopped.');
     expect(signals[0]?.aborted).toBe(true);
     expect(screen.getByTestId('answer').textContent).toBe('The manager');
     expect(screen.queryByRole('alert')).toBeNull();
@@ -151,11 +156,16 @@ describe('AskPage', () => {
     const { signals } = stubServer([oldStream.respond, newStream.respond]);
 
     renderPage();
-    await askQuestion('Old question');
+
+    const user = await askQuestion('Old question');
+    const questionBox = findQuestionBox();
+
     oldStream.send({ name: 'token', content: { text: 'Old text' } });
     await screen.findByText('Old text');
 
-    await askQuestion('New question');
+    // The button says Stop now, so a new question goes with Enter.
+    await user.clear(questionBox);
+    await user.type(questionBox, 'New question{Enter}');
     expect(signals.map((signal) => signal.aborted)).toEqual([true, false]);
     oldStream.send({ name: 'token', content: { text: ' and more' } });
     newStream.send({ name: 'token', content: { text: 'New text' } });
