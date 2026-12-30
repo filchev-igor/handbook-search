@@ -1,6 +1,7 @@
 import type { AskDoneEvent } from '@/ui/api/contract';
 import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
 
+import { AnswerText } from './AnswerText/AnswerText';
 import { SourceList } from './SourceList';
 import { getStatusText } from './utils';
 
@@ -22,13 +23,8 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry }: 
         {statusText}
       </p>
       {/* `aria-busy` lets a screen reader wait for the whole answer instead of reading every piece. */}
-      <div
-        aria-live="polite"
-        aria-busy={status === 'streaming'}
-        className="mt-2 break-words whitespace-pre-wrap"
-        data-testid="answer"
-      >
-        {answer}
+      <div aria-live="polite" aria-busy={status === 'streaming'} className="mt-2 break-words" data-testid="answer">
+        <AnswerText text={answer} />
       </div>
       {errorMessage !== null && (
         <div role="alert" className="mt-2 rounded border border-red-700 p-3">
