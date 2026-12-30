@@ -7,6 +7,7 @@ import { ANSWER_PROMPT_VERSION } from '@/prompts/answer-prompt';
 import { JUDGE_PROMPT_VERSION } from '@/prompts/judge-prompt';
 
 import { RUNS_DIRECTORY } from './eval-paths';
+import type { BackendName } from './open-backend';
 import type { QuestionSet } from './question-set';
 import { answerRecordSchema, readRecords, verdictRecordSchema } from './run-records';
 import type { AnswerRunInfo } from './types';
@@ -14,7 +15,7 @@ import type { AnswerRunInfo } from './types';
 export type RunOptions = {
   config: Config;
   questionSet: QuestionSet;
-  backend: string;
+  backend: BackendName;
   database: string;
   date: string;
   /** Another label is another independent run: it shows how much the answers change by chance. */
@@ -45,7 +46,7 @@ export const prepareRun = (options: RunOptions) => {
   const answersName = [backend, database, questionSet.version, modelName, promptVersion, variant].join('_');
   const answersFile = `${answersName}.jsonl`;
   const verdictsFile = `${answersName}_${judge.model}_${JUDGE_PROMPT_VERSION}.jsonl`;
-  const reportSubject = `answers-${database}-${questionSet.version}-${modelName}-${promptVersion}`;
+  const reportSubject = `answers-${backend}-${database}-${questionSet.version}-${modelName}-${promptVersion}`;
   const reportName = `${date}-${reportSubject}-parts-${String(partLimit)}-run-${runLabel}.md`;
 
   const info: AnswerRunInfo = {

@@ -1,4 +1,4 @@
-// Asks a backend over HTTP, by the contract only: the same client works for api-node and, in stage 8, for api-laravel.
+// Asks a backend over HTTP, by the contract only: the same client works for api-node and for api-laravel.
 import { z } from 'zod';
 
 import { readEventData, readLines } from '@/utils/read-lines';

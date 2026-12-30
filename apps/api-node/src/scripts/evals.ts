@@ -1,4 +1,4 @@
-// `pnpm evals --backend node --only search|answers|compare [--database <name>] [--yes]`: runs the question set and writes
+// `pnpm evals --backend node|laravel --only search|answers|compare [--database <name>] [--yes]`: runs the question set and writes
 // a report to evals/reports/. Without --yes it only says how many paid calls it will make.
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -6,13 +6,13 @@ import { parseArgs } from 'node:util';
 
 import { z } from 'zod';
 
-import { assembleApp } from '@/assemble-app';
 import { type Config, parseConfig } from '@/config';
+import { createAnswerClient } from '@/services/evals/answer-client';
 import { checkVectors } from '@/services/evals/check-vectors';
 import { QUESTIONS_FILE, REPORTS_DIRECTORY } from '@/services/evals/eval-paths';
 import { formatSearchReport } from '@/services/evals/format-search-report';
 import { measureQuestion, type SearchRow, summarizeByDifficulty } from '@/services/evals/measure-search';
-import { createNodeSearch } from '@/services/evals/node-backend';
+import { type BackendName, openBackend } from '@/services/evals/open-backend';
 import { type QuestionSet, readQuestionSet } from '@/services/evals/question-set';
 import { readErrorReason } from '@/utils/read-error-reason';
 import { replaceDatabaseName } from '@/utils/replace-database-name';
@@ -21,9 +21,8 @@ import { compareAnswerEvals, runAnswerEvals } from './evals-answers';
 
 const MAX_PARTS = 20;
 
-const optionsSchema = z.object({
-  // `laravel` comes in stage 8.
-  backend: z.enum(['node']),
+const rawOptionsSchema = z.object({
+  backend: z.enum(['node', 'laravel']),
   only: z.enum(['search', 'answers', 'compare']),
   database: z.string().optional(),
   /** For `answers` and `compare`: how many parts, at most, the model gets; without it the config decides. */
@@ -37,13 +36,20 @@ const optionsSchema = z.object({
   yes: z.boolean().default(false)
 });
 
+// The container of Laravel has its own settings (from `.env` through compose), so these options would only change the name
+// of the report and not what is measured.
+const optionsSchema = rawOptionsSchema.refine(
+  ({ backend, database, parts }) => backend === 'node' || (database === undefined && parts === undefined),
+  { error: '--database and --parts work only with --backend node' }
+);
+
 type SearchRunOptions = {
+  backend: BackendName;
   config: Config;
   questionSet: QuestionSet;
 };
 
 type SearchEvalsOptions = SearchRunOptions & {
-  backend: string;
   database: string;
   date: string;
   isConfirmed: boolean;
@@ -65,20 +71,25 @@ const readOptions = () => {
   return optionsSchema.parse(values);
 };
 
-const searchQuestions = async ({ config, questionSet }: SearchRunOptions) => {
-  const app = assembleApp({ ...config, LOG_LEVEL: 'warn' });
-  const searchParts = createNodeSearch(app);
+const searchQuestions = async ({ backend, config, questionSet }: SearchRunOptions) => {
+  const server = await openBackend({ backend, config });
+  const client = createAnswerClient(server.baseUrl);
   const rows: SearchRow[] = [];
 
   try {
     for (const question of questionSet.questions) {
-      const parts = await searchParts(question.question);
+      const parts = await client.findParts({ question: question.question, limit: MAX_PARTS });
+
+      if (parts.length === 0) {
+        throw new Error('The search found nothing: does api-laravel use the main database and the real providers?');
+      }
+
       const row = measureQuestion({ question, parts });
 
       rows.push(row);
     }
   } finally {
-    await app.close();
+    await server.close();
   }
 
   return rows;
@@ -88,7 +99,7 @@ const runSearchEvals = async (options: SearchEvalsOptions) => {
   const { config, questionSet, backend, database, date, isConfirmed } = options;
   const { chunkCount, embeddingModel } = await checkVectors(config);
 
-  console.log({ database, embeddingModel, chunkCount, 'embedding calls': questionSet.questions.length });
+  console.log({ backend, database, embeddingModel, chunkCount, 'embedding calls': questionSet.questions.length });
 
   if (!isConfirmed) {
     console.log('Nothing was sent. Add --yes to start.');
@@ -96,10 +107,10 @@ const runSearchEvals = async (options: SearchEvalsOptions) => {
     return;
   }
 
-  const rows = await searchQuestions({ config, questionSet });
+  const rows = await searchQuestions({ backend, config, questionSet });
   const run = { date, backend, database, embeddingModel, chunkCount, questionsVersion: questionSet.version };
   // With the version: results of two question sets are not comparable, so one must not replace the other.
-  const reportName = `${date}-search-${database}-${questionSet.version}.md`;
+  const reportName = `${date}-search-${backend}-${database}-${questionSet.version}.md`;
   const reportPath = path.join(REPORTS_DIRECTORY, reportName);
   const report = formatSearchReport({ run, rows });
 

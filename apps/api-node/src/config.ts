@@ -6,6 +6,7 @@ const DEFAULT_API_HOST = '127.0.0.1';
 // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
 const DEFAULT_API_PORT = 3000;
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
+const DEFAULT_LARAVEL_API_URL = 'http://127.0.0.1:8000';
 const DEFAULT_RELEVANCE_THRESHOLD = 0.65;
 // Five parts of at most 400 tokens: about 2,000 tokens of the prompt.
 const DEFAULT_ANSWER_PART_LIMIT = 5;
@@ -38,7 +39,9 @@ const settingsSchema = z.object({
   // of the chosen provider.
   GEMINI_API_KEY: z.string().trim().optional(),
   ANTHROPIC_API_KEY: z.string().trim().optional(),
-  OLLAMA_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_OLLAMA_URL)
+  OLLAMA_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_OLLAMA_URL),
+  // Where the evals find the other backend.
+  LARAVEL_API_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_LARAVEL_API_URL)
 });
 
 export type Config = z.infer<typeof settingsSchema>;
