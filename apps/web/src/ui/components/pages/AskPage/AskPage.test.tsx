@@ -1,44 +1,21 @@
 import { onlineManager } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
-import { userEvent } from '@testing-library/user-event';
+import { screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { createFakeStream, Providers, stubServer } from '@/ui/testUtils';
+import { createFakeStream, stubServer } from '@/ui/testUtils';
 
-import { AskPage } from './AskPage';
+import {
+  askQuestion,
+  DONE,
+  findQuestionBox,
+  NOT_COVERED,
+  QUESTION,
+  renderPage,
+  SOURCE,
+  waitForStatus
+} from './testPage';
 
-const QUESTION = 'Who is on call?';
-const SOURCE = { title: 'On-Call Guide', url: 'https://handbook.gitlab.com/handbook/support/on-call/' };
-const DONE = { isCovered: true, isCutOff: false, sources: [SOURCE] };
 const SERVER_ERROR = { status: 503, code: 'SEARCH_UNAVAILABLE', message: 'The search is not available right now.' };
-
-const renderPage = () => {
-  return render(
-    <Providers>
-      <AskPage />
-    </Providers>
-  );
-};
-
-const findQuestionBox = () => {
-  return screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Ask the Support handbook' });
-};
-
-/** The status is on the page twice: for a screen reader and for the eye. */
-const waitForStatus = async (text: string | RegExp) => {
-  await screen.findByText(text, { selector: '[role="status"]' });
-};
-
-const askQuestion = async (question = QUESTION) => {
-  const user = userEvent.setup();
-  const questionBox = findQuestionBox();
-
-  await user.clear(questionBox);
-  await user.type(questionBox, question);
-  await user.click(screen.getByRole('button', { name: 'Ask' }));
-
-  return user;
-};
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -82,7 +59,7 @@ describe('AskPage', () => {
     stubServer([respond]);
     renderPage();
     await askQuestion();
-    send({ name: 'done', content: { isCovered: false, isCutOff: false, sources: [] } });
+    send({ name: 'done', content: NOT_COVERED });
 
     await waitForStatus(/doesn't cover this question/);
     expect(screen.queryByRole('alert')).toBeNull();
