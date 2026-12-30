@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+
+import { useNoticeTimer } from './useNoticeTimer';
 
 const COPY_NOTICE_TIME_MS = 2_000;
 
@@ -21,15 +23,6 @@ const writeToClipboard = async (text: string): Promise<CopyStage> => {
   }
 };
 
-/** Returns the function that cancels the timer. */
-const startNoticeTimer = (onEnd: () => void) => {
-  const timer = setTimeout(onEnd, COPY_NOTICE_TIME_MS);
-
-  return () => {
-    clearTimeout(timer);
-  };
-};
-
 export const useCopyText = (text: string): CopyText => {
   const [copyState, setCopyState] = useState<CopyStage>('ready');
 
@@ -37,11 +30,11 @@ export const useCopyText = (text: string): CopyText => {
     void writeToClipboard(text).then(setCopyState);
   };
 
-  useEffect(() => {
-    return startNoticeTimer(() => {
-      setCopyState('ready');
-    });
-  }, [copyState]);
+  const handleNoticeEnd = () => {
+    setCopyState('ready');
+  };
+
+  useNoticeTimer({ notice: copyState, onEnd: handleNoticeEnd, durationMs: COPY_NOTICE_TIME_MS });
 
   return { copyState, handleTextCopy };
 };
