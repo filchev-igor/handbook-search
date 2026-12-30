@@ -114,6 +114,7 @@ describe('AskPage', () => {
 
     await screen.findByRole('alert');
     expect(screen.getByTestId('answer').textContent).toBe('The manager');
+    expect(screen.queryByRole('button', { name: 'Copy answer' })).toBeNull();
   });
 
   it('stops the request and keeps the text when Stop is pressed', async () => {

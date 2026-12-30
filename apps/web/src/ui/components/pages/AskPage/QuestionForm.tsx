@@ -60,7 +60,7 @@ export const QuestionForm = ({ fieldReference, text, buttonState, onTextChange, 
         onChange={onTextChange}
         onKeyDown={handleTextKeyDown}
       />
-      <div id="question-hint" className="mt-2 flex justify-between gap-4 text-sm text-muted">
+      <div id="question-hint" className="mt-2 flex items-start justify-between gap-4 text-sm text-muted">
         <div>
           <p>Enter sends, Shift+Enter adds a line.</p>
           <p>Only the Support section of the GitLab Handbook is loaded.</p>

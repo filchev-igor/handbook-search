@@ -26,8 +26,10 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
   const isStreaming = status === 'streaming';
   const isRefused = outcome?.isCovered === false;
   const hasTitle = statusText !== '' && !isRefused;
-  const hasCopy = answer !== '' && !isStreaming;
   const hasError = errorMessage !== null;
+  const hasAnswer = answer !== '';
+  // Not after a failure: half an answer that looks whole in another place would mislead.
+  const hasCopy = hasAnswer && !isStreaming && !hasError;
   const hasSources = sources.length > 0;
   // An error and "not covered" have their own way on.
   const isAnswerEnded = status === 'stopped' || outcome?.isCovered === true;
@@ -55,7 +57,11 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
               <LinkButton label="Try other words" onClick={onFieldFocus} />
             </div>
           )}
-          {hasError && <AnswerError message={errorMessage} onRetry={onRetry} />}
+          {hasError && (
+            <div className={hasAnswer ? 'mt-4' : undefined}>
+              <AnswerError message={errorMessage} onRetry={onRetry} />
+            </div>
+          )}
         </Card>
       </div>
       {hasSources && <SourceList sources={sources} />}
