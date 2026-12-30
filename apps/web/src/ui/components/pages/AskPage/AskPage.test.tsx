@@ -99,6 +99,8 @@ describe('AskPage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(screen.queryByRole('alert')).toBeNull();
+    // Retry is gone; the focus waits at the answer and is not lost.
+    expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Answer' }));
     send({ name: 'done', content: COVERED_OUTCOME });
 
     await screen.findByRole('link', { name: SOURCE.title });

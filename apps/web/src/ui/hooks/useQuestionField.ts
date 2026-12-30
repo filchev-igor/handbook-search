@@ -1,7 +1,5 @@
 import { type RefObject, useRef, useState } from 'react';
 
-import { useFocusShortcut } from './useFocusShortcut';
-
 type QuestionField = {
   fieldReference: RefObject<HTMLTextAreaElement | null>;
   text: string;
@@ -14,8 +12,6 @@ type QuestionField = {
 /** The text of the question, and the ways back into its field from other places of the page. */
 export const useQuestionField = (): QuestionField => {
   const fieldReference = useRef<HTMLTextAreaElement>(null);
-
-  useFocusShortcut(fieldReference);
 
   const [text, setText] = useState('');
 

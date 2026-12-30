@@ -41,13 +41,24 @@ describe('CopyButton', () => {
     await clickCopy();
 
     expect(writeText.mock.calls).toEqual([['The manager']]);
-    expect(screen.getByText('Copied')).toBeDefined();
+    // Twice: in the tooltip for the eye and beside the button for a screen reader.
+    expect(screen.getAllByText('Copied')).toHaveLength(2);
 
     waitMs(ALMOST_NOTICE_TIME_MS);
-    expect(screen.getByText('Copied')).toBeDefined();
+    expect(screen.getAllByText('Copied')).toHaveLength(2);
 
     waitMs(1);
-    expect(screen.queryByText('Copied')).toBeNull();
+    expect(screen.queryAllByText('Copied')).toHaveLength(0);
+  });
+
+  it('tells the result to a screen reader outside the button', async () => {
+    stubClipboard(() => Promise.resolve());
+    render(<CopyButton text="The manager" />);
+    await clickCopy();
+
+    const announcement = screen.getByText('Copied', { selector: '[aria-live]' });
+
+    expect(announcement.closest('button')).toBeNull();
   });
 
   it('says when the browser refuses to copy', async () => {
@@ -55,6 +66,6 @@ describe('CopyButton', () => {
     render(<CopyButton text="The manager" />);
     await clickCopy();
 
-    expect(screen.getByText("Couldn't copy")).toBeDefined();
+    expect(screen.getAllByText("Couldn't copy")).toHaveLength(2);
   });
 });

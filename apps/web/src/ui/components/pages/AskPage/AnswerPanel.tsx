@@ -1,3 +1,5 @@
+import { useRef } from 'react';
+
 import type { AskDoneEvent } from '@/ui/api/contract';
 import { Card } from '@/ui/components/shared/Card';
 import { LinkButton } from '@/ui/components/shared/LinkButton';
@@ -5,6 +7,7 @@ import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
 
 import { AnswerError } from './AnswerError';
 import { AnswerText } from './AnswerText/AnswerText';
+import { getPlainText } from './AnswerText/utils';
 import { CopyButton } from './CopyButton/CopyButton';
 import { SourceList } from './SourceList';
 import { getStatusText } from './utils';
@@ -19,6 +22,8 @@ type AnswerPanelProps = {
 };
 
 export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, onFieldFocus }: AnswerPanelProps) => {
+  const sectionReference = useRef<HTMLElement>(null);
+
   const statusText = getStatusText({ status, outcome });
   const sources = outcome?.sources ?? [];
   // While it searches, the steps under the form say so and there is nothing to put into the card yet.
@@ -36,9 +41,18 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
   // An error and "not covered" have their own way on.
   const hasNextQuestionLink = status === 'stopped' || outcome?.isCovered === true;
   const warning = hasSources && 'An answer can be wrong: check it in the sources.';
+  // Only for the button: while the answer is written, it would be parsed a second time with every piece.
+  const plainAnswer = hasCopy ? getPlainText(answer) : '';
+
+  const handleAnswerRetry = () => {
+    // Retry disappears with the error, and the focus would fall back to the top of the page.
+    sectionReference.current?.focus();
+    onRetry();
+  };
 
   return (
-    <section className="mt-6" aria-label="Answer">
+    // -1: the focus can be put here by the code, but Tab does not stop here.
+    <section ref={sectionReference} tabIndex={-1} className="mt-6" aria-label="Answer">
       {/* Always on the page: a screen reader announces a change of such a text, not a text that appears with its place. */}
       <p role="status" className="sr-only">
         {statusText}
@@ -46,7 +60,7 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
       <div hidden={!isCardShown}>
         <Card
           title={hasTitle && <p aria-hidden="true">{cardTitle}</p>}
-          headerAction={hasCopy && <CopyButton text={answer} />}
+          headerAction={hasCopy && <CopyButton text={plainAnswer} />}
           footer={warning}
         >
           {/* `aria-busy` lets a screen reader wait for the whole answer instead of reading every piece. */}
@@ -61,7 +75,7 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
           )}
           {hasError && (
             <div className={hasAnswer ? 'mt-4' : undefined}>
-              <AnswerError message={errorMessage} onRetry={onRetry} />
+              <AnswerError message={errorMessage} onRetry={handleAnswerRetry} />
             </div>
           )}
         </Card>

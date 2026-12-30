@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -43,6 +43,16 @@ describe('QuestionForm', () => {
     expect(handleAsk.mock.calls).toEqual([['One\ntwo']]);
   });
 
+  it('sends once while Enter is held', async () => {
+    const { handleAsk, questionBox } = renderForm();
+
+    await userEvent.type(questionBox, 'One');
+    fireEvent.keyDown(questionBox, { key: 'Enter' });
+    fireEvent.keyDown(questionBox, { key: 'Enter', repeat: true });
+
+    expect(handleAsk).toHaveBeenCalledTimes(1);
+  });
+
   it('refuses a question of spaces only, also with Enter', async () => {
     const { handleAsk, questionBox, askButton } = renderForm();
 
@@ -76,10 +86,10 @@ describe('QuestionForm', () => {
     expect(screen.queryByText(/of 500/)).toBeNull();
 
     await userEvent.paste('b');
-    expect(screen.getByText('450 of 500').className).not.toContain('text-over-limit');
+    expect(screen.getByText('450 of 500').className).not.toContain('text-error');
 
     await userEvent.paste('c'.repeat(51));
-    expect(screen.getByText('501 of 500').className).toContain('text-over-limit');
+    expect(screen.getByText('501 of 500').className).toContain('text-error');
   });
 
   it('counts an emoji as one character', async () => {

@@ -26,24 +26,6 @@ describe('question field of AskPage', () => {
     expect(questions).toHaveLength(0);
   });
 
-  it('gets the cursor with `/` from anywhere on the page, and `/` can still be typed into it', async () => {
-    renderPage();
-    await userEvent.keyboard('/');
-
-    expect(document.activeElement).toBe(findQuestionBox());
-    expect(findQuestionBox().value).toBe('');
-
-    await userEvent.keyboard('a/b');
-    expect(findQuestionBox().value).toBe('a/b');
-  });
-
-  it('leaves Ctrl+/ to the browser', async () => {
-    renderPage();
-    await userEvent.keyboard('{Control>}/{/Control}');
-
-    expect(document.activeElement).toBe(document.body);
-  });
-
   it('gets the cursor from "Ask another question" under a finished answer', async () => {
     const { send, respond } = createFakeStream();
 

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import type { SubmitEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -47,5 +47,13 @@ describe('Button', () => {
     await userEvent.dblClick(button);
 
     expect(handleSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes a held Enter for one press', () => {
+    const { button } = renderButton('ready');
+
+    // `fireEvent` returns false when the default action, here the click by the key, is prevented.
+    expect(fireEvent.keyDown(button, { key: 'Enter' })).toBe(true);
+    expect(fireEvent.keyDown(button, { key: 'Enter', repeat: true })).toBe(false);
   });
 });

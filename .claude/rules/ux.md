@@ -16,7 +16,7 @@ Design goal: a calm, clear page that a new user understands in five seconds. Fir
 4. Consistency and standards: one primary button style, links look like links, the same spacing scale everywhere.
 5. Error prevention: the Ask button is disabled for an empty or too long question; the character limit is shown near the limit.
 6. Recognition rather than recall: 3–4 example questions on the empty page; recent questions of this session are listed.
-7. Flexibility and efficiency: Enter sends, Shift+Enter adds a line; `/` focuses the question box.
+7. Flexibility and efficiency: Enter sends, Shift+Enter adds a line; the question box is the first stop of Tab. No shortcut of a single character (WCAG 2.1.4).
 8. Aesthetic and minimalist design: one column, generous whitespace, the answer is the focus; no decoration that carries no meaning.
 9. Help users recognise and recover from errors: say what happened and what to do ("Couldn't reach the server. Try again.") with a Retry button; keep the question.
 10. Help and documentation: one short line under the box on what the tool knows (the GitLab Handbook, sections X) and that answers link to sources.

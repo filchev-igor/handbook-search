@@ -45,6 +45,10 @@ export const QuestionForm = ({ fieldReference, text, buttonState, onTextChange, 
 
     if (isSubmitKey) {
       e.preventDefault();
+    }
+
+    // A key that is still held when the answer ends must not send the same question again.
+    if (isSubmitKey && !e.repeat) {
       e.currentTarget.form?.requestSubmit();
     }
   };

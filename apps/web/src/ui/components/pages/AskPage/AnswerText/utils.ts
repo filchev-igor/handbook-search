@@ -129,3 +129,22 @@ export const parseAnswer = (text: string): AnswerBlock[] => {
 
   return blocks.filter((block) => hasText(block));
 };
+
+const joinParts = (parts: TextPart[]) => {
+  return parts.map((part) => part.text).join('');
+};
+
+const getBlockText = (block: AnswerBlock) => {
+  if (block.kind === 'text') {
+    return joinParts(block.parts);
+  }
+
+  return block.items.map((item) => joinParts(item)).join('\n');
+};
+
+/** The words of the answer as the page shows them, for the clipboard: no `**`, no marks or numbers of lists. */
+export const getPlainText = (text: string) => {
+  const blocks = parseAnswer(text);
+
+  return blocks.map((block) => getBlockText(block)).join('\n\n');
+};
