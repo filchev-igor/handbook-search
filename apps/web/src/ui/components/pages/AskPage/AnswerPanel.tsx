@@ -25,7 +25,9 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
   const isCardShown = status !== 'idle' && status !== 'searching';
   const isStreaming = status === 'streaming';
   const isRefused = outcome?.isCovered === false;
-  const hasTitle = statusText !== '' && !isRefused;
+  // While it is being written, the steps under the form already say so.
+  const cardTitle = isStreaming ? 'Answer' : statusText;
+  const hasTitle = cardTitle !== '' && !isRefused;
   const hasError = errorMessage !== null;
   const hasAnswer = answer !== '';
   // Not after a failure: half an answer that looks whole in another place would mislead.
@@ -43,7 +45,7 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
       </p>
       <div hidden={!isCardShown}>
         <Card
-          title={hasTitle && <p aria-hidden="true">{statusText}</p>}
+          title={hasTitle && <p aria-hidden="true">{cardTitle}</p>}
           headerAction={hasCopy && <CopyButton text={answer} />}
           footer={warning}
         >

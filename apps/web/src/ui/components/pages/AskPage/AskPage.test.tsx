@@ -35,6 +35,8 @@ describe('AskPage', () => {
     send({ name: 'token', content: { text: 'The *' } });
     await screen.findByText('The *');
     expect(screen.getByRole('status').textContent).toBe('Writing the answer');
+    // The title of the card; the status is for the eye only in the steps.
+    expect(screen.getByText('Answer')).toBeDefined();
     expect(screen.queryByRole('link')).toBeNull();
 
     send({ name: 'token', content: { text: '*manager*' } });
