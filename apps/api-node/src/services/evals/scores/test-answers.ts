@@ -1,8 +1,9 @@
 // Used by tests only: a question with its answer, verdict and measured row.
-import type { Verdict } from './judge-answer';
+import type { Verdict } from '@/services/evals/answers/judge-answer';
+import type { AnswerRecord } from '@/services/evals/answers/run-records';
+import type { EvalQuestion } from '@/services/evals/question-set';
+
 import { type AnswerRow, measureAnswer } from './measure-answers';
-import type { EvalQuestion } from './question-set';
-import type { AnswerRecord } from './run-records';
 
 export const EXPECTED_PAGE = 'https://handbook.gitlab.com/handbook/support/on-call/';
 export const CLAIM = { claim: 'It is blue.', reason: 'Not said.' };

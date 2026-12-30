@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import type { EvalQuestion } from '@/services/evals/question-set';
+
 import { measureAnswer, measureAnswers } from './measure-answers';
-import type { EvalQuestion } from './question-set';
 import { CLAIM, COVERED_QUESTION, createAnswer, createVerdict, EXPECTED_PAGE } from './test-answers';
 
 const SECOND_PAGE = 'https://handbook.gitlab.com/handbook/support/channels/';

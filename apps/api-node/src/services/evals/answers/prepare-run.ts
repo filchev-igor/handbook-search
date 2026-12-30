@@ -5,12 +5,12 @@ import { createGeminiJudge } from '@/clients/gemini-judge';
 import { type Config, ConfigError } from '@/config';
 import { ANSWER_PROMPT_VERSION } from '@/prompts/answer-prompt';
 import { JUDGE_PROMPT_VERSION } from '@/prompts/judge-prompt';
+import { RUNS_DIRECTORY } from '@/services/evals/eval-paths';
+import type { BackendName } from '@/services/evals/open-backend';
+import type { QuestionSet } from '@/services/evals/question-set';
+import type { AnswerRunInfo } from '@/services/evals/types';
 
-import { RUNS_DIRECTORY } from './eval-paths';
-import type { BackendName } from './open-backend';
-import type { QuestionSet } from './question-set';
 import { answerRecordSchema, readRecords, verdictRecordSchema } from './run-records';
-import type { AnswerRunInfo } from './types';
 
 export type RunOptions = {
   config: Config;

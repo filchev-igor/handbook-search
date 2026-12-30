@@ -1,10 +1,13 @@
 // The rows of the tables in the report of an answer run.
+import type { AnswerRow } from '@/services/evals/scores/measure-answers';
+import {
+  type AnswerSummary,
+  type RefusalSummary,
+  summarizeAnswersByDifficulty
+} from '@/services/evals/scores/summarize-answers';
+import type { AnswerRunInfo } from '@/services/evals/types';
 import { formatShare } from '@/utils/format-markdown';
 import { formatCount, formatSeconds } from '@/utils/format-numbers';
-
-import type { AnswerRow } from './measure-answers';
-import { type AnswerSummary, type RefusalSummary, summarizeAnswersByDifficulty } from './summarize-answers';
-import type { AnswerRunInfo } from './types';
 
 export const formatRunRows = (run: AnswerRunInfo) => {
   return [

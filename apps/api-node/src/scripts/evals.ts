@@ -7,13 +7,13 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 
 import { type Config, parseConfig } from '@/config';
-import { createAnswerClient } from '@/services/evals/answer-client';
+import { createAnswerClient } from '@/services/evals/answers/answer-client';
 import { checkVectors } from '@/services/evals/check-vectors';
 import { QUESTIONS_FILE, REPORTS_DIRECTORY } from '@/services/evals/eval-paths';
-import { formatSearchReport } from '@/services/evals/format-search-report';
-import { measureQuestion, type SearchRow, summarizeByDifficulty } from '@/services/evals/measure-search';
 import { type BackendName, openBackend } from '@/services/evals/open-backend';
 import { type QuestionSet, readQuestionSet } from '@/services/evals/question-set';
+import { formatSearchReport } from '@/services/evals/search/format-search-report';
+import { measureQuestion, type SearchRow, summarizeByDifficulty } from '@/services/evals/search/measure-search';
 import { readErrorReason } from '@/utils/read-error-reason';
 import { replaceDatabaseName } from '@/utils/replace-database-name';
 

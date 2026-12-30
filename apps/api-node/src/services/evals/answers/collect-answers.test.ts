@@ -4,11 +4,11 @@ import path from 'node:path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import type { EvalQuestion } from '@/services/evals/question-set';
 import type { JsonModel } from '@/types/llm';
 
 import type { AnswerClient } from './answer-client';
 import { type AnswerSetup, collectAnswers, collectVerdicts } from './collect-answers';
-import type { EvalQuestion } from './question-set';
 
 const PAGE = 'https://handbook.gitlab.com/handbook/support/on-call/';
 const OTHER_PAGE = 'https://handbook.gitlab.com/handbook/support/';

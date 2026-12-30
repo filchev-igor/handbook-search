@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import type { AnswerRow } from '@/services/evals/scores/measure-answers';
+import type { AnswerRunInfo } from '@/services/evals/types';
+
 import { formatAnswerReport } from './format-answer-report';
 import { formatComparisonReport } from './format-comparison-report';
-import type { AnswerRow } from './measure-answers';
-import type { AnswerRunInfo } from './types';
 
 const RUN: AnswerRunInfo = {
   date: '2026-12-28',

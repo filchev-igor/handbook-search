@@ -1,10 +1,10 @@
 import { ANSWER_PROMPT_V2 } from '@/prompts/answer-prompt';
 import { JUDGE_PROMPT_V1 } from '@/prompts/judge-prompt';
+import type { EvalQuestion } from '@/services/evals/question-set';
 import type { LlmPrice } from '@/types/llm';
 import { estimateCost } from '@/utils/estimate-cost';
 import { estimateTokens } from '@/utils/estimate-tokens';
 
-import type { EvalQuestion } from './question-set';
 import type { AnswerRecord, VerdictRecord } from './run-records';
 
 // A part of the main database with its headings: 185 tokens on average, rounded up.

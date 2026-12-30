@@ -1,8 +1,7 @@
+import type { EvalQuestion } from '@/services/evals/question-set';
 import type { SearchResult } from '@/types/search';
 import { calculateMean } from '@/utils/calculate-mean';
 import { estimateTokens } from '@/utils/estimate-tokens';
-
-import type { EvalQuestion } from './question-set';
 
 // What /api/ask gives to the model.
 const PART_LIMIT = 5;
