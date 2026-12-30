@@ -1,0 +1,12 @@
+#!/bin/sh
+# Blocks a push to main when main already exists on the remote: only the first push goes through, later changes need a PR.
+# Installed in stage 1 into .git/hooks/pre-push.
+# Git sends one line per pushed ref; the remote hash is all zeros when the branch does not exist there yet.
+while read -r LOCAL_REF LOCAL_HASH REMOTE_REF REMOTE_HASH; do
+  if [ "$REMOTE_REF" = "refs/heads/main" ] && [ -n "$(printf '%s' "$REMOTE_HASH" | tr -d 0)" ]; then
+    echo "Push blocked: main already exists on the remote and changes only through a PR."
+    echo "Push a branch instead: git switch -c <branch>, git push -u origin <branch>, gh pr create"
+    exit 1
+  fi
+done
+exit 0
