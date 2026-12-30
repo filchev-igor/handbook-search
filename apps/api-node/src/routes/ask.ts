@@ -7,12 +7,13 @@ import type { Ask, AskDoneEvent, AskEvent } from '@/types/ask';
 import type { LlmName } from '@/types/llm';
 import { InvalidRequestError } from '@/types/request-errors';
 import { createErrorBody } from '@/utils/create-error-body';
+import { createTextSchema } from '@/utils/create-text-schema';
 
 const QUESTION_MAX_LENGTH = 500;
 
 // The same rules as components.schemas.AskRequest in contract/openapi.yaml.
 const askRequestSchema = z.strictObject({
-  question: z.string().trim().min(1).max(QUESTION_MAX_LENGTH)
+  question: createTextSchema(QUESTION_MAX_LENGTH)
 });
 
 type AskRouteOptions = {

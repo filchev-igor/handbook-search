@@ -44,15 +44,32 @@ describe('POST /api/search', () => {
   it('trims the query and asks for 5 results by default', async () => {
     const { search, requests } = createWorkingSearch();
 
+    // The second one also has zero-width spaces.
     await post(createApp({ search }), { query: '  on call  ' });
+    await post(createApp({ search }), { query: '\u200B on call\u200B' });
 
-    expect(requests).toEqual([{ query: 'on call', limit: 5 }]);
+    expect(requests).toEqual([
+      { query: 'on call', limit: 5 },
+      { query: 'on call', limit: 5 }
+    ]);
+  });
+
+  it('counts an emoji as one character', async () => {
+    const { search, requests } = createWorkingSearch();
+    const longestQuery = '😀'.repeat(500);
+
+    await post(createApp({ search }), { query: longestQuery });
+
+    expect(requests).toEqual([{ query: longestQuery, limit: 5 }]);
   });
 
   it.each([
     ['no query', {}],
     ['only spaces', { query: '   ' }],
+    ['only zero-width spaces', { query: '\u200B\u200B' }],
     ['a query of 501 characters', { query: 'a'.repeat(501) }],
+    ['a query of 501 emoji', { query: '😀'.repeat(501) }],
+    ['half of an emoji', { query: 'on call \uD83D' }],
     ['a limit of 0', { query: 'a', limit: 0 }],
     ['a limit of 21', { query: 'a', limit: 21 }],
     ['a limit as text', { query: 'a', limit: '5' }],

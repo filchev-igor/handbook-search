@@ -27,7 +27,8 @@ final class SearchRequest extends FormRequest
         return [
             'query' => ['required', 'string', 'max:'.self::QUERY_MAX_LENGTH],
             // strict: "5" as a text is not a number. required: the field may be missing, but not null.
-            'limit' => ['sometimes', 'required', 'integer:strict', 'between:1,'.self::MAX_LIMIT],
+            // Not integer:strict: 5.0 is a whole number in JSON, but PHP reads it as a float.
+            'limit' => ['sometimes', 'required', 'numeric:strict', 'multiple_of:1', 'between:1,'.self::MAX_LIMIT],
         ];
     }
 

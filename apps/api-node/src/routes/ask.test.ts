@@ -118,6 +118,7 @@ describe('POST /api/ask', () => {
   it.each([
     ['no question', {}],
     ['only spaces', { question: '   ' }],
+    ['only zero-width spaces', { question: '\u200B\u200B' }],
     ['a question of 501 characters', { question: 'a'.repeat(501) }],
     ['an unknown field', { question: 'a', model: 'other' }]
   ])('refuses %s with 400 and does not ask', async (_name, payload) => {

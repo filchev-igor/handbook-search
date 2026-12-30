@@ -52,4 +52,15 @@ describe('QuestionForm', () => {
     expect(screen.getByText(/501 of 500 characters/)).toBeDefined();
     expect(handleAsk).not.toHaveBeenCalled();
   });
+
+  it('counts an emoji as one character', async () => {
+    const longestQuestion = '😀'.repeat(QUESTION_MAX_LENGTH);
+    const { questionBox, askButton } = renderForm();
+
+    await userEvent.click(questionBox);
+    await userEvent.paste(longestQuestion);
+
+    expect(askButton.disabled).toBe(false);
+    expect(screen.getByText(/500 of 500 characters/)).toBeDefined();
+  });
 });
