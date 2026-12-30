@@ -1,35 +1,33 @@
 // What only a real browser shows: the order of Tab, a held key, the width of the page and the running animations.
 import { expect, type Page, test } from '@playwright/test';
 
-const ON_CALL_QUESTION = 'Who is on call at the weekend?';
-const LONG_ANSWER_QUESTION = 'How do I send an expense report?';
-const REFUSED_QUESTION = 'How do I bake bread?';
+import {
+  failFirstRequest,
+  findAskButton,
+  findCopyButton,
+  findQuestionBox,
+  findSourceLink,
+  LONG_ANSWER_QUESTION,
+  ON_CALL_QUESTION,
+  REFUSED_QUESTION
+} from './askPage';
+
 // The fake model waits before its answer when the question says "slow" (fake-llm.ts).
 const SLOW_QUESTION = 'Why is the on call page slow?';
 const TOO_LONG_QUESTION = 'word '.repeat(110);
 const LATER_STEP = 'Step 5.';
-const SERVER_ERROR = { status: 503, code: 'SEARCH_UNAVAILABLE', message: 'The search is not available right now.' };
 const PHONE = { width: 360, height: 740 };
-
-const findQuestionBox = (page: Page) => {
-  return page.getByRole('textbox', { name: 'Ask the Support handbook' });
-};
-
-const findAskButton = (page: Page) => {
-  return page.getByRole('button', { name: 'Ask', exact: true });
-};
-
-const failFirstRequest = async (page: Page) => {
-  await page.route('**/api/ask', (route) => route.fulfill({ status: 503, json: SERVER_ERROR }), { times: 1 });
-};
 
 const sendWithEnter = async (page: Page, question: string) => {
   await findQuestionBox(page).fill(question);
   await page.keyboard.press('Enter');
 };
 
-const readPageWidth = async (page: Page) => {
-  return page.evaluate(() => document.documentElement.scrollWidth);
+/** A page wider than the screen would scroll sideways. */
+const expectPhoneWidth = async (page: Page) => {
+  const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+
+  expect(pageWidth).toBe(PHONE.width);
 };
 
 const countAnimations = async (page: Page) => {
@@ -46,14 +44,14 @@ test('goes from the question to the sources and back with the keyboard only', as
 
   await page.keyboard.type(ON_CALL_QUESTION);
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('link', { name: 'Support On-Call Guide' })).toBeVisible();
+  await expect(findSourceLink(page)).toBeVisible();
 
   await page.keyboard.press('Tab');
   await expect(findAskButton(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Copy answer' })).toBeFocused();
+  await expect(findCopyButton(page)).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Support On-Call Guide' })).toBeFocused();
+  await expect(findSourceLink(page)).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Ask another question' })).toBeFocused();
 
@@ -102,18 +100,17 @@ test('moves the focus to the answer after Retry', async ({ page }) => {
   await page.keyboard.press('Enter');
 
   await expect(page.getByRole('region', { name: 'Answer' })).toBeFocused();
-  await expect(page.getByRole('link', { name: 'Support On-Call Guide' })).toBeVisible();
+  await expect(findSourceLink(page)).toBeVisible();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Copy answer' })).toBeFocused();
+  await expect(findCopyButton(page)).toBeFocused();
 });
 
-test('closes the tooltip of Copy with Escape, also when only the pointer is on it', async ({ page }) => {
+test('closes the tooltip of Copy with Escape under the pointer, and a click brings it back', async ({ page }) => {
   await sendWithEnter(page, ON_CALL_QUESTION);
 
-  const copyButton = page.getByRole('button', { name: 'Copy answer' });
   const tooltip = page.getByTestId('copy-tooltip');
 
-  await copyButton.hover();
+  await findCopyButton(page).hover();
   await expect(tooltip).toBeVisible();
 
   // The pointer can go onto the tooltip without losing it.
@@ -122,36 +119,57 @@ test('closes the tooltip of Copy with Escape, also when only the pointer is on i
 
   await page.keyboard.press('Escape');
   await expect(tooltip).toBeHidden();
+
+  await findCopyButton(page).click();
+  await expect(tooltip).toBeVisible();
 });
 
 test('fits a phone of 360 pixels in every state', async ({ page }) => {
   await page.setViewportSize(PHONE);
-  expect(await readPageWidth(page)).toBe(PHONE.width);
+  await expectPhoneWidth(page);
 
   await findQuestionBox(page).fill(TOO_LONG_QUESTION);
   await expect(page.getByText('of 500')).toBeVisible();
-  expect(await readPageWidth(page)).toBe(PHONE.width);
+  await expectPhoneWidth(page);
+
+  await sendWithEnter(page, SLOW_QUESTION);
+  await expect(page.getByRole('status')).toContainText('Searching');
+  await expectPhoneWidth(page);
+  await page.getByRole('button', { name: 'Stop' }).click();
+
+  await sendWithEnter(page, LONG_ANSWER_QUESTION);
+  await expect(page.getByTestId('answer')).toContainText(LATER_STEP);
+  await expectPhoneWidth(page);
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.getByRole('status')).toHaveText('Stopped.');
+  await expectPhoneWidth(page);
 
   await failFirstRequest(page);
   await sendWithEnter(page, ON_CALL_QUESTION);
   await expect(page.getByRole('alert')).toBeVisible();
-  expect(await readPageWidth(page)).toBe(PHONE.width);
+  await expectPhoneWidth(page);
 
   await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByRole('link', { name: 'Support On-Call Guide' })).toBeVisible();
-  expect(await readPageWidth(page)).toBe(PHONE.width);
+  await expect(findSourceLink(page)).toBeVisible();
+  await expectPhoneWidth(page);
 
   await sendWithEnter(page, REFUSED_QUESTION);
   await expect(page.getByRole('button', { name: 'Try other words' })).toBeVisible();
-  expect(await readPageWidth(page)).toBe(PHONE.width);
+  await expectPhoneWidth(page);
 });
 
 test('moves nothing when the person asked the system for less motion', async ({ page }) => {
   await sendWithEnter(page, SLOW_QUESTION);
   await expect(page.getByRole('button', { name: 'Stop' })).toBeVisible();
+
+  const usualAnimationCount = await countAnimations(page);
+
   // Proves that the page has something to switch off.
-  expect(await countAnimations(page)).toBeGreaterThan(0);
+  expect(usualAnimationCount).toBeGreaterThan(0);
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await countAnimations(page)).toBe(0);
+
+  const reducedAnimationCount = await countAnimations(page);
+
+  expect(reducedAnimationCount).toBe(0);
 });

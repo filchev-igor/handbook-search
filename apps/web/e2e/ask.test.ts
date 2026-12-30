@@ -1,13 +1,21 @@
 // The built page, the real API and PostgreSQL; only the embedder and the model are fakes (apps/api-node/src/clients/fake-*).
 import { expect, type Page, test } from '@playwright/test';
 
-const ON_CALL_QUESTION = 'Who is on call at the weekend?';
+import {
+  failFirstRequest,
+  findAskButton,
+  findQuestionBox,
+  findSourceLink,
+  LONG_ANSWER_QUESTION,
+  ON_CALL_QUESTION,
+  REFUSED_QUESTION,
+  SERVER_ERROR
+} from './askPage';
+
 const ON_CALL_ANSWER = 'The support manager of the week is on call.';
-const LONG_ANSWER_QUESTION = 'How do I send an expense report?';
 // The fake model breaks off its first answer to a question with "fail" (fake-llm.ts).
 const BROKEN_ANSWER_QUESTION = 'Why does the on call page fail?';
 const LAST_STEP = 'Step 200.';
-const SERVER_ERROR = { status: 503, code: 'SEARCH_UNAVAILABLE', message: 'The search is not available right now.' };
 
 type AnswerSnapshot = {
   text: string;
@@ -15,8 +23,8 @@ type AnswerSnapshot = {
 };
 
 const askQuestion = async (page: Page, question: string) => {
-  await page.getByRole('textbox', { name: 'Ask the Support handbook' }).fill(question);
-  await page.getByRole('button', { name: 'Ask', exact: true }).click();
+  await findQuestionBox(page).fill(question);
+  await findAskButton(page).click();
 };
 
 /** Remembers every state of the answer inside the page, so a short one cannot slip between two looks of the test. */
@@ -43,9 +51,7 @@ test('shows the text while it is being written, then the sources', async ({ page
 
   await askQuestion(page, ON_CALL_QUESTION);
 
-  const source = page.getByRole('link', { name: 'Support On-Call Guide' });
-
-  await expect(source).toHaveAttribute('href', 'https://handbook.gitlab.com/handbook/support/on-call/');
+  await expect(findSourceLink(page)).toHaveAttribute('href', 'https://handbook.gitlab.com/handbook/support/on-call/');
   await expect(page.getByTestId('answer')).toHaveText(ON_CALL_ANSWER);
   await expect(page.getByRole('link')).toHaveCount(1);
 
@@ -60,15 +66,14 @@ test('shows the text while it is being written, then the sources', async ({ page
 });
 
 test('says that the handbook does not cover the question', async ({ page }) => {
-  await askQuestion(page, 'How do I bake bread?');
+  await askQuestion(page, REFUSED_QUESTION);
 
   await expect(page.getByRole('status')).toContainText("doesn't cover this question");
   await expect(page.getByRole('link')).toHaveCount(0);
 });
 
 test('shows an error of the server, and Retry brings the answer', async ({ page }) => {
-  // Only the first request fails; the second one reaches the real API.
-  await page.route('**/api/ask', (route) => route.fulfill({ status: 503, json: SERVER_ERROR }), { times: 1 });
+  await failFirstRequest(page);
   await askQuestion(page, ON_CALL_QUESTION);
 
   await expect(page.getByRole('alert')).toContainText(SERVER_ERROR.message);
