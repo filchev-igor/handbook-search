@@ -76,10 +76,10 @@ describe('QuestionForm', () => {
     expect(screen.queryByText(/of 500/)).toBeNull();
 
     await userEvent.paste('b');
-    expect(screen.getByText('450 of 500').className).not.toContain('text-over-limit');
+    expect(screen.getByText('450 of 500').className).not.toContain('text-error');
 
     await userEvent.paste('c'.repeat(51));
-    expect(screen.getByText('501 of 500').className).toContain('text-over-limit');
+    expect(screen.getByText('501 of 500').className).toContain('text-error');
   });
 
   it('counts an emoji as one character', async () => {
