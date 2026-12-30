@@ -12,7 +12,9 @@
   --color-navy: #191e46;
   --color-lavender: #c4b5fd;
   --color-lavender-strong: #a78bfa;
-  --color-lavender-light: #ddd6fe;
+  /* The border of the button; active: under the pointer and while it works. */
+  --color-button-border: #191e46;
+  --color-button-border-active: #191e46;
   --color-error: #a3262a;
   --color-over-limit: #e03131;
   /* The frame of the field and the focus rings: lavender is too pale on light (1.6:1, WCAG asks for 3:1), decision 113. */
@@ -47,6 +49,8 @@
     --color-border: #2e3466;
     --color-ink: #f8fafc;
     --color-muted: #c9cce0;
+    --color-button-border: #c4b5fd;
+    --color-button-border-active: #ddd6fe;
     --color-error: #ffa8a8;
     --color-over-limit: #ff8787;
     --color-frame: #c4b5fd;
