@@ -1,9 +1,23 @@
 import type { AskDoneEvent } from '@/ui/api/contract';
+import type { ButtonState } from '@/ui/components/shared/Button/Button';
 import type { AskStatus } from '@/ui/hooks/api/useAskQuestion';
 
 type StatusTextOptions = {
   status: AskStatus;
   outcome: AskDoneEvent | null;
+};
+
+type ButtonStateOptions = {
+  status: AskStatus;
+  isDoneShown: boolean;
+};
+
+export const getButtonState = ({ status, isDoneShown }: ButtonStateOptions): ButtonState => {
+  if (status === 'searching' || status === 'streaming') {
+    return 'working';
+  }
+
+  return isDoneShown ? 'done' : 'ready';
 };
 
 const getDoneText = ({ isCovered, isCutOff }: AskDoneEvent) => {
@@ -15,7 +29,7 @@ const getDoneText = ({ isCovered, isCutOff }: AskDoneEvent) => {
     return 'The answer was too long, so its end is missing. The sources below have the rest.';
   }
 
-  return 'Done. An answer can be wrong: check it in the sources.';
+  return 'Done.';
 };
 
 /** What is happening now, in words for the person who asked. A failure has its own message, so it gives no text. */

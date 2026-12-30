@@ -10,11 +10,11 @@ const renderForm = () => {
   const handleAsk = vi.fn<(question: string) => void>();
   const handleStop = vi.fn();
 
-  render(<QuestionForm isInProgress={false} onAsk={handleAsk} onStop={handleStop} />);
+  render(<QuestionForm buttonState="ready" onAsk={handleAsk} onStop={handleStop} />);
 
   return {
     handleAsk,
-    questionBox: screen.getByRole('textbox', { name: 'Your question' }),
+    questionBox: screen.getByRole('textbox', { name: 'Ask the Support handbook' }),
     askButton: screen.getByRole<HTMLButtonElement>('button', { name: 'Ask' })
   };
 };
@@ -49,7 +49,7 @@ describe('QuestionForm', () => {
     await userEvent.keyboard('{Enter}');
 
     expect(askButton.disabled).toBe(true);
-    expect(screen.getByText(/501 of 500 characters/)).toBeDefined();
+    expect(screen.getByText('501 of 500')).toBeDefined();
     expect(handleAsk).not.toHaveBeenCalled();
   });
 
@@ -61,6 +61,6 @@ describe('QuestionForm', () => {
     await userEvent.paste(longestQuestion);
 
     expect(askButton.disabled).toBe(false);
-    expect(screen.getByText(/500 of 500 characters/)).toBeDefined();
+    expect(screen.getByText('500 of 500')).toBeDefined();
   });
 });

@@ -13,7 +13,7 @@ type AnswerSnapshot = {
 };
 
 const askQuestion = async (page: Page, question: string) => {
-  await page.getByRole('textbox', { name: 'Your question' }).fill(question);
+  await page.getByRole('textbox', { name: 'Ask the Support handbook' }).fill(question);
   await page.getByRole('button', { name: 'Ask' }).click();
 };
 
