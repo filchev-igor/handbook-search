@@ -96,6 +96,8 @@ final class SearchTest extends TestCase
         $this->search(['query' => 'q'])->assertJsonCount(5, 'results');
         $this->search(['query' => 'q', 'limit' => 2])->assertJsonCount(2, 'results');
         $this->search(['query' => 'q', 'limit' => 20])->assertJsonCount(6, 'results');
+        // A whole number in JSON too, though PHP reads it as a float.
+        $this->sendBody('{"query":"q","limit":2.0}', 'application/json')->assertJsonCount(2, 'results');
     }
 
     public function test_it_trims_the_query_and_accepts_500_characters(): void
@@ -118,6 +120,7 @@ final class SearchTest extends TestCase
             'a query of 501 characters' => ['{"query":"'.str_repeat('a', 501).'"}'],
             'a limit of 0' => ['{"query":"a","limit":0}'],
             'a limit of 21' => ['{"query":"a","limit":21}'],
+            'a limit of 2.5' => ['{"query":"a","limit":2.5}'],
             'a limit as text' => ['{"query":"a","limit":"5"}'],
             'a limit of null' => ['{"query":"a","limit":null}'],
             'an unknown field' => ['{"query":"a","model":"other"}'],

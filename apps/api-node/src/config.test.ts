@@ -27,7 +27,8 @@ describe('parseConfig', () => {
       ANSWER_PART_LIMIT: 5,
       EXPOSE_USAGE: false,
       LLM_PROVIDER: 'gemini',
-      OLLAMA_URL: 'http://127.0.0.1:11434'
+      OLLAMA_URL: 'http://127.0.0.1:11434',
+      LARAVEL_API_URL: 'http://127.0.0.1:8000'
     });
   });
 

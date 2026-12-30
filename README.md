@@ -125,6 +125,16 @@ docker compose --profile laravel up -d --wait --no-deps --force-recreate api-lar
 
 When only the PHP container is recreated, Nginx may answer 502 for up to about 10 s, until it asks Docker for the new address. After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
 
+### Contract test
+
+The same requests go to both backends, and both answers must be the one [the contract](contract/openapi.yaml) asks for: search, streamed answers, long texts with emoji, and everything that must be refused. It starts api-node itself and needs Laravel with fake providers and the test database, as `check-ask.js` above: run it between the same two commands. It costs nothing.
+
+```bash
+pnpm test:contract   # another address of Laravel: LARAVEL_API_URL=http://127.0.0.1:<port> before the command
+```
+
+Do not run it at the same time as `pnpm test`, PHPUnit or the end-to-end tests: all of them use `handbook_test`.
+
 ### Loading the handbook
 
 Clone the handbook next to this project (not into it), then load one section:
@@ -225,6 +235,17 @@ pnpm evals --backend node --only answers --parts 10 --yes
 pnpm evals --backend node --only answers --parts 5 --run 2 --yes                            # an independent second run
 pnpm evals --backend node --only compare --parts 5                                          # two prompts, two runs each, free
 ```
+
+The same runs on the Laravel backend. It must be running with the settings of `.env` and with `EXPOSE_USAGE=true`, so that the evals see which model answered; `--database` and `--parts` do not work here, because the container has its own settings:
+
+```bash
+EXPOSE_USAGE=true docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
+pnpm evals --backend laravel --only search --yes
+pnpm evals --backend laravel --only answers --yes   # without --yes only the estimate
+docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
+```
+
+Both backends gave the same search results for every question; Laravel answered 44 of 56 correctly, Node 45 and 46 in two runs, with the same prompt and parts, so the difference is chance (decision 108).
 
 `LLM_PROVIDER` in `.env` chooses who writes the answers here too; the judge is always Gemini. `compare` reads the saved runs of the two prompts named in `COMPARED_PROMPTS` (`apps/api-node/src/scripts/evals-answers.ts`).
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { buildApp } from '@/app';
+import { type App, closeApps, createApp } from '@/test-app';
 import type { AnswerUsage, Ask, AskDoneEvent, AskEvent } from '@/types/ask';
 import { AnswerUnavailableError, SearchUnavailableError } from '@/types/request-errors';
 
@@ -22,21 +22,6 @@ const DONE: AskDoneEvent = {
   isCutOff: false,
   sources: [SOURCE],
   usage: { search: SEARCH_USAGE, topScore: 0.8, answer: ANSWER_USAGE }
-};
-
-type App = ReturnType<typeof buildApp>;
-
-let openApp: App | undefined;
-
-const createApp = (ask: Ask, isUsageExposed?: boolean) => {
-  const search = () => Promise.reject(new Error('not used here'));
-  const usageOptions = isUsageExposed === undefined ? {} : { isUsageExposed };
-
-  const llmName = { provider: 'fake', model: 'fake-model' };
-
-  openApp = buildApp({ logLevel: 'silent', llmName, ping: () => Promise.resolve(), search, ask, ...usageOptions });
-
-  return openApp;
 };
 
 const createWorkingAsk = (events: AskEvent[], error?: Error) => {
@@ -65,16 +50,13 @@ const post = (app: App, payload: object) => {
   return app.inject({ method: 'POST', url: '/api/ask', payload });
 };
 
-afterEach(async () => {
-  await openApp?.close();
-  openApp = undefined;
-});
+afterEach(closeApps);
 
 describe('POST /api/ask', () => {
   it('streams the events in the format of the contract, without the data for the log', async () => {
     const { ask } = createWorkingAsk([{ type: 'token', text: 'Call\nthe manager.' }, DONE]);
 
-    const response = await post(createApp(ask), { question: 'Who is on call?' });
+    const response = await post(createApp({ ask }), { question: 'Who is on call?' });
     const doneData = JSON.stringify({ isCovered: true, isCutOff: false, sources: [SOURCE] });
     const expectedLines = [
       'event: token',
@@ -101,7 +83,7 @@ describe('POST /api/ask', () => {
   ])('adds the usage when it is turned on: $name', async ({ answer, usage }) => {
     const { ask } = createWorkingAsk([{ ...DONE, usage: { ...DONE.usage, answer } }]);
 
-    const response = await post(createApp(ask, true), { question: 'Who?' });
+    const response = await post(createApp({ ask, isUsageExposed: true }), { question: 'Who?' });
     const doneData = JSON.stringify({ isCovered: true, isCutOff: false, sources: [SOURCE], usage });
     const expectedBody = `event: done\ndata: ${doneData}\n\n`;
 
@@ -114,7 +96,7 @@ describe('POST /api/ask', () => {
   ])('ends with one error event %s when the answer breaks, without the reason', async (expectedFields, error) => {
     const { ask } = createWorkingAsk([{ type: 'token', text: 'Call ' }], error);
 
-    const response = await post(createApp(ask), { question: 'Who?' });
+    const response = await post(createApp({ ask }), { question: 'Who?' });
     const lastEvent = response.body.split('\n\n').at(-2);
 
     expect(lastEvent).toMatch(/^event: error\n/);
@@ -124,7 +106,8 @@ describe('POST /api/ask', () => {
   });
 
   it('answers with a normal 503 when the search fails before the stream', async () => {
-    const app = createApp(() => Promise.reject(new SearchUnavailableError('quota')));
+    const ask = () => Promise.reject(new SearchUnavailableError('quota'));
+    const app = createApp({ ask });
 
     const response = await post(app, { question: 'Who?' });
 
@@ -135,12 +118,13 @@ describe('POST /api/ask', () => {
   it.each([
     ['no question', {}],
     ['only spaces', { question: '   ' }],
+    ['only zero-width spaces', { question: '\u200B\u200B' }],
     ['a question of 501 characters', { question: 'a'.repeat(501) }],
     ['an unknown field', { question: 'a', model: 'other' }]
   ])('refuses %s with 400 and does not ask', async (_name, payload) => {
     const { ask, questions } = createWorkingAsk([DONE]);
 
-    const response = await post(createApp(ask), payload);
+    const response = await post(createApp({ ask }), payload);
 
     expect(response.statusCode).toBe(400);
     expect(response.json()).toMatchObject({ status: 400, code: 'BAD_REQUEST' });

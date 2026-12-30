@@ -2,7 +2,6 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-import { assembleApp } from '@/assemble-app';
 import { ANSWER_PROMPT_VERSION } from '@/prompts/answer-prompt';
 import { createAnswerClient } from '@/services/evals/answer-client';
 import { collectAnswers, collectVerdicts } from '@/services/evals/collect-answers';
@@ -10,12 +9,12 @@ import { REPORTS_DIRECTORY, RUNS_DIRECTORY } from '@/services/evals/eval-paths';
 import { formatAnswerReport } from '@/services/evals/format-answer-report';
 import { formatComparisonReport } from '@/services/evals/format-comparison-report';
 import { measureAnswers } from '@/services/evals/measure-answers';
+import { openBackend } from '@/services/evals/open-backend';
 import { planAnswers } from '@/services/evals/plan-answers';
 import { type PreparedRun, prepareRun, readSavedRun, type RunOptions } from '@/services/evals/prepare-run';
 import type { EvalQuestion, QuestionSet } from '@/services/evals/question-set';
 import { summarizeAnswersByDifficulty, summarizeRefusals } from '@/services/evals/summarize-answers';
 
-const LOCAL_HOST = '127.0.0.1';
 const COMPARED_PROMPTS = { base: 'answer-v2', other: 'answer-v3' };
 // Two runs of each prompt: the answers change a little by chance, and one run cannot show how much.
 const COMPARED_RUN_LABELS = ['1', '2'] as const;
@@ -32,6 +31,7 @@ type SelectionOptions = {
 };
 
 type PaidRunOptions = {
+  backend: RunOptions['backend'];
   config: RunOptions['config'];
   run: PreparedRun;
   questions: EvalQuestion[];
@@ -66,20 +66,18 @@ const selectQuestions = ({ questionSet, questionIds }: SelectionOptions) => {
   return questions;
 };
 
-/** Asks through a real server on a free local port, so the times are those of a client. */
-const answerQuestions = async ({ config, run, questions }: PaidRunOptions) => {
+const answerQuestions = async ({ backend, config, run, questions }: PaidRunOptions) => {
   const { partLimit, relevanceThreshold } = run.info;
   const { model, price } = run.llm;
   const setup = { model, price, promptVersion: ANSWER_PROMPT_VERSION, partLimit, relevanceThreshold };
-  const app = assembleApp({ ...config, LOG_LEVEL: 'warn', EXPOSE_USAGE: true, ANSWER_PART_LIMIT: partLimit });
+  const server = await openBackend({ backend, config: { ...config, ANSWER_PART_LIMIT: partLimit } });
 
   const printProgress = (id: string) => {
     console.log('saved', id);
   };
 
   try {
-    const baseUrl = await app.listen({ host: LOCAL_HOST, port: 0 });
-    const client = createAnswerClient(baseUrl);
+    const client = createAnswerClient(server.baseUrl);
     const answers = await collectAnswers({
       client,
       questions,
@@ -97,19 +95,19 @@ const answerQuestions = async ({ config, run, questions }: PaidRunOptions) => {
       onSaved: printProgress
     });
   } finally {
-    await app.close();
+    await server.close();
   }
 };
 
 export const runAnswerEvals = async ({ questionIds, isConfirmed, ...options }: AnswerEvalsOptions) => {
-  const { config, questionSet, database, partLimit } = options;
+  const { backend, config, questionSet, database, partLimit } = options;
   const run = prepareRun(options);
   const questions = selectQuestions({ questionSet, questionIds });
   const savedRun = await readSavedRun(run);
   const prices = { answerPrice: run.llm.price, judgePrice: run.judge.price };
   const plan = planAnswers({ ...savedRun, ...prices, questions, partLimit });
 
-  console.log({ database, answers: run.llm.model, judge: run.judge.model, partLimit, ...plan });
+  console.log({ backend, database, answers: run.llm.model, judge: run.judge.model, partLimit, ...plan });
 
   if (!isConfirmed) {
     console.log('Nothing was sent. Add --yes to start.');
@@ -117,7 +115,7 @@ export const runAnswerEvals = async ({ questionIds, isConfirmed, ...options }: A
     return;
   }
 
-  await answerQuestions({ config, run, questions });
+  await answerQuestions({ backend, config, run, questions });
 
   const finishedRun = await readSavedRun(run);
   const rows = measureAnswers({ questions, ...finishedRun });

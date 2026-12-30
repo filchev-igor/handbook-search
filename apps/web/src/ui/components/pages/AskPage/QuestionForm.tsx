@@ -15,9 +15,11 @@ export const QuestionForm = ({ isInProgress, onAsk, onStop }: QuestionFormProps)
 
   // The server also counts the length without the spaces at both ends.
   const question = text.trim();
-  const isTooLong = question.length > QUESTION_MAX_LENGTH;
+  // Whole characters, as the server counts them: `question.length` counts an emoji as two.
+  const characterCount = Array.from(question).length;
+  const isTooLong = characterCount > QUESTION_MAX_LENGTH;
   const isAskAllowed = question !== '' && !isTooLong;
-  const hasCounter = question.length >= COUNTER_FROM_LENGTH;
+  const hasCounter = characterCount >= COUNTER_FROM_LENGTH;
 
   const handleTextChange = (e: ChangeEvent<HTMLTextAreaElement>) => {
     setText(e.target.value);
@@ -58,7 +60,7 @@ export const QuestionForm = ({ isInProgress, onAsk, onStop }: QuestionFormProps)
       />
       <p id="question-hint" className="mt-1 text-sm text-gray-600">
         Enter sends, Shift+Enter adds a line.
-        {hasCounter && ` ${String(question.length)} of ${String(QUESTION_MAX_LENGTH)} characters.`}
+        {hasCounter && ` ${String(characterCount)} of ${String(QUESTION_MAX_LENGTH)} characters.`}
       </p>
       <div className="mt-2 flex gap-2">
         <button

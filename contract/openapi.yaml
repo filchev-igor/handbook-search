@@ -190,7 +190,10 @@ components:
       properties:
         question:
           type: string
-          description: Spaces at both ends are removed before the length is checked.
+          description: &textDescription >
+            Spaces and invisible characters (such as a zero-width space) at both ends are removed before the length is
+            checked. The length is counted in Unicode characters (code points), so an emoji such as 😀 is one. Half of a
+            surrogate pair is not a character and is refused.
           minLength: 1
           maxLength: 500
     AskTokenEvent:
@@ -266,7 +269,7 @@ components:
       properties:
         query:
           type: string
-          description: Spaces at both ends are removed before the length is checked.
+          description: *textDescription
           minLength: 1
           maxLength: 500
         limit:

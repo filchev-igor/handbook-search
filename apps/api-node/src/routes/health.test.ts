@@ -1,28 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
-import { buildApp } from '@/app';
-
-type App = ReturnType<typeof buildApp>;
-
-let openApp: App | undefined;
-
-const failUnusedService = () => {
-  return Promise.reject(new Error('not used here'));
-};
-
-const createApp = (ping: () => Promise<void>) => {
-  const llmName = { provider: 'fake', model: 'fake-model' };
-
-  openApp = buildApp({ logLevel: 'silent', llmName, ping, search: failUnusedService, ask: failUnusedService });
-
-  return openApp;
-};
-
-const createWorkingPing = () => {
-  return async () => {
-    // The database answered.
-  };
-};
+import { closeApps, createApp } from '@/test-app';
 
 const createFailingPing = () => {
   return async () => {
@@ -32,14 +10,11 @@ const createFailingPing = () => {
   };
 };
 
-afterEach(async () => {
-  await openApp?.close();
-  openApp = undefined;
-});
+afterEach(closeApps);
 
 describe('GET /api/health', () => {
   it('answers 200 with the database up when the ping works', async () => {
-    const app = createApp(createWorkingPing());
+    const app = createApp();
 
     const response = await app.inject({ method: 'GET', url: '/api/health' });
 
@@ -48,7 +23,7 @@ describe('GET /api/health', () => {
   });
 
   it('answers 503 with the database down when the ping fails', async () => {
-    const app = createApp(createFailingPing());
+    const app = createApp({ ping: createFailingPing() });
 
     const response = await app.inject({ method: 'GET', url: '/api/health' });
 
@@ -57,7 +32,7 @@ describe('GET /api/health', () => {
   });
 
   it('never sends the text of the database error', async () => {
-    const app = createApp(createFailingPing());
+    const app = createApp({ ping: createFailingPing() });
 
     const response = await app.inject({ method: 'GET', url: '/api/health' });
 

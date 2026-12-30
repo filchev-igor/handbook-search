@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { InvalidRequestError } from '@/types/request-errors';
 import type { Search } from '@/types/search';
+import { createTextSchema } from '@/utils/create-text-schema';
 
 const QUERY_MAX_LENGTH = 500;
 const DEFAULT_LIMIT = 5;
@@ -10,7 +11,7 @@ const MAX_LIMIT = 20;
 
 // The same rules as components.schemas.SearchRequest in contract/openapi.yaml.
 const searchRequestSchema = z.strictObject({
-  query: z.string().trim().min(1).max(QUERY_MAX_LENGTH),
+  query: createTextSchema(QUERY_MAX_LENGTH),
   limit: z.int().min(1).max(MAX_LIMIT).default(DEFAULT_LIMIT)
 });
 
