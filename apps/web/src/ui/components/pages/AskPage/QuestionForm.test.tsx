@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -41,6 +41,16 @@ describe('QuestionForm', () => {
     await userEvent.type(questionBox, ' One{Shift>}{Enter}{/Shift}two {Enter}');
 
     expect(handleAsk.mock.calls).toEqual([['One\ntwo']]);
+  });
+
+  it('sends once while Enter is held', async () => {
+    const { handleAsk, questionBox } = renderForm();
+
+    await userEvent.type(questionBox, 'One');
+    fireEvent.keyDown(questionBox, { key: 'Enter' });
+    fireEvent.keyDown(questionBox, { key: 'Enter', repeat: true });
+
+    expect(handleAsk).toHaveBeenCalledTimes(1);
   });
 
   it('refuses a question of spaces only, also with Enter', async () => {

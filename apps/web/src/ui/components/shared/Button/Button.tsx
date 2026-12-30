@@ -1,4 +1,4 @@
-import type { MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 
 import { CheckIcon } from '@/ui/components/shared/CheckIcon';
 import { Spinner } from '@/ui/components/shared/Spinner';
@@ -39,6 +39,13 @@ export const Button = ({ state, label, isEnabled, onStop }: ButtonProps) => {
     }
   };
 
+  const handleButtonKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    // A held Enter presses a button again and again: it would send, stop and send the question in turn.
+    if (e.key === 'Enter' && e.repeat) {
+      e.preventDefault();
+    }
+  };
+
   return (
     <button
       type="submit"
@@ -47,6 +54,7 @@ export const Button = ({ state, label, isEnabled, onStop }: ButtonProps) => {
       data-working={isWorking || undefined}
       disabled={!isEnabled}
       onClick={handleButtonClick}
+      onKeyDown={handleButtonKeyDown}
     >
       <span aria-hidden="true" className="absolute inset-0 flex">
         <span className={BUTTON_BLOB_STYLES} />
