@@ -23,8 +23,8 @@ const SHORT_QUESTION = 'Who is on call?';
 // It takes about 1 s; the rest is for a slow machine. Far less than the 30 s of the fake model.
 const STOP_LIMIT_MS = 10_000;
 const STILL_WORKING_MESSAGE = `the work went on for more than ${String(STOP_LIMIT_MS)} ms after the client had left`;
-// How Nginx logs an answer: the number is the bytes of its body.
-const ACCESS_LOG_LINE = /"POST \/api\/ask HTTP\/1\.1" 200 (\d+)/g;
+// How Nginx logs an answer (log_format in nginx.conf): the number is the bytes of its body.
+const ACCESS_LOG_LINE = /"method":"POST","path":"\/api\/ask","status":200,"bodyBytes":(\d+)/g;
 // A heartbeat as it goes over HTTP/1.1: its length, a line break, the text, a line break.
 const HEARTBEAT_CHUNK_BYTES = `3\r\n${HEARTBEAT}\r\n`.length;
 const LOG_POLL_MS = 200;
@@ -150,6 +150,29 @@ const checkPieces = async () => {
   assert.match(text, /event: done\ndata: \{"isCovered":true,.*"url":"https:\/\/example\.com\/on-call"\}\]\}\n\n$/);
 };
 
+/** Laravel logs the answer and Nginx the request: the id that the client got must find both lines. */
+const checkSharedId = async () => {
+  const startedAt = new Date();
+  const response = await askQuestion({ question: SHORT_QUESTION });
+  const requestId = response.headers.get('x-request-id') ?? 'missing';
+  const idField = `"requestId":"${requestId}"`;
+
+  await response.text();
+  // Docker writes the last lines a moment after the answer.
+  await sleep(LOG_POLL_MS);
+
+  const [laravelLog, accessLog] = await Promise.all([
+    readLogSince({ service: 'api-laravel', startedAt }),
+    readLogSince({ service: 'api-laravel-nginx', startedAt })
+  ]);
+  const answerLines = laravelLog.split('\n').filter((line) => line.includes('"answer done"') && line.includes(idField));
+  const accessLines = accessLog.split('\n').filter((line) => line.includes(idField));
+
+  assert.equal(answerLines.length, 1, 'the log of Laravel has no line of this answer with its id');
+  assert.equal(accessLines.length, 1, 'the log of Nginx must have exactly one line with the id');
+  assert.equal(JSON.parse(accessLines[0]).path, '/api/ask');
+};
+
 before(async () => {
   await runSql(REPLACE_PAGE_SQL);
 });
@@ -159,6 +182,8 @@ after(async () => {
 });
 
 test('the answer comes piece by piece', checkPieces);
+
+test('one id finds the answer in the log of Laravel and of Nginx', checkSharedId);
 
 test('the work stops when the client leaves in the middle of the text', async () => {
   await checkLeaving({ question: LONG_QUESTION, firstPiece: 'event: token' });

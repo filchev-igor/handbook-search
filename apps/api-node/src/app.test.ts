@@ -94,6 +94,54 @@ describe('the Content-Type of a request', () => {
   });
 });
 
+describe('the id of a request', () => {
+  const receivedId = '4f1c9a0b7d2e4c6f8a1b3c5d7e9f0a2b';
+
+  it.each([
+    { name: 'a success', url: '/api/health', host: 'localhost', status: 200 },
+    { name: 'an unknown route', url: '/api/unknown', host: 'localhost', status: 404 },
+    { name: 'a foreign Host', url: '/api/health', host: 'evil.example', status: 400 }
+  ])('comes back in the answer to $name', async ({ url, host, status }) => {
+    const app = createApp();
+
+    const response = await app.inject({ method: 'GET', url, headers: { host, 'x-request-id': receivedId } });
+
+    expect(response.statusCode).toBe(status);
+    expect(response.headers['x-request-id']).toBe(receivedId);
+  });
+
+  it('is replaced when the client sends something else', async () => {
+    const app = createApp();
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/health',
+      headers: { 'x-request-id': '{"level":50}' }
+    });
+
+    expect(response.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('is in every log line of the request', async () => {
+    const app = createApp();
+
+    app.get('/api/log-fields', (request) => {
+      // The logger is pino; the type of Fastify names only the methods that every logger has.
+      const logger = request.log as unknown as { bindings: () => object };
+
+      return Promise.resolve(logger.bindings());
+    });
+
+    const response = await app.inject({
+      method: 'GET',
+      url: '/api/log-fields',
+      headers: { 'x-request-id': receivedId }
+    });
+
+    expect(response.json()).toMatchObject({ requestId: receivedId });
+  });
+});
+
 describe('errors', () => {
   it('answers an unknown route with 404 in the error format', async () => {
     const app = createApp();

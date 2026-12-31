@@ -1,4 +1,6 @@
-import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest } from 'fastify';
+import type { IncomingMessage } from 'node:http';
+
+import Fastify, { type FastifyError, type FastifyReply, type FastifyRequest, LogController } from 'fastify';
 
 import type { Config } from '@/config';
 import { registerAskRoute } from '@/routes/ask';
@@ -9,10 +11,14 @@ import type { ErrorBody } from '@/types/errors';
 import type { LlmName } from '@/types/llm';
 import { InvalidRequestError } from '@/types/request-errors';
 import type { Search } from '@/types/search';
+import { chooseRequestId } from '@/utils/choose-request-id';
 import { createErrorBody } from '@/utils/create-error-body';
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_INTERNAL_ERROR = 500;
+const REQUEST_ID_HEADER = 'x-request-id';
+// The same name as in the logs of Nginx and Laravel, so one search finds the lines of all three.
+const REQUEST_ID_LOG_FIELD = 'requestId';
 // The same names as server_name in apps/api-laravel/docker/nginx.conf.
 const ALLOWED_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 
@@ -48,6 +54,16 @@ const handleUnknownRoute = (_request: FastifyRequest, reply: FastifyReply) => {
   return reply.code(HTTP_NOT_FOUND).send(errorBody);
 };
 
+const readRequestId = (request: IncomingMessage) => {
+  return chooseRequestId(request.headers[REQUEST_ID_HEADER]);
+};
+
+const addRequestId = (request: FastifyRequest, reply: FastifyReply) => {
+  reply.header(REQUEST_ID_HEADER, request.id);
+
+  return Promise.resolve();
+};
+
 /**
  * DNS rebinding: a website points its own name at 127.0.0.1, the browser then takes this API for a part of that website,
  * and neither CORS nor the local port protects it. The Host stays foreign.
@@ -67,8 +83,12 @@ const checkRequestHost = (request: FastifyRequest) => {
 };
 
 export const buildApp = ({ logLevel, isUsageExposed = false, llmName, ping, search, ask }: AppOptions) => {
+  const logController = new LogController({ requestIdLogLabel: REQUEST_ID_LOG_FIELD });
   const app = Fastify({
-    logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] }
+    logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] },
+    logController,
+    // Not `requestIdHeader`: it takes any text of the client as the id.
+    genReqId: readRequestId
   });
 
   // Only application/json is left: a website may send plain text or a form to this API without asking the browser first
@@ -76,7 +96,9 @@ export const buildApp = ({ logLevel, isUsageExposed = false, llmName, ping, sear
   app.removeContentTypeParser('text/plain');
   app.setErrorHandler(handleRequestError);
   app.setNotFoundHandler(handleUnknownRoute);
-  // The first step of every request, before its body is read; also for unknown routes.
+  // Before the check of the Host, so a refused request has its id too.
+  app.addHook('onRequest', addRequestId);
+  // Before the body is read; also for unknown routes.
   app.addHook('onRequest', checkRequestHost);
   registerHealthRoute({ app, ping });
   registerSearchRoute({ app, search });

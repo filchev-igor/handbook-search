@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 const REQUEST_TIMEOUT_MS = 20_000;
 const EVENT_STREAM = 'text/event-stream';
+const REQUEST_ID_PATTERN = /^[0-9A-Za-z-]{1,64}$/;
 const EVENT_PATTERN = /^event: (?<name>[a-z]+)\ndata: (?<content>.+)$/;
 
 const tokenSchema = z.strictObject({ text: z.string().min(1) });
@@ -49,6 +50,17 @@ const readEventStream = (streamText: string) => {
   };
 };
 
+/** Every answer must have it; the ids themselves differ, so they are not a part of the compared answer. */
+const checkRequestId = (response: Response) => {
+  const requestId = response.headers.get('x-request-id') ?? '';
+
+  if (!REQUEST_ID_PATTERN.test(requestId)) {
+    const message = `X-Request-Id of ${response.url} is not as in the contract: ${JSON.stringify(requestId)}`;
+
+    throw new Error(message);
+  }
+};
+
 export const sendRequest = async ({ baseUrl, request }: SendOptions) => {
   const { method, path, contentType, body } = request;
   const url = new URL(path, baseUrl);
@@ -58,6 +70,9 @@ export const sendRequest = async ({ baseUrl, request }: SendOptions) => {
     body: body ?? null,
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
   });
+
+  checkRequestId(response);
+
   const responseText = await response.text();
   // Without the charset: for JSON it is always UTF-8, and only one backend writes it.
   const [mediaType] = (response.headers.get('content-type') ?? '').split(';');
