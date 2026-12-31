@@ -59,9 +59,11 @@ pnpm --filter ./apps/api-node dev          # API on http://127.0.0.1:3000 (run i
 curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 ```
 
-Both backends answer only to the names `localhost` and `127.0.0.1`: a request with another `Host` gets a 400, so a website cannot reach the local API through a name of its own (DNS rebinding, decision 92). A body must have the `Content-Type` `application/json`; any other type gets a 415 (decision 94).
+Both backends answer only to the names in `ALLOWED_HOSTNAMES` (`localhost` and `127.0.0.1` by default): a request with another `Host` gets a 400, so a website cannot reach the local API through a name of its own (DNS rebinding, decision 92). A body must have the `Content-Type` `application/json`; any other type gets a 415 (decision 94).
 
 Every answer has the header `X-Request-Id`, and the same id is the `requestId` of its lines in the logs, which are JSON in both backends and in Nginx (decision 125). To see everything about one request to Laravel, take the id from `curl -i` and run `docker compose --profile laravel logs | grep <id>`; the log of api-node is in its terminal.
+
+When a backend is asked to stop, it takes no new requests and gives the open answers up to 8 seconds to finish (decision 127).
 
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
@@ -141,7 +143,7 @@ docker compose run --rm --no-deps api-laravel vendor/bin/pint --test   # without
 node --test apps/api-laravel/docker/check-nginx.js                     # Nginx itself; needs the running backend
 ```
 
-`check-ask.js` checks the stream of `/api/ask` through the real Nginx and PHP-FPM: the pieces come at once, and the work stops when the client leaves. It needs fake providers and the test database, so it costs nothing. The first command switches the running backend to them, the last one switches it back to `.env`:
+`check-ask.js` checks the stream of `/api/ask` through the real Nginx and PHP-FPM: the pieces come at once, the work stops when the client leaves, and an open answer is finished when PHP is asked to stop (it stops the PHP container and starts it again). It needs fake providers and the test database, so it costs nothing. The first command switches the running backend to them, the last one switches it back to `.env`:
 
 ```bash
 POSTGRES_DB=handbook_test EMBEDDING_PROVIDER=fake LLM_PROVIDER=fake LOG_LEVEL=info docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
