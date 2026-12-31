@@ -38,7 +38,14 @@ const askServer = async (answerRequest: AnswerRequest) => {
 
   const search = () => Promise.reject(new Error('not used here'));
 
-  openApp = buildApp({ logLevel: 'silent', llmName: LLM_NAME, ping: () => Promise.resolve(), search, ask });
+  openApp = buildApp({
+    allowedHostnames: ['127.0.0.1'],
+    logLevel: 'silent',
+    llmName: LLM_NAME,
+    ping: () => Promise.resolve(),
+    search,
+    ask
+  });
 
   const logInfo = vi.fn();
 

@@ -22,6 +22,7 @@ export const assembleApp = (config: Config) => {
     relevanceThreshold: config.RELEVANCE_THRESHOLD
   });
   const app = buildApp({
+    allowedHostnames: config.ALLOWED_HOSTNAMES,
     logLevel: config.LOG_LEVEL,
     isUsageExposed: config.EXPOSE_USAGE,
     llmName: { provider: llm.provider, model: llm.model },

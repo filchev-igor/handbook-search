@@ -19,10 +19,10 @@ const HTTP_INTERNAL_ERROR = 500;
 const REQUEST_ID_HEADER = 'x-request-id';
 // The same name as in the logs of Nginx and Laravel, so one search finds the lines of all three.
 const REQUEST_ID_LOG_FIELD = 'requestId';
-// The same names as server_name in apps/api-laravel/docker/nginx.conf.
-const ALLOWED_HOSTNAMES = new Set(['localhost', '127.0.0.1']);
 
 type AppOptions = {
+  /** Without ports, in lower case. */
+  allowedHostnames: Config['ALLOWED_HOSTNAMES'];
   logLevel: Config['LOG_LEVEL'];
   /** Adds the model and its tokens to the last event of /api/ask; off unless asked for. */
   isUsageExposed?: boolean;
@@ -68,21 +68,32 @@ const addRequestId = (request: FastifyRequest, reply: FastifyReply) => {
  * DNS rebinding: a website points its own name at 127.0.0.1, the browser then takes this API for a part of that website,
  * and neither CORS nor the local port protects it. The Host stays foreign.
  */
-const checkRequestHost = (request: FastifyRequest) => {
-  // Without the port: `localhost:5173` from the proxy of Vite is `localhost`.
-  const hostname = request.hostname.toLowerCase();
+const createHostCheck = (allowedHostnames: string[]) => {
+  return (request: FastifyRequest) => {
+    // Without the port: `localhost:5173` from the proxy of Vite is `localhost`.
+    const hostname = request.hostname.toLowerCase();
 
-  if (!ALLOWED_HOSTNAMES.has(hostname)) {
-    const hostError = new InvalidRequestError('The Host of the request is not allowed');
+    if (!allowedHostnames.includes(hostname)) {
+      const hostError = new InvalidRequestError('The Host of the request is not allowed');
 
-    return Promise.reject(hostError);
-  }
+      return Promise.reject(hostError);
+    }
 
-  // Fastify goes on when the promise of a hook is fulfilled.
-  return Promise.resolve();
+    // Fastify goes on when the promise of a hook is fulfilled.
+    return Promise.resolve();
+  };
 };
 
-export const buildApp = ({ logLevel, isUsageExposed = false, llmName, ping, search, ask }: AppOptions) => {
+export const buildApp = ({
+  allowedHostnames,
+  logLevel,
+  isUsageExposed = false,
+  llmName,
+  ping,
+  search,
+  ask
+}: AppOptions) => {
+  const checkRequestHost = createHostCheck(allowedHostnames);
   const logController = new LogController({ requestIdLogLabel: REQUEST_ID_LOG_FIELD });
   const app = Fastify({
     logger: { level: logLevel, redact: ['req.headers.authorization', 'req.headers.cookie'] },

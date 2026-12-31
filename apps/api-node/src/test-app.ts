@@ -8,6 +8,7 @@ const LLM_NAME = { provider: 'fake', model: 'fake-model' };
 export type App = ReturnType<typeof buildApp>;
 
 type TestAppOptions = {
+  allowedHostnames?: string[];
   ping?: () => Promise<void>;
   search?: Search;
   ask?: Ask;
@@ -29,6 +30,7 @@ const failUnusedService = () => {
 /** Without options the database works, and a search or an answer fails with a 500: a test names only what it needs. */
 export const createApp = (options: TestAppOptions = {}) => {
   const app = buildApp({
+    allowedHostnames: ['localhost', '127.0.0.1'],
     logLevel: 'silent',
     llmName: LLM_NAME,
     ping: createWorkingPing(),
