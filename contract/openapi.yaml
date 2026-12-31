@@ -5,8 +5,8 @@ info:
   description: >
     One contract for both backends (apps/api-node and apps/api-laravel).
     An API change is a change here first, then in both backends.
-    Every path answers only requests with the Host localhost or 127.0.0.1 (any port); another Host gets a 400 with the
-    code BAD_REQUEST, as a protection from DNS rebinding.
+    Every path answers only requests whose Host is in the setting ALLOWED_HOSTNAMES (localhost and 127.0.0.1 by default;
+    any port); another Host gets a 400 with the code BAD_REQUEST, as a protection from DNS rebinding.
     Every response, errors included, has the header X-Request-Id: the id under which the server logged this request, up
     to 64 letters, digits and hyphens. A backend takes the id from the same header of the request when it has this form
     and makes its own otherwise; Nginx in front of a backend always replaces the id of the client.

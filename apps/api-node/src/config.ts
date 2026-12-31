@@ -5,6 +5,9 @@ import { isTestDatabaseUrl } from '@/utils/is-test-database-url';
 const DEFAULT_API_HOST = '127.0.0.1';
 // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
 const DEFAULT_API_PORT = 3000;
+const DEFAULT_ALLOWED_HOSTNAMES = 'localhost 127.0.0.1';
+// A name or an IPv4 address without a port. Nginx reads the same setting, where `*`, `~` or `;` would mean something else.
+const HOSTNAME_PATTERN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 const DEFAULT_LARAVEL_API_URL = 'http://127.0.0.1:8000';
 const DEFAULT_RELEVANCE_THRESHOLD = 0.65;
@@ -18,7 +21,17 @@ const LLM_PROVIDERS = ['gemini', 'ollama', 'claude', 'fake'] as const;
 const EMBEDDING_PROVIDERS = ['gemini', 'ollama', 'fake'] as const;
 const EMBEDDING_TEXT_FORMATS = ['heading-content', 'content'] as const;
 
+const splitHostnames = (hostnames: string) => {
+  return hostnames.toLowerCase().split(/\s+/).filter(Boolean);
+};
+
 const settingsSchema = z.object({
+  // Which names this API answers to; every other Host is refused (DNS rebinding, see app.ts).
+  ALLOWED_HOSTNAMES: z
+    .string()
+    .default(DEFAULT_ALLOWED_HOSTNAMES)
+    .transform(splitHostnames)
+    .pipe(z.array(z.string().regex(HOSTNAME_PATTERN)).min(1)),
   API_HOST: z.string().min(1).default(DEFAULT_API_HOST),
   API_PORT: z.coerce.number().int().min(1).max(65_535).default(DEFAULT_API_PORT),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),

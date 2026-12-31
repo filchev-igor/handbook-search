@@ -25,6 +25,15 @@ describe('the Host of a request', () => {
     }
   );
 
+  it('is accepted only when it is in the list of the config', async () => {
+    const app = createApp({ allowedHostnames: ['handbook.example.com'] });
+
+    const accepted = await app.inject({ method: 'GET', url: '/api/health', headers: { host: 'handbook.example.com' } });
+    const refused = await app.inject({ method: 'GET', url: '/api/health', headers: { host: 'localhost' } });
+
+    expect([accepted.statusCode, refused.statusCode]).toEqual([200, 400]);
+  });
+
   it('is checked before a paid search starts', async () => {
     const app = createApp();
 

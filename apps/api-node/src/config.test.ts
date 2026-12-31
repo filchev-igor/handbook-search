@@ -16,6 +16,7 @@ describe('parseConfig', () => {
     const config = parseConfig(createEnvironment());
 
     expect(config).toEqual({
+      ALLOWED_HOSTNAMES: ['localhost', '127.0.0.1'],
       API_HOST: '127.0.0.1',
       // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
       API_PORT: 3000,
@@ -37,6 +38,25 @@ describe('parseConfig', () => {
 
     // eslint-disable-next-line unicorn/numeric-separators-style -- a port is an identifier, written as is
     expect(config.API_PORT).toBe(4000);
+  });
+
+  it('reads the allowed hostnames as a list, in lower case', () => {
+    const config = parseConfig(createEnvironment({ ALLOWED_HOSTNAMES: ' Handbook.Example.com  127.0.0.1 ' }));
+
+    expect(config.ALLOWED_HOSTNAMES).toEqual(['handbook.example.com', '127.0.0.1']);
+  });
+
+  it.each([
+    { name: 'is empty', hostnames: ' ' },
+    { name: 'has a comma', hostnames: 'localhost,127.0.0.1' },
+    { name: 'has a port', hostnames: 'localhost:3000' },
+    { name: 'has a scheme', hostnames: 'https://example.com' },
+    { name: 'has a wildcard', hostnames: '*.example.com' },
+    { name: 'would break the config of Nginx', hostnames: 'localhost; return 200' }
+  ])('refuses the allowed hostnames when the list $name', ({ hostnames }) => {
+    const environment = createEnvironment({ ALLOWED_HOSTNAMES: hostnames });
+
+    expect(() => parseConfig(environment)).toThrow(/ALLOWED_HOSTNAMES/);
   });
 
   it('names a missing setting in the error', () => {

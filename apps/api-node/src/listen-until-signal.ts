@@ -1,6 +1,8 @@
 import type { assembleApp } from '@/assemble-app';
 import type { Config } from '@/config';
 
+import { stopApp } from './stop-app';
+
 const SHUTDOWN_SIGNALS = ['SIGTERM', 'SIGINT'] as const;
 
 type ListenOptions = {
@@ -8,12 +10,18 @@ type ListenOptions = {
   config: Config;
 };
 
-/** Starts the server. On a signal it takes no new requests, lets the open ones finish, then closes the database pool. */
+/** Starts the server. On a signal it takes no new requests, gives the open ones some seconds, then closes the database pool. */
 export const listenUntilSignal = async ({ app, config }: ListenOptions) => {
   const shutDown = async (signal: string) => {
     app.log.info({ signal }, 'shutting down');
-    await app.close();
-    process.exit(0);
+
+    try {
+      await stopApp({ app });
+      process.exit(0);
+    } catch (error) {
+      app.log.error({ err: error }, 'the shutdown failed');
+      process.exit(1);
+    }
   };
 
   for (const signal of SHUTDOWN_SIGNALS) {
