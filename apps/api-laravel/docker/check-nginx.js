@@ -60,8 +60,21 @@ const checkForeignHost = async () => {
   assert.deepEqual(errorBody, { status: 400, code: 'BAD_REQUEST', message: INVALID_REQUEST_MESSAGE });
 };
 
+// The id of the client is not used, and the header comes once: two would be joined with a comma.
+const checkRequestId = async () => {
+  const urls = [HEALTH_URL, PROJECT_FILE_URL];
+
+  for (const url of urls) {
+    const response = await fetch(url, { headers: { 'X-Request-Id': 'chosen-by-the-client' } });
+    const requestId = response.headers.get('x-request-id') ?? '';
+
+    assert.match(requestId, /^[0-9a-f]{32}$/);
+  }
+};
+
 test('another website gets no permission to read the answers', checkForeignOrigin);
 test('a file of the project is not given out', checkProjectFile);
 test('a body above 1 MiB is refused in the error format', checkLargeBody);
 test('a form is refused, only JSON is read', checkForm);
 test('a foreign Host is refused', checkForeignHost);
+test('every answer has one id, made by Nginx', checkRequestId);
