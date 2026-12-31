@@ -63,7 +63,7 @@ Both backends answer only to the names in `ALLOWED_HOSTNAMES` (`localhost` and `
 
 Every answer has the header `X-Request-Id`, and the same id is the `requestId` of its lines in the logs, which are JSON in both backends and in Nginx (decision 125). To see everything about one request to Laravel, take the id from `curl -i` and run `docker compose --profile laravel logs | grep <id>`; the log of api-node is in its terminal.
 
-When a backend is asked to stop, it takes no new requests and gives the open answers up to 8 seconds to finish (decision 127).
+When a backend is asked to stop, it takes no new requests and gives the open answers up to 25 seconds to finish (decision 127).
 
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 

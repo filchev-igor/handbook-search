@@ -56,6 +56,8 @@ services:
   api-laravel:
     build: ./apps/api-laravel
     profiles: ['laravel']
+    # Above the 25 s that PHP-FPM gives to open answers (docker/php-fpm.conf).
+    stop_grace_period: 30s
     # The owner of the files on the host, so Composer does not leave files of root.
     user: '${APP_UID:-1000}:${APP_GID:-1000}'
     environment:
@@ -87,6 +89,8 @@ services:
   api-laravel-nginx:
     image: nginx:1.30.9-alpine
     profiles: ['laravel']
+    # It is stopped before PHP, so with the default 10 s it would cut the answers that PHP still writes.
+    stop_grace_period: 30s
     ports:
       - '127.0.0.1:${LARAVEL_PORT:-8000}:8080'
     environment:

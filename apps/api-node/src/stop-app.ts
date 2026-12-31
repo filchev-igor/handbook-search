@@ -1,8 +1,7 @@
 import type { buildApp } from '@/app';
 
-// Docker kills a container 10 s after it asked it to stop, so the open answers get less. An answer takes 1 to 2 s with
-// Gemini.
-const STOP_TIMEOUT_MS = 8_000;
+// Below the 30 s after which the container is killed: stop_grace_period in docker-compose.yml, the default of Kubernetes.
+const STOP_TIMEOUT_MS = 25_000;
 const IDLE_CHECK_INTERVAL_MS = 100;
 
 type StopOptions = {
