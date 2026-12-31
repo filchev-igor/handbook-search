@@ -61,6 +61,8 @@ curl http://127.0.0.1:3000/api/health      # {"status":"ok","database":"up"}
 
 Both backends answer only to the names `localhost` and `127.0.0.1`: a request with another `Host` gets a 400, so a website cannot reach the local API through a name of its own (DNS rebinding, decision 92). A body must have the `Content-Type` `application/json`; any other type gets a 415 (decision 94).
 
+Every answer has the header `X-Request-Id`, and the same id is the `requestId` of its lines in the logs, which are JSON in both backends and in Nginx (decision 125). To see everything about one request to Laravel, take the id from `curl -i` and run `docker compose --profile laravel logs | grep <id>`; the log of api-node is in its terminal.
+
 In `dev` mode Ctrl+C is caught by `tsx watch`, so the app's graceful shutdown (log line `shutting down`) shows only with `pnpm --filter ./apps/api-node start`.
 
 The web app runs next to the API, in a terminal of its own:
