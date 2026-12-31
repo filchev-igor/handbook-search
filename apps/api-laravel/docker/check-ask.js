@@ -13,6 +13,10 @@ import { promisify } from 'node:util';
 
 const API_URL = process.env.API_URL ?? 'http://127.0.0.1:8000';
 const ASK_URL = new URL('/api/ask', API_URL);
+const HEALTH_URL = new URL('/api/health', API_URL);
+const START_LIMIT_MS = 30_000;
+// One pause of the fake model is 150 ms: at least a part of the answer was written after the signal.
+const MIN_REST_MS = 100;
 const HEARTBEAT = ':\n\n';
 const LEFT_LOG_LINE =
   /"client left before the end of the answer","context":\{"provider":"fake","model":"fake-llm","elapsedMs":\d+\}/;
@@ -173,6 +177,53 @@ const checkSharedId = async () => {
   assert.equal(JSON.parse(accessLines[0]).path, '/api/ask');
 };
 
+/** Nginx looks for the address of PHP every 10 s and answers 502 until then. */
+const waitForBackend = async () => {
+  const startedAt = performance.now();
+  let isReady = false;
+
+  while (!isReady && performance.now() - startedAt < START_LIMIT_MS) {
+    await sleep(LOG_POLL_MS);
+
+    const response = await fetch(HEALTH_URL);
+
+    isReady = response.status === 200;
+  }
+
+  assert.ok(isReady, 'the backend did not come back after its stop');
+};
+
+/** The signal of `docker stop`, sent directly: compose alone needs longer than this answer takes. */
+const checkStop = async () => {
+  const { stdout } = await runCommand('docker', ['compose', '--profile', 'laravel', 'ps', '--quiet', 'api-laravel']);
+  const containerId = stdout.trim();
+  const response = await askQuestion({ question: SHORT_QUESTION });
+  const reader = response.body.getReader();
+  const { value: firstBytes } = await reader.read();
+  const decoder = new TextDecoder();
+  let text = decoder.decode(firstBytes);
+
+  await runCommand('docker', ['kill', '--signal', 'QUIT', containerId]);
+
+  const signalledAt = performance.now();
+
+  try {
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      text += decoder.decode(part.value);
+    }
+
+    const restMs = performance.now() - signalledAt;
+    const isWrittenAfterSignal = restMs > MIN_REST_MS;
+
+    assert.match(text, /event: done\ndata: .*\n\n$/, 'the answer was cut when PHP was asked to stop');
+    assert.ok(isWrittenAfterSignal, 'the answer was over before the signal, so this run shows nothing');
+    await runCommand('docker', ['wait', containerId]);
+  } finally {
+    await runCommand('docker', ['compose', '--profile', 'laravel', 'start', 'api-laravel']);
+    await waitForBackend();
+  }
+};
+
 before(async () => {
   await runSql(REPLACE_PAGE_SQL);
 });
@@ -190,3 +241,6 @@ test('the work stops when the client leaves in the middle of the text', async ()
 });
 
 test('the work stops when the client leaves while the model is silent', checkSilentLeaving);
+
+// The last one: it stops the container of PHP and starts it again.
+test('an open answer is finished when PHP is asked to stop', checkStop);
