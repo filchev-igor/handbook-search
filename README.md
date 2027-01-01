@@ -242,6 +242,12 @@ pnpm --filter ./apps/api-node smoke:ask "Who is on call at the weekend?" "How do
 
 The Ollama client is tested only against a local test server so far (decision 43). Each answer logs its provider, model, prompt version, tokens, price and time, but never the question or the text.
 
+A finished answer is kept for 24 hours in the table `answer_cache`, and the same question gets it again from either backend without a paid call (`"isCached":true` in the line "answer done" of the log). `ingest` and `embed` empty the table when they change something. `ANSWER_CACHE_TTL_SECONDS` in `.env` sets the time, `0` turns the cache off; it is always off in the evals, in `smoke:ask` and with fake providers. The key and the stored format are in [contract/openapi.yaml](contract/openapi.yaml) (`x-answer-cache`), the reasons in decision 128. To empty it by hand:
+
+```bash
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "DELETE FROM answer_cache"'
+```
+
 ### Evals
 
 The question set is [evals/questions.json](evals/questions.json): 56 questions the section `handbook/support` answers, each with its expected pages and the key facts of a right answer, and 9 it does not answer. 40 of the 56 are easy (written from the text of the page) and 16 hard (in other words, with the answer on two pages, or written without opening the handbook).
@@ -291,7 +297,7 @@ pnpm --filter ./apps/api-node embed --database handbook_chunks_800          # th
 pnpm evals --backend node --only search --database handbook_chunks_800 --yes
 ```
 
-For every database but the main one `ingest` needs `--chunk-size`, and for `handbook_chunks_<size>` it must be the size in the name: another size would replace all chunks and delete their paid vectors.
+For every database but the main one `ingest` needs `--chunk-size`, and for `handbook_chunks_<size>` it must be the size in the name: another size would replace all chunks and delete their paid vectors. Before `ingest` or `embed` in a database made before migration `V4`, run the `flyway migrate` command above with its name: both commands empty the table `answer_cache`, which it does not have yet.
 
 For another text format, put `EMBEDDING_TEXT_FORMAT=content` before both `embed` and `evals`: the search uses only vectors made with the format of the config.
 
@@ -326,7 +332,7 @@ The vectors are paid and the volume can be lost, so save the databases after eac
 ```bash
 folder=~/backups/handbook-search/$(date +%F); mkdir -p "$folder"
 for name in $(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -At -c "SELECT datname FROM pg_database WHERE starts_with(datname, \$\$handbook\$\$)"'); do
-  docker compose exec -T db sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc $name" > "$folder/$name.dump" && echo "saved $name" || echo "FAILED $name"
+  docker compose exec -T db sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc --exclude-table-data=answer_cache $name" > "$folder/$name.dump" && echo "saved $name" || echo "FAILED $name"
 done
 ```
 
@@ -337,7 +343,7 @@ name=handbook
 docker compose exec -T db sh -c "createdb -U \"\$POSTGRES_USER\" $name; pg_restore -U \"\$POSTGRES_USER\" -d $name --single-transaction" < ~/backups/handbook-search/2026-12-28/$name.dump
 ```
 
-It works for a missing or an empty database. After the loss of the volume, start `db` and restore before `flyway migrate`: the file holds the tables and the list of applied migrations. The message `database "handbook" already exists` is fine then. A database that already has tables is refused and stays as it was. The comments on the databases are not in the files.
+It works for a missing or an empty database. After the loss of the volume, start `db` and restore before `flyway migrate`: the file holds the tables and the list of applied migrations. The message `database "handbook" already exists` is fine then. A database that already has tables is refused and stays as it was. The comments on the databases and the cached answers are not in the files. After restoring an older file run `flyway migrate`, which adds what is new since then.
 
 ### Test database
 
