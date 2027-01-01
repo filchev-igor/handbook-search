@@ -13,6 +13,8 @@ import { type EmbeddingPlan, planEmbedding } from '@/services/embedding/plan-emb
 import { readErrorReason } from '@/utils/read-error-reason';
 import { replaceDatabaseName } from '@/utils/replace-database-name';
 
+import { backUpAfterChange } from './run-backup';
+
 const USD_DECIMALS = 3;
 
 const optionsSchema = z.object({
@@ -64,12 +66,20 @@ const runEmbed = async () => {
       return;
     }
 
-    const printBatch = ({ batchNumber, chunkCount, tokenCount, latencyMs }: BatchReport) => {
+    let savedBatchCount = 0;
+
+    const handleBatchSave = ({ batchNumber, chunkCount, tokenCount, latencyMs }: BatchReport) => {
+      savedBatchCount += 1;
       console.log('Call', batchNumber, 'of', plan.batchCount, { chunkCount, tokenCount, latencyMs });
     };
 
-    await embedChunks({ database, embedder, plan, onBatchSaved: printBatch });
-    console.log('Done.');
+    try {
+      await embedChunks({ database, embedder, plan, onBatchSaved: handleBatchSave });
+      console.log('Done.');
+    } finally {
+      // Also after an error: the saved vectors are already paid.
+      await backUpAfterChange({ config, databaseUrl, hasChanges: savedBatchCount > 0 });
+    }
   } finally {
     await connection.close();
   }

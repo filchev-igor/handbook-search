@@ -30,7 +30,8 @@ describe('parseConfig', () => {
       EXPOSE_USAGE: false,
       LLM_PROVIDER: 'gemini',
       OLLAMA_URL: 'http://127.0.0.1:11434',
-      LARAVEL_API_URL: 'http://127.0.0.1:8000'
+      LARAVEL_API_URL: 'http://127.0.0.1:8000',
+      BACKUP_REPOSITORY: 'filchev-igor/handbook-search-backups'
     });
   });
 

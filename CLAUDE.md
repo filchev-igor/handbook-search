@@ -38,6 +38,7 @@ Scripts are created in the stage named in brackets; until then they do not exist
 - Drizzle schema after a migration: `pnpm --filter ./apps/api-node db:pull` (stage 2)
 - Node and web: `pnpm install --frozen-lockfile`; `pnpm check` (types + tests), `pnpm lint`, `pnpm format`, `pnpm format:check` (stage 2)
 - ingest and embed: `pnpm --filter ./apps/api-node ingest <folder>` (stage 3); `pnpm --filter ./apps/api-node embed` (stage 4, may cost money)
+- backup: made by itself after `ingest`, `embed` and `evals` that changed something; by hand `pnpm backup`; `pnpm restore:backup [<backup>] --database <name>` into a missing or empty database (stage 10, decision 130)
 - evals: `pnpm evals --backend node|laravel` (stage 7, costs money)
 - Laravel (stage 8): `docker compose run --rm api-laravel vendor/bin/phpunit`, `docker compose run --rm --no-deps api-laravel vendor/bin/pint`, `docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G`
 - the whole app with one backend: `docker compose --profile node up` or `docker compose --profile laravel up`
