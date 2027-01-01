@@ -62,12 +62,14 @@ General rules from my project template (`claude-template`). The project's own fa
 - Before `gh pr create`, reread the diff against `code-style.md` and list in "What was checked" what you found and fixed.
 - Before reporting a PR with UI or style changes, run a subagent that reads `code-style.md`, `react.md` (in a Vue project `vue.md`) and `web.md` and checks only the diff (`git diff main...HEAD`), rule by rule. It lists every place that breaks a rule: the file, the line and the rule; it changes nothing.
 - When the work is done: push and open a PR with `gh pr create`. Title `<P>-N: <what was done>`. Body in three parts: what was changed (and why), what was deliberately not touched or simplified, what was checked.
-- The PR description also has a "Review guide" section, under 15 lines, with three lists:
-  1. "Read line by line": security, data writes and deletes, cost, the contract, migrations. For each: the file and lines, and what could go wrong.
+- The PR description also has a "Review guide" section, at most 7 items in "Read line by line", with three lists:
+  1. "Read line by line": security, data writes and deletes, cost, the contract, migrations. Each item is a short title and what could go wrong, then one sub-line for each place: the path from the repository root and the line, in backticks, and a few words about the place:
+     - `apps/api-node/src/x.ts:96` the upload
   2. "Skim": what the test names promise.
   3. "Checked by tools": lint, types, format.
 - When you show me a diff in the session: show the code without test files (`git diff main...HEAD -- . ':!**/*.test.ts'`), then list the names of new and changed tests grouped by file, and mark the changed ones.
-- At the end of each PR, print the Review guide in the session with a link to the PR's "Files changed" tab (`<PR link>/files`). Each item in "Read line by line" gets a direct link to its line: `<PR link>/files#diff-<sha256 of the file path>R<line>`. The path is relative to the repository root, the line is the one in the new version of the file.
+- At the end of each PR, print the same Review guide in the session, with the same paths and lines as in the PR description, and a link to the PR's "Files changed" tab (`<PR link>/files`). In the session the words after each path are a direct link to that line: `` `apps/api-node/src/x.ts:96` [the upload](<PR link>/files#diff-<sha256 of the file path>R<line>) ``. The line is the one in the new version of the file on the last commit of the PR; when a later commit moves it, update both places.
+- End the Review guide in the session with one tip: in PhpStorm press Shift twice, paste the path with `:line` and press Enter (on the branch of the PR).
 - Always show the full clickable PR link right after creating a PR and whenever a PR is ready for my OK; several open PRs as a table (number, title, link).
 - Merge only after my OK and a green CI, with `gh pr merge <number> --squash` (one commit on `main`; the branch commits stay visible in the PR). Never `--delete-branch`. Then `git checkout main`, `git pull`.
 - Local branches: keep only `main` and branches still in development. After a merge, delete the merged local branch with `git branch -D <branch>` only after checking that the PR is `MERGED` and that `git rev-list --left-only --count <branch>...origin/<branch>` is `0`; a branch that exists only locally is never deleted without asking. Remote branches always stay (no `git push --delete`).
