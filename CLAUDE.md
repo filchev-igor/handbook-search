@@ -25,7 +25,7 @@ evals/              one question set, run against either backend; reports in eva
 docs/decisions.md   the table of decisions
 docker-compose.yml  Postgres + pgvector, Flyway, Ollama, both APIs, web; profiles choose the backend
 ```
-- Schema: Flyway applies `db/migrations/V<n>__<description>.sql` in order and records them in `flyway_schema_history`. Neither backend creates or changes tables. After a migration, the Drizzle schema in `apps/api-node/src/db/schema.ts` is regenerated with `drizzle-kit pull` (introspection), never written by hand and never migrated by drizzle-kit.
+- Schema: Flyway applies `db/migrations/V<n>__<description>.sql` in order and records them in `flyway_schema_history`. `afterMigrate__reader_role.sql` runs after every `migrate` and gives `handbook_reader`, the role of both APIs in production, its rights: a new table must be named there (decision 129). Neither backend creates or changes tables. After a migration, the Drizzle schema in `apps/api-node/src/db/schema.ts` is regenerated with `drizzle-kit pull` (introspection), never written by hand and never migrated by drizzle-kit.
 - Data: only `api-node` writes documents, chunks and embeddings. `api-laravel` reads them through Eloquent models over the existing tables (no Laravel migrations); its cache and sessions use the `array` or `file` driver. The one table both backends write is `answer_cache` (decision 128), by the rules of `x-answer-cache` in the contract.
 - Versions: the current LTS of Node, the current stable PostgreSQL, Laravel and PHP, checked when each app is created and written to `docs/decisions.md`.
 - Contract: both backends follow `contract/openapi.yaml` exactly; an API change is a change to the contract first, then to both backends.
