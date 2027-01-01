@@ -31,6 +31,8 @@
         <server name="LLM_PROVIDER" value="fake" force="true"/>
         <server name="RELEVANCE_THRESHOLD" value="0.65" force="true"/>
         <server name="ANSWER_PART_LIMIT" value="5" force="true"/>
+        <!-- Off all the same, because of the fakes above; AnswerCacheTest turns it on. -->
+        <server name="ANSWER_CACHE_TTL_SECONDS" value="86400" force="true"/>
         <server name="EXPOSE_USAGE" value="false" force="true"/>
         <server name="GEMINI_API_KEY" value="" force="true"/>
     </php>

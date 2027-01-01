@@ -69,6 +69,8 @@ final class CheckConfigTest extends TestCase
             'no part' => ['part_limit', '0', 'ANSWER_PART_LIMIT must be'],
             '21 parts' => ['part_limit', '21', 'ANSWER_PART_LIMIT must be'],
             'half a part' => ['part_limit', '2.5', 'ANSWER_PART_LIMIT must be'],
+            'a cache time below 0' => ['cache_ttl_seconds', '-1', 'ANSWER_CACHE_TTL_SECONDS must be'],
+            'a cache time in milliseconds' => ['cache_ttl_seconds', '86400000', 'ANSWER_CACHE_TTL_SECONDS must be'],
             'an unclear switch' => ['is_usage_exposed', 'maybe', 'EXPOSE_USAGE must be'],
         ];
     }

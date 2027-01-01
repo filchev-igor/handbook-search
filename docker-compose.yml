@@ -65,7 +65,8 @@ services:
       DB_DATABASE: ${POSTGRES_DB:?set POSTGRES_DB in .env}
       DB_USERNAME: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      # Read by libpq, the PostgreSQL client: no writes, and 10 s for a query, as in api-node.
+      # Read by libpq, the PostgreSQL client: no writes (only AnswerCache.php allows them, for its own transaction),
+      # and 10 s for a query, as in api-node.
       PGOPTIONS: -c default_transaction_read_only=on -c statement_timeout=10s
       # Who embeds the question; the same provider and text format as in api-node, or no vector matches.
       EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
@@ -74,6 +75,7 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
       RELEVANCE_THRESHOLD: ${RELEVANCE_THRESHOLD:-0.65}
       ANSWER_PART_LIMIT: ${ANSWER_PART_LIMIT:-5}
+      ANSWER_CACHE_TTL_SECONDS: ${ANSWER_CACHE_TTL_SECONDS:-86400}
       EXPOSE_USAGE: ${EXPOSE_USAGE:-false}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Not OLLAMA_URL of .env: 127.0.0.1 inside this container is the container itself.

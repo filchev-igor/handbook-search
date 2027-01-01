@@ -9,7 +9,9 @@ return [
     'relevance_threshold' => env('RELEVANCE_THRESHOLD', '0.65'),
     // How many parts, at most, the model gets.
     'part_limit' => env('ANSWER_PART_LIMIT', '5'),
-    // Adds the model and its tokens to the last event of /api/ask, for the evals.
+    // How long a finished answer is given again to the same question: 24 hours; 0 turns the cache off.
+    'cache_ttl_seconds' => env('ANSWER_CACHE_TTL_SECONDS', '86400'),
+    // Adds the model and its tokens to the last event of /api/ask, for the evals; also turns the cache off.
     'is_usage_exposed' => env('EXPOSE_USAGE', false),
     'gemini_api_key' => env('GEMINI_API_KEY'),
     'ollama_url' => env('OLLAMA_URL', 'http://ollama:11434'),

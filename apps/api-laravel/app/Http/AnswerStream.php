@@ -101,6 +101,7 @@ final readonly class AnswerStream
         Log::info('answer done', [
             'topScore' => $done->topScore,
             'answer' => $done->usage === null ? null : get_object_vars($done->usage),
+            'isCached' => $done->isCached,
             'isCovered' => $done->isCovered,
             'isCutOff' => $done->isCutOff,
             'sourceCount' => count($done->sources),

@@ -8,7 +8,8 @@ $connectTimeoutSeconds = 2;
 return [
     'default' => 'pgsql',
 
-    // Read only: compose sets PGOPTIONS, so PostgreSQL itself refuses every write of this app (decision 2).
+    // Read only: compose sets PGOPTIONS, so PostgreSQL itself refuses every write of this app (decision 2). The one
+    // exception is the transaction of AnswerCache.php (decision 128).
     'connections' => [
         'pgsql' => [
             'driver' => 'pgsql',

@@ -10,7 +10,11 @@ use App\Enums\EmbeddingProvider;
 use App\Enums\EmbeddingTextFormat;
 use App\Enums\LlmProvider;
 use App\Http\AnswerStream;
+use App\Services\Answer\AnswerCache;
+use App\Services\Answer\AnswerCacheKey;
+use App\Services\Answer\AnswerPrompt;
 use App\Services\AskService;
+use App\Services\CachedAskService;
 use App\Services\Embedding\FakeEmbedder;
 use App\Services\Embedding\GeminiEmbedder;
 use App\Services\Embedding\OllamaEmbedder;
@@ -34,7 +38,38 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->bind(Embedder::class, $this->createEmbedder(...));
         $this->app->bind(LlmClient::class, $this->createLlmClient(...));
         $this->app->bind(AskService::class, $this->createAskService(...));
+        $this->app->bind(CachedAskService::class, $this->createCachedAskService(...));
         $this->app->bind(AnswerStream::class, $this->createAnswerStream(...));
+    }
+
+    private function createCachedAskService(Application $app): CachedAskService
+    {
+        $cache = $this->isAnswerCacheEnabled() ? $this->createAnswerCache($app) : null;
+
+        return new CachedAskService($app->make(AskService::class), $cache);
+    }
+
+    /** The same rule as in api-node: evals measure the model, and a prepared answer of a fake must never be stored. */
+    private function isAnswerCacheEnabled(): bool
+    {
+        $isUsageExposed = filter_var(config('answer.is_usage_exposed'), FILTER_VALIDATE_BOOLEAN);
+        $hasFakeProvider = config('answer.provider') === LlmProvider::Fake->value
+            || config('embedding.provider') === EmbeddingProvider::Fake->value;
+
+        return (int) config()->string('answer.cache_ttl_seconds') > 0 && ! $isUsageExposed && ! $hasFakeProvider;
+    }
+
+    private function createAnswerCache(Application $app): AnswerCache
+    {
+        $cacheKey = new AnswerCacheKey(
+            AnswerPrompt::VERSION,
+            $app->make(LlmClient::class)->getModel(),
+            $app->make(Embedder::class)->getEmbeddingModel(),
+            relevanceThreshold: (float) config()->string('answer.relevance_threshold'),
+            partLimit: (int) config()->string('answer.part_limit'),
+        );
+
+        return new AnswerCache($cacheKey, ttlSeconds: (int) config()->string('answer.cache_ttl_seconds'));
     }
 
     private function createAskService(Application $app): AskService
