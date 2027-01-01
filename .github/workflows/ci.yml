@@ -57,8 +57,9 @@ jobs:
           for database in handbook handbook_test; do
             docker run --rm --network host \
               -v "$PWD/db/migrations:/flyway/sql:ro" \
+              -v "$PWD/db/run-flyway.sh:/flyway/run-flyway.sh:ro" \
               -e REDGATE_DISABLE_TELEMETRY=true \
-              flyway/flyway:13.15.0-alpine \
+              --entrypoint sh flyway/flyway:13.15.0-alpine /flyway/run-flyway.sh \
               -url="jdbc:postgresql://127.0.0.1:5432/$database" -user=handbook -password=ci-only-password \
               -locations=filesystem:/flyway/sql -cleanDisabled=true -validateMigrationNaming=true \
               migrate
@@ -159,6 +160,9 @@ jobs:
         with:
           node-version-file: package.json
           cache: pnpm
+
+      - name: The password of handbook_reader works and is not printed
+        run: node --test db/check-reader-password.js
 
       - name: Nginx refuses what it should (CORS, files, large bodies, forms, foreign Host)
         run: node --test apps/api-laravel/docker/check-nginx.js

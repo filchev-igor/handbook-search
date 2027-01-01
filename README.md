@@ -340,10 +340,20 @@ To restore one database, put its name in `name` and the date of the backup in th
 
 ```bash
 name=handbook
-docker compose exec -T db sh -c "createdb -U \"\$POSTGRES_USER\" $name; pg_restore -U \"\$POSTGRES_USER\" -d $name --single-transaction" < ~/backups/handbook-search/2026-12-28/$name.dump
+docker compose exec -T db sh -c "createdb -U \"\$POSTGRES_USER\" $name; pg_restore -U \"\$POSTGRES_USER\" -d $name --single-transaction --no-privileges" < ~/backups/handbook-search/2026-12-28/$name.dump
 ```
 
-It works for a missing or an empty database. After the loss of the volume, start `db` and restore before `flyway migrate`: the file holds the tables and the list of applied migrations. The message `database "handbook" already exists` is fine then. A database that already has tables is refused and stays as it was. The comments on the databases and the cached answers are not in the files. After restoring an older file run `flyway migrate`, which adds what is new since then.
+It works for a missing or an empty database. After the loss of the volume, start `db` and restore before `flyway migrate`: the file holds the tables and the list of applied migrations. The message `database "handbook" already exists` is fine then. A database that already has tables is refused and stays as it was. The comments on the databases and the cached answers are not in the files. After every restore run `flyway migrate`: it adds what is new since then and gives `handbook_reader` its rights, which `--no-privileges` leaves out because a new server does not have this role yet.
+
+#### The role of the APIs
+
+In production both APIs log in as `handbook_reader`: it reads `documents` and `chunks` and writes only `answer_cache` (decision 129). [afterMigrate\_\_reader_role.sql](db/migrations/afterMigrate__reader_role.sql) makes the role and its rights after every `flyway migrate`, with the password from `HANDBOOK_READER_PASSWORD`: only letters and digits, `openssl rand -hex 32` makes one. Without the variable the old password stays. In development the APIs still use the owner of the database, so nothing is to be set. A new table is closed to the role until it is named in that file.
+
+```bash
+node --test db/check-reader-password.js   # the password works, and neither Flyway nor PostgreSQL prints it
+```
+
+It uses `handbook_test` and leaves the role without a password, so never run it against a production server.
 
 ### Test database
 

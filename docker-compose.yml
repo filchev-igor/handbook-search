@@ -21,8 +21,12 @@ services:
   # One-off tool: `docker compose run --rm flyway migrate` (or info, validate).
   flyway:
     image: flyway/flyway:13.15.0-alpine
+    # Checks the password below, then starts Flyway.
+    entrypoint: ['sh', '/flyway/run-flyway.sh']
     command: ['migrate']
     environment:
+      # The password of the role handbook_reader; only production needs it, so here it may be empty.
+      HANDBOOK_READER_PASSWORD: ${HANDBOOK_READER_PASSWORD:-}
       FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
       FLYWAY_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -33,6 +37,7 @@ services:
       REDGATE_DISABLE_TELEMETRY: 'true'
     volumes:
       - ./db/migrations:/flyway/sql:ro
+      - ./db/run-flyway.sh:/flyway/run-flyway.sh:ro
     depends_on:
       db:
         condition: service_healthy
