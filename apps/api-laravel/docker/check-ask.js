@@ -15,6 +15,7 @@ const API_URL = process.env.API_URL ?? 'http://127.0.0.1:8000';
 const ASK_URL = new URL('/api/ask', API_URL);
 const HEALTH_URL = new URL('/api/health', API_URL);
 const START_LIMIT_MS = 30_000;
+const MAX_START_ATTEMPTS = 3;
 // One pause of the fake model is 150 ms: at least a part of the answer was written after the signal.
 const MIN_REST_MS = 100;
 const HEARTBEAT = ':\n\n';
@@ -177,20 +178,49 @@ const checkSharedId = async () => {
   assert.equal(JSON.parse(accessLines[0]).path, '/api/ask');
 };
 
-/** Nginx looks for the address of PHP every 10 s and answers 502 until then. */
-const waitForBackend = async () => {
-  const startedAt = performance.now();
-  let isReady = false;
+const readContainerStatus = async (containerId) => {
+  const { stdout } = await runCommand('docker', ['inspect', '--format', '{{.State.Status}}', containerId]);
 
-  while (!isReady && performance.now() - startedAt < START_LIMIT_MS) {
+  return stdout.trim();
+};
+
+/**
+ * Starts the container and looks whether it really runs. Not with `compose start`: once in the CI it ended without an error
+ * right after the stop, and PHP never started.
+ */
+const startContainer = async (containerId) => {
+  let status = 'exited';
+
+  for (let attempt = 1; attempt <= MAX_START_ATTEMPTS && status !== 'running'; attempt += 1) {
+    await runCommand('docker', ['start', containerId]);
+    await sleep(LOG_POLL_MS);
+    status = await readContainerStatus(containerId);
+  }
+
+  const statusMessage = `the container of PHP did not start again, its status is "${status}"`;
+
+  assert.equal(status, 'running', statusMessage);
+};
+
+/**
+ * Nginx looks for the address of PHP every 10 s, 5 s after a failed lookup, and answers 502 or 504 until then.
+ */
+const waitForBackend = async (containerId) => {
+  const startedAt = performance.now();
+  let httpStatus = 0;
+
+  while (httpStatus !== 200 && performance.now() - startedAt < START_LIMIT_MS) {
     await sleep(LOG_POLL_MS);
 
     const response = await fetch(HEALTH_URL);
 
-    isReady = response.status === 200;
+    httpStatus = response.status;
   }
 
-  assert.ok(isReady, 'the backend did not come back after its stop');
+  const status = await readContainerStatus(containerId);
+  const message = `no answer 200 after the stop: Nginx gives ${String(httpStatus)}, the container of PHP is "${status}"`;
+
+  assert.equal(httpStatus, 200, message);
 };
 
 /** The signal of `docker stop`, sent directly: compose alone needs longer than this answer takes. */
@@ -219,8 +249,8 @@ const checkStop = async () => {
     assert.ok(isWrittenAfterSignal, 'the answer was over before the signal, so this run shows nothing');
     await runCommand('docker', ['wait', containerId]);
   } finally {
-    await runCommand('docker', ['compose', '--profile', 'laravel', 'start', 'api-laravel']);
-    await waitForBackend();
+    await startContainer(containerId);
+    await waitForBackend(containerId);
   }
 };
 

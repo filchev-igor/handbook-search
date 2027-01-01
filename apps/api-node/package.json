@@ -12,6 +12,8 @@
     "ingest": "tsx --env-file-if-exists=../../.env src/scripts/ingest.ts",
     "embed": "tsx --env-file-if-exists=../../.env src/scripts/embed.ts",
     "evals": "tsx --env-file-if-exists=../../.env src/scripts/evals.ts",
+    "backup": "tsx --env-file-if-exists=../../.env src/scripts/backup.ts",
+    "restore:backup": "tsx --env-file-if-exists=../../.env src/scripts/restore-backup.ts",
     "smoke:search": "tsx --env-file-if-exists=../../.env src/scripts/smoke-search.ts",
     "smoke:ask": "tsx --env-file-if-exists=../../.env src/scripts/smoke-ask.ts",
     "db:pull": "drizzle-kit pull && tsx src/scripts/copy-pulled-schema.ts && pnpm db:format && pnpm db:format",

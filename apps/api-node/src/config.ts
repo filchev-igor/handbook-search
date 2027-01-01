@@ -10,6 +10,8 @@ const DEFAULT_ALLOWED_HOSTNAMES = 'localhost 127.0.0.1';
 const HOSTNAME_PATTERN = /^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/;
 const DEFAULT_OLLAMA_URL = 'http://127.0.0.1:11434';
 const DEFAULT_LARAVEL_API_URL = 'http://127.0.0.1:8000';
+const DEFAULT_BACKUP_REPOSITORY = 'filchev-igor/handbook-search-backups';
+const REPOSITORY_PATTERN = /^[\w.-]+\/[\w.-]+$/;
 const DEFAULT_RELEVANCE_THRESHOLD = 0.65;
 // Five parts of at most 400 tokens: about 2,000 tokens of the prompt.
 const DEFAULT_ANSWER_PART_LIMIT = 5;
@@ -66,7 +68,9 @@ const settingsSchema = z.object({
   ANTHROPIC_API_KEY: z.string().trim().optional(),
   OLLAMA_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_OLLAMA_URL),
   // Where the evals find the other backend.
-  LARAVEL_API_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_LARAVEL_API_URL)
+  LARAVEL_API_URL: z.url({ protocol: /^https?$/ }).default(DEFAULT_LARAVEL_API_URL),
+  // The private GitHub repository for the backups, `owner/name`.
+  BACKUP_REPOSITORY: z.string().regex(REPOSITORY_PATTERN).default(DEFAULT_BACKUP_REPOSITORY)
 });
 
 export type Config = z.infer<typeof settingsSchema>;

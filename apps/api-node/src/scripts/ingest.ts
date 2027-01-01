@@ -8,9 +8,11 @@ import { z } from 'zod';
 import { parseConfig } from '@/config';
 import { createDatabaseConnection } from '@/db/client';
 import { ingestFolder, type IngestReport, type PageOutcome } from '@/services/ingest/ingest-folder';
-import { checkChunkSize } from '@/utils/check-chunk-size';
+import { checkChunkSize, MAIN_DATABASE } from '@/utils/check-chunk-size';
 import { readErrorReason } from '@/utils/read-error-reason';
 import { replaceDatabaseName } from '@/utils/replace-database-name';
+
+import { backUpAfterChange } from './run-backup';
 
 const USAGE =
   'Usage: pnpm --filter ./apps/api-node ingest <folder inside the "content" folder of the handbook> [--database <name>] [--chunk-size <tokens>]';
@@ -82,8 +84,17 @@ const runIngest = async () => {
   try {
     const report = await ingestFolder({ database: connection.database, folder, chunkSizeTokens });
     const hasFailedPages = report.outcomes.some((outcome) => outcome.status === 'failed');
+    const hasSavedPages = report.outcomes.some(({ status }) => status === 'added' || status === 'changed');
+    const isMainDatabase = new URL(databaseUrl).pathname === `/${MAIN_DATABASE}`;
 
     printReport(report);
+
+    await backUpAfterChange({
+      config,
+      databaseUrl,
+      hasChanges: hasSavedPages || report.deletedPaths.length > 0,
+      handbookFolder: isMainDatabase ? folder : undefined
+    });
 
     return !hasFailedPages;
   } finally {
@@ -93,9 +104,10 @@ const runIngest = async () => {
 
 try {
   const isComplete = await runIngest();
-  const exitCode = isComplete ? 0 : 1;
 
-  process.exit(exitCode);
+  if (!isComplete) {
+    process.exit(1);
+  }
 } catch (error) {
   const reason = readErrorReason(error);
 

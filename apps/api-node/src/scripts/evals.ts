@@ -7,9 +7,10 @@ import { parseArgs } from 'node:util';
 import { z } from 'zod';
 
 import { type Config, parseConfig } from '@/config';
+import { measureDirectory } from '@/services/backup/measure-directory';
 import { createAnswerClient } from '@/services/evals/answers/answer-client';
 import { checkVectors } from '@/services/evals/check-vectors';
-import { QUESTIONS_FILE, REPORTS_DIRECTORY } from '@/services/evals/eval-paths';
+import { QUESTIONS_FILE, REPORTS_DIRECTORY, RUNS_DIRECTORY } from '@/services/evals/eval-paths';
 import { type BackendName, openBackend } from '@/services/evals/open-backend';
 import { type QuestionSet, readQuestionSet } from '@/services/evals/question-set';
 import { formatSearchReport } from '@/services/evals/search/format-search-report';
@@ -18,6 +19,7 @@ import { readErrorReason } from '@/utils/read-error-reason';
 import { replaceDatabaseName } from '@/utils/replace-database-name';
 
 import { compareAnswerEvals, runAnswerEvals } from './evals-answers';
+import { backUpAfterChange } from './run-backup';
 
 const MAX_PARTS = 20;
 
@@ -149,13 +151,24 @@ const runEvals = async () => {
   }
 
   await checkVectors(config);
-  await runAnswerEvals({
-    ...context,
-    runLabel,
-    partLimit,
-    questionIds: questions?.split(',') ?? null,
-    isConfirmed
-  });
+
+  // The runs only grow: every paid answer and verdict adds a line.
+  const sizeBefore = await measureDirectory(RUNS_DIRECTORY);
+
+  try {
+    await runAnswerEvals({
+      ...context,
+      runLabel,
+      partLimit,
+      questionIds: questions?.split(',') ?? null,
+      isConfirmed
+    });
+  } finally {
+    // Also after an error: the saved answers are already paid.
+    const sizeAfter = await measureDirectory(RUNS_DIRECTORY);
+
+    await backUpAfterChange({ config, databaseUrl, hasChanges: sizeAfter > sizeBefore });
+  }
 };
 
 try {

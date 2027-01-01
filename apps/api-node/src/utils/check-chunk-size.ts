@@ -1,6 +1,6 @@
 import { CHUNK_SIZE_TOKENS } from './chunk-page';
 
-const MAIN_DATABASE = 'handbook';
+export const MAIN_DATABASE = 'handbook';
 // `handbook_chunks_800` promises chunks of 800 tokens.
 const SIZE_IN_NAME_PATTERN = /^handbook_chunks_(\d+)$/;
 

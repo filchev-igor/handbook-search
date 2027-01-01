@@ -151,7 +151,7 @@ node --test apps/api-laravel/docker/check-ask.js
 docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
 ```
 
-When only the PHP container is recreated, Nginx may answer 502 for up to about 10 s, until it asks Docker for the new address. After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
+When only the PHP container is recreated, Nginx may answer 502 or 504 for up to about 10 s, until it asks Docker for the new address; after a failed lookup it asks again in 5 s (`resolver_timeout`, decision 131). After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
 
 ### Contract test
 
@@ -327,23 +327,64 @@ docker compose exec db sh -c 'for name in handbook_chunks_200 handbook_chunks_80
 
 #### Backups
 
-The vectors are paid and the volume can be lost, so save the databases after each paid `embed` run. This writes one file for each `handbook*` database (together about 52 MB) to a folder outside the repository; a second run on the same day replaces the files:
+A backup is made by itself at the end of `ingest`, `embed --yes` and `pnpm evals` when they changed something, also when they stopped with an error after the first saved vector or answer. When the backup fails, the new data stays and the command ends with `BACKUP FAILED` and an error code. After Ctrl+C, or an `ingest` that stopped with an error, make one by hand:
 
 ```bash
-folder=~/backups/handbook-search/$(date +%F); mkdir -p "$folder"
-for name in $(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d postgres -At -c "SELECT datname FROM pg_database WHERE starts_with(datname, \$\$handbook\$\$)"'); do
-  docker compose exec -T db sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc --exclude-table-data=answer_cache $name" > "$folder/$name.dump" && echo "saved $name" || echo "FAILED $name"
-done
+pnpm backup
 ```
 
-To restore one database, put its name in `name` and the date of the backup in the path:
+Each backup is a release of a **private** GitHub repository (`BACKUP_REPOSITORY`, through the login of `gh`) and a folder `~/backups/handbook-search/backup-<date>-<time in UTC>/`, together about 55 MB:
+
+| #   | File                                       | What is in it                                                                               |
+| --- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| 1   | `<database>.dump`                          | every `handbook*` database but the test one, without the cached answers                     |
+| 2   | `evals-runs.tar.gz`                        | `evals/runs/`: the paid answers and verdicts behind the reports                             |
+| 3   | `handbook.tar.gz`, `handbook-version.json` | the pages and includes that the main database was made from, and the commit of the handbook |
+| 4   | `SHA256SUMS`                               | the sums of the files; GitHub must have the same ones before the release is published       |
+
+The newest 10 stay, in the repository and on the computer. Older ones are deleted only after the new one is published, and only releases and folders named `backup-<date>-<time>`. A failed backup leaves a folder `unfinished-...`, which is never counted and never deleted.
+
+**`.env` is not in the backup:** it holds the keys and the passwords. Keep a copy of it in your password manager.
+
+The pages are packed during `ingest` into the main database, because later the folder may already have newer ones. On a new computer, or for another set of pages, `pnpm backup --handbook <folder of ingest>` packs them by hand.
+
+#### Restore
+
+```bash
+docker compose up -d --wait db
+pnpm restore:backup --database handbook                            # the newest backup
+pnpm restore:backup backup-2027-01-01-134251 --database handbook   # a certain one
+```
+
+It downloads the backup, checks the SHA-256 sums, restores the database in one transaction and runs `flyway migrate`, which adds newer migrations and the rights of `handbook_reader`. Only a missing or an empty database is restored: one with tables is refused and stays as it was, so after the loss of the volume restore before any `flyway migrate`. The eval runs and the pages stay in `~/backups/handbook-search/downloads/`; unpack them with `tar -xzf <file> -C <folder>`.
+
+Without GitHub, the same from a folder on the computer, then `flyway migrate`:
 
 ```bash
 name=handbook
-docker compose exec -T db sh -c "createdb -U \"\$POSTGRES_USER\" $name; pg_restore -U \"\$POSTGRES_USER\" -d $name --single-transaction --no-privileges" < ~/backups/handbook-search/2026-12-28/$name.dump
+docker compose exec -T db sh -c "createdb -U \"\$POSTGRES_USER\" $name; pg_restore -U \"\$POSTGRES_USER\" -d $name --single-transaction --no-privileges" < ~/backups/handbook-search/backup-2027-01-01-134251/$name.dump
 ```
 
-It works for a missing or an empty database. After the loss of the volume, start `db` and restore before `flyway migrate`: the file holds the tables and the list of applied migrations. The message `database "handbook" already exists` is fine then. A database that already has tables is refused and stays as it was. The comments on the databases and the cached answers are not in the files. After every restore run `flyway migrate`: it adds what is new since then and gives `handbook_reader` its rights, which `--no-privileges` leaves out because a new server does not have this role yet.
+| #   | Goal                            | Value                                                                                                         |
+| --- | ------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1   | RPO: how much data may be lost  | nothing after a finished `ingest`, `embed` or `evals`                                                         |
+| 2   | RTO: how long the restore takes | **26 seconds**, measured on 2027-01-01: 6 to start PostgreSQL, 20 for the download, the check and the restore |
+
+The time is for an installed project on the author's laptop and line, with the Docker images already there.
+
+#### Restore drill
+
+The same commands against a second, empty PostgreSQL that lives in memory. The real database is not touched:
+
+```bash
+export COMPOSE_PROJECT_NAME=handbook-drill COMPOSE_FILE=docker-compose.yml:docker-compose.drill.yml POSTGRES_PORT=55432
+docker compose up -d --wait db
+pnpm restore:backup --database handbook
+docker compose down
+unset COMPOSE_PROJECT_NAME COMPOSE_FILE POSTGRES_PORT
+```
+
+The drill of 2027-01-01 gave 312 documents, 3,030 chunks and 3,030 vectors, and the sums over all texts and vectors were the same as in the real database.
 
 #### The role of the APIs
 

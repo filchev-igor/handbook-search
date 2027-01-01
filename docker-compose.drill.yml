@@ -1,0 +1,8 @@
+# A restore drill: a second, empty PostgreSQL that lives in memory, so it has no volume and leaves nothing behind.
+# Only with a project name of its own (README, "Restore drill"); the real database stays as it is.
+services:
+  db:
+    # Replaces the volume `db-data` of docker-compose.yml: compose merges volumes by their target.
+    volumes:
+      - type: tmpfs
+        target: /var/lib/postgresql
