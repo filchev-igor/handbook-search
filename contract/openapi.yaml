@@ -13,6 +13,43 @@ info:
 servers:
   - url: http://127.0.0.1:3000
     description: api-node, local development
+# Not a part of the HTTP API: what both backends must do in the same way, so that one reads the answers of the other.
+x-answer-cache:
+  description: >
+    Finished answers of /api/ask in the table answer_cache (V4__answer_cache.sql). A stored answer is streamed as one
+    `token` event with the whole text (none when the question is not covered) and the `done` event.
+  stored: >
+    Only answers that reached their end: with `isCutOff: false` and without an error. The column answer is the text of
+    all `token` events together, is_covered and sources are the fields of the `done` event.
+  lifetime: >
+    ANSWER_CACHE_TTL_SECONDS, 24 hours by default, by the clock of PostgreSQL: written as
+    `now() + make_interval(secs => ttl)`, read only while `expires_at > now()`. Each write deletes the expired rows.
+    Ingest and embed delete all rows in the same transaction as their own change.
+  switchedOff: With a lifetime of 0, with EXPOSE_USAGE=true (the evals) and with a fake provider (the tests).
+  key:
+    description: >
+      SHA-256, in lower-case hex, of these seven lines in UTF-8, joined with a line feed (U+000A), without one at the end.
+    lines:
+      - The version of this format, `answer-cache-v1`. A change of the key or of the stored fields needs a new one.
+      - The version of the prompt.
+      - The provider and the model that write the answer, with a slash between them.
+      - The embedding model with its vector size and text format, as in chunks.embedding_model.
+      - RELEVANCE_THRESHOLD with four decimals.
+      - ANSWER_PART_LIMIT.
+      - >-
+        The question after the trimming of AskRequest; each run of spaces, tabs and line breaks (U+0009 to U+000D,
+        U+0020) is one space, and A to Z are in lower case. Other letters stay as they are.
+    example:
+      question: "Who is ON call\t at  the Žalgiris weekend?"
+      lines:
+        - answer-cache-v1
+        - answer-v2
+        - gemini/gemini-3.5-flash-lite
+        - gemini-embedding-2/768/heading-content-v1
+        - '0.6500'
+        - '5'
+        - who is on call at the Žalgiris weekend?
+      key: 70c60a7dd71ab77f1a738ca9751281c7cae801d738694f6bf9bb7ebf547653c4
 paths:
   /api/health:
     get:

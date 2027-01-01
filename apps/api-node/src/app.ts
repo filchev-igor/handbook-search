@@ -6,7 +6,7 @@ import type { Config } from '@/config';
 import { registerAskRoute } from '@/routes/ask';
 import { registerHealthRoute } from '@/routes/health';
 import { registerSearchRoute } from '@/routes/search';
-import type { Ask } from '@/types/ask';
+import type { LoggedAsk } from '@/types/ask';
 import type { ErrorBody } from '@/types/errors';
 import type { LlmName } from '@/types/llm';
 import { InvalidRequestError } from '@/types/request-errors';
@@ -30,7 +30,7 @@ type AppOptions = {
   llmName: LlmName;
   ping: () => Promise<void>;
   search: Search;
-  ask: Ask;
+  ask: LoggedAsk;
 };
 
 // eslint-disable-next-line max-params -- Fastify's error handler signature, not ours

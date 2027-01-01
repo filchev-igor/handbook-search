@@ -26,6 +26,7 @@ describe('parseConfig', () => {
       EMBEDDING_TEXT_FORMAT: 'heading-content',
       RELEVANCE_THRESHOLD: 0.65,
       ANSWER_PART_LIMIT: 5,
+      ANSWER_CACHE_TTL_SECONDS: 86_400,
       EXPOSE_USAGE: false,
       LLM_PROVIDER: 'gemini',
       OLLAMA_URL: 'http://127.0.0.1:11434',
@@ -94,6 +95,12 @@ describe('parseConfig', () => {
     const environment = createEnvironment({ ANSWER_PART_LIMIT: partLimit });
 
     expect(() => parseConfig(environment)).toThrow(/ANSWER_PART_LIMIT/);
+  });
+
+  it.each(['-1', '1.5', '86400000'])('refuses a cache time of %s seconds', (ttlSeconds) => {
+    const environment = createEnvironment({ ANSWER_CACHE_TTL_SECONDS: ttlSeconds });
+
+    expect(() => parseConfig(environment)).toThrow(/ANSWER_CACHE_TTL_SECONDS/);
   });
 
   it.each(['LLM_PROVIDER', 'EMBEDDING_PROVIDER'])('refuses a fake %s on the main database', (settingName) => {

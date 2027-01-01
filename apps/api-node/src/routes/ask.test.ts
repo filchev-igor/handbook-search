@@ -15,13 +15,14 @@ const MODEL_USAGE = {
   outputTokens: 40
 };
 const ANSWER_USAGE: AnswerUsage = { ...MODEL_USAGE, costUsd: 0.001, firstTextMs: 1, answerMs: 2 };
+const USAGE = { search: SEARCH_USAGE, topScore: 0.8, answer: ANSWER_USAGE };
 
 const DONE: AskDoneEvent = {
   type: 'done',
   isCovered: true,
   isCutOff: false,
   sources: [SOURCE],
-  usage: { search: SEARCH_USAGE, topScore: 0.8, answer: ANSWER_USAGE }
+  usage: USAGE
 };
 
 const createWorkingAsk = (events: AskEvent[], error?: Error) => {
@@ -81,7 +82,7 @@ describe('POST /api/ask', () => {
     { name: 'the model and its tokens, without the price', answer: ANSWER_USAGE, usage: MODEL_USAGE },
     { name: 'null when the model was not called', answer: null, usage: null }
   ])('adds the usage when it is turned on: $name', async ({ answer, usage }) => {
-    const { ask } = createWorkingAsk([{ ...DONE, usage: { ...DONE.usage, answer } }]);
+    const { ask } = createWorkingAsk([{ ...DONE, usage: { ...USAGE, answer } }]);
 
     const response = await post(createApp({ ask, isUsageExposed: true }), { question: 'Who?' });
     const doneData = JSON.stringify({ isCovered: true, isCutOff: false, sources: [SOURCE], usage });

@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 
-import type { Ask, AskDoneEvent, AskEvent } from '@/types/ask';
+import type { AskDoneEvent, AskEvent, LoggedAsk } from '@/types/ask';
 import type { LlmName } from '@/types/llm';
 import { InvalidRequestError } from '@/types/request-errors';
 import { createErrorBody } from '@/utils/create-error-body';
@@ -18,7 +18,7 @@ const askRequestSchema = z.strictObject({
 
 type AskRouteOptions = {
   app: FastifyInstance;
-  ask: Ask;
+  ask: LoggedAsk;
   isUsageExposed: boolean;
   llmName: LlmName;
 };
@@ -29,7 +29,7 @@ type EventMessage = {
 };
 
 type MessagesOptions = {
-  events: AsyncIterable<AskEvent>;
+  events: AsyncIterable<AskEvent> | AskEvent[];
   isUsageExposed: boolean;
   llmName: LlmName;
   signal: AbortSignal;
@@ -73,7 +73,7 @@ const createDoneContent = ({ event, isUsageExposed }: DoneOptions) => {
     return { isCovered, isCutOff, sources };
   }
 
-  if (!usage.answer) {
+  if (!usage?.answer) {
     return { isCovered, isCutOff, sources, usage: null };
   }
 
@@ -95,10 +95,11 @@ const streamMessages = async function* ({ events, isUsageExposed, llmName, signa
       } else {
         const { isCovered, isCutOff, sources, usage } = event;
         const doneContent = createDoneContent({ event, isUsageExposed });
+        const isCached = usage === null;
 
         isFinished = true;
         // Without the question and the answer: people may write personal things.
-        log.info({ ...usage, isCovered, isCutOff, sourceCount: sources.length }, 'answer done');
+        log.info({ ...usage, isCached, isCovered, isCutOff, sourceCount: sources.length }, 'answer done');
         yield formatMessage({ name: 'done', content: doneContent });
       }
     }
@@ -128,7 +129,7 @@ export const registerAskRoute = ({ app, ask, isUsageExposed, llmName }: AskRoute
     }
 
     const signal = createDisconnectSignal(reply);
-    const events = await ask({ question: parsedBody.data.question, signal });
+    const events = await ask({ question: parsedBody.data.question, signal, log: request.log });
     const messages = streamMessages({ events, isUsageExposed, llmName, signal, log: request.log });
 
     return reply

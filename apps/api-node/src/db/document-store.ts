@@ -3,7 +3,7 @@ import { eq, inArray, sql } from 'drizzle-orm';
 import type { Chunk } from '@/utils/chunk-page';
 
 import type { DatabaseConnection } from './client';
-import { chunks, documents } from './schema';
+import { answerCache, chunks, documents } from './schema';
 
 export type Database = DatabaseConnection['database'];
 
@@ -15,7 +15,7 @@ export type DocumentFields = {
 };
 
 // Drizzle does not export this type under a short name: it is what `database.transaction` gives to its callback.
-type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
 
 type UpsertOptions = {
   transaction: Transaction;
@@ -84,22 +84,32 @@ const replaceChunks = async ({ transaction, documentId, pageChunks }: ReplaceOpt
   }
 };
 
-/** Writes a page with its chunks in one transaction: other readers see the old page or the new one, never a mix. */
+/**
+ * Writes a page with its chunks in one transaction: other readers see the old page or the new one, never a mix.
+ * The cached answers were written from the old pages, so they go in the same transaction: a run that stops in the middle
+ * leaves none of them behind.
+ */
 export const saveDocument = async ({ database, document, pageChunks }: SaveOptions) => {
   const writePage = async (transaction: Transaction) => {
     const documentId = await upsertDocument({ transaction, document });
 
     await replaceChunks({ transaction, documentId, pageChunks });
+    await transaction.delete(answerCache);
   };
 
   await database.transaction(writePage);
 };
 
-/** Deletes pages; their chunks go with them (ON DELETE CASCADE). */
+/** Deletes pages and the cached answers; the chunks go with their pages (ON DELETE CASCADE). */
 export const deleteDocuments = async ({ database, sourcePaths }: DeleteOptions) => {
   if (sourcePaths.length === 0) {
     return;
   }
 
-  await database.delete(documents).where(inArray(documents.sourcePath, sourcePaths));
+  const deletePages = async (transaction: Transaction) => {
+    await transaction.delete(documents).where(inArray(documents.sourcePath, sourcePaths));
+    await transaction.delete(answerCache);
+  };
+
+  await database.transaction(deletePages);
 };

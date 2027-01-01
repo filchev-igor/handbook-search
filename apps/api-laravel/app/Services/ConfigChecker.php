@@ -15,6 +15,9 @@ final class ConfigChecker
     /** The highest limit of /api/search, as in api-node. */
     private const int MAX_PART_LIMIT = 20;
 
+    /** 30 days, as in api-node: a longer time is more likely a mistake, for example milliseconds. */
+    private const int MAX_CACHE_TTL_SECONDS = 2_592_000;
+
     /** Where Laravel keeps a setting => the environment variable it comes from. */
     private const array REQUIRED_SETTINGS = [
         'database.connections.pgsql.host' => 'DB_HOST',
@@ -100,6 +103,8 @@ final class ConfigChecker
         $threshold = filter_var(config('answer.relevance_threshold'), FILTER_VALIDATE_FLOAT);
         $partLimitRange = ['options' => ['min_range' => 1, 'max_range' => self::MAX_PART_LIMIT]];
         $partLimit = filter_var(config('answer.part_limit'), FILTER_VALIDATE_INT, $partLimitRange);
+        $cacheTtlRange = ['options' => ['min_range' => 0, 'max_range' => self::MAX_CACHE_TTL_SECONDS]];
+        $cacheTtl = filter_var(config('answer.cache_ttl_seconds'), FILTER_VALIDATE_INT, $cacheTtlRange);
 
         // Above 0: with 0 every part would pass, and "not covered" would depend on the model alone.
         if ($threshold === false || $threshold <= 0 || $threshold > 1) {
@@ -108,6 +113,10 @@ final class ConfigChecker
 
         if ($partLimit === false) {
             $problems[] = 'ANSWER_PART_LIMIT must be a whole number from 1 to '.self::MAX_PART_LIMIT;
+        }
+
+        if ($cacheTtl === false) {
+            $problems[] = 'ANSWER_CACHE_TTL_SECONDS must be a whole number from 0 to '.self::MAX_CACHE_TTL_SECONDS;
         }
 
         return $problems;

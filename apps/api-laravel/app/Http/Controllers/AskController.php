@@ -6,7 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\AnswerStream;
 use App\Http\Requests\AskRequest;
-use App\Services\AskService;
+use App\Services\CachedAskService;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 final class AskController
@@ -18,7 +18,7 @@ final class AskController
         'X-Accel-Buffering' => 'no',
     ];
 
-    public function __invoke(AskRequest $request, AskService $askService, AnswerStream $answerStream): StreamedResponse
+    public function __invoke(AskRequest $request, CachedAskService $askService, AnswerStream $answerStream): StreamedResponse
     {
         // The search runs here, before the status is sent, so its failure is a normal 503.
         $events = $askService->ask($request->getQuestion());
