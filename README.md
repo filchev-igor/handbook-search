@@ -151,7 +151,7 @@ node --test apps/api-laravel/docker/check-ask.js
 docker compose --profile laravel up -d --wait --no-deps --force-recreate api-laravel api-laravel-nginx
 ```
 
-When only the PHP container is recreated, Nginx may answer 502 for up to about 10 s, until it asks Docker for the new address. After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
+When only the PHP container is recreated, Nginx may answer 502 or 504 for up to about 10 s, until it asks Docker for the new address; after a failed lookup it asks again in 5 s (`resolver_timeout`, decision 131). After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
 
 ### Contract test
 
