@@ -13,6 +13,8 @@
     "test": "vitest run",
     "test:contract": "pnpm --filter ./apps/api-node test:contract",
     "evals": "pnpm --filter ./apps/api-node evals",
+    "backup": "pnpm --filter ./apps/api-node backup",
+    "restore:backup": "pnpm --filter ./apps/api-node restore:backup",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check ."

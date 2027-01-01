@@ -7,15 +7,19 @@ type DatabaseNameOptions = {
   databaseName: string | undefined;
 };
 
+export const checkDatabaseName = (databaseName: string) => {
+  if (!DATABASE_NAME_PATTERN.test(databaseName)) {
+    throw new Error('The name of the database must be "handbook" or start with "handbook_"');
+  }
+};
+
 /** The same server, user and password with another database: for the experiments of the evals. */
 export const replaceDatabaseName = ({ databaseUrl, databaseName }: DatabaseNameOptions) => {
   if (databaseName === undefined) {
     return databaseUrl;
   }
 
-  if (!DATABASE_NAME_PATTERN.test(databaseName)) {
-    throw new Error('The name of the database must be "handbook" or start with "handbook_"');
-  }
+  checkDatabaseName(databaseName);
 
   // Resolved like a link on a page: a path that starts with `/` keeps the user, the password, the host and the port.
   const { search: parameters } = new URL(databaseUrl);
