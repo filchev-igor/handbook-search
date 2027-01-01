@@ -72,7 +72,8 @@ const printAnswer = async ({ app, question }: AnswerRequest) => {
 
 const runSmokeAsk = async (questions: string[]) => {
   // The log level of the config: at `info` the line "answer done" shows the tokens, the price, the time and the best score.
-  const app = assembleApp(parseConfig(process.env));
+  // Without the cache: this script checks the real model, not a stored answer.
+  const app = assembleApp({ ...parseConfig(process.env), ANSWER_CACHE_TTL_SECONDS: 0 });
 
   try {
     for (const question of questions) {

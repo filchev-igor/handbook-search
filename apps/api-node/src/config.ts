@@ -15,6 +15,10 @@ const DEFAULT_RELEVANCE_THRESHOLD = 0.65;
 const DEFAULT_ANSWER_PART_LIMIT = 5;
 // The highest limit of /api/search, so the evals can read the same parts as the model.
 const MAX_ANSWER_PART_LIMIT = 20;
+// 24 hours. Ingest and embed empty the cache, so this only limits how long a bad answer repeats.
+const DEFAULT_ANSWER_CACHE_TTL_SECONDS = 86_400;
+// 30 days: a longer time is more likely a mistake, for example milliseconds.
+const MAX_ANSWER_CACHE_TTL_SECONDS = 2_592_000;
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 // `fake` is for the end-to-end tests: prepared vectors and answers, no network and no cost.
 const LLM_PROVIDERS = ['gemini', 'ollama', 'claude', 'fake'] as const;
@@ -44,7 +48,15 @@ const settingsSchema = z.object({
   RELEVANCE_THRESHOLD: z.coerce.number().gt(0).max(1).default(DEFAULT_RELEVANCE_THRESHOLD),
   // How many parts, at most, /api/ask shows to the model.
   ANSWER_PART_LIMIT: z.coerce.number().int().min(1).max(MAX_ANSWER_PART_LIMIT).default(DEFAULT_ANSWER_PART_LIMIT),
+  // How long a finished answer is given again to the same question; 0 turns the cache off.
+  ANSWER_CACHE_TTL_SECONDS: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(MAX_ANSWER_CACHE_TTL_SECONDS)
+    .default(DEFAULT_ANSWER_CACHE_TTL_SECONDS),
   // Adds the model and its tokens to the last event of /api/ask. For the evals: an ordinary client does not need them.
+  // Also turns the cache off.
   EXPOSE_USAGE: z.stringbool().default(false),
   // Who writes the answers; it does not depend on who makes the vectors.
   LLM_PROVIDER: z.enum(LLM_PROVIDERS).default('gemini'),

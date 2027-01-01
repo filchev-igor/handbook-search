@@ -44,7 +44,8 @@ export type AskDoneEvent = {
   isCovered: boolean;
   isCutOff: boolean;
   sources: AskSource[];
-  usage: AskUsage;
+  /** Null when the answer came from the cache: nobody was called. */
+  usage: AskUsage | null;
 };
 
 export type AskEvent = AskTokenEvent | AskDoneEvent;
@@ -54,3 +55,11 @@ export type AskEvent = AskTokenEvent | AskDoneEvent;
  * The stream gives the text and ends with one done event; a failure of the model is thrown out of the stream.
  */
 export type Ask = (request: AskRequest) => Promise<AsyncGenerator<AskEvent, void>>;
+
+/** The part of the logger of a request that the cache needs; its lines carry the id of the request. */
+export type WarningLog = {
+  warn: (fields: object, message: string) => void;
+};
+
+/** What the route calls: `Ask` itself, or `Ask` behind the cache. */
+export type LoggedAsk = (request: AskRequest & { log: WarningLog }) => Promise<AsyncIterable<AskEvent> | AskEvent[]>;
