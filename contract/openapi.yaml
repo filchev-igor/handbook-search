@@ -10,6 +10,8 @@ info:
     Every response, errors included, has the header X-Request-Id: the id under which the server logged this request, up
     to 64 letters, digits and hyphens. A backend takes the id from the same header of the request when it has this form
     and makes its own otherwise; Nginx in front of a backend always replaces the id of the client.
+    In production Nginx limits the number of requests to every path but /api/health and answers the rest with a 429; the
+    backends have no limit of their own.
 servers:
   - url: http://127.0.0.1:3000
     description: api-node, local development
@@ -122,6 +124,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '503':
           description: The embedding provider does not answer or refuses the call (code SEARCH_UNAVAILABLE).
           content:
@@ -202,6 +206,8 @@ paths:
                 $ref: '#/components/schemas/Error'
         '415':
           $ref: '#/components/responses/UnsupportedMediaType'
+        '429':
+          $ref: '#/components/responses/TooManyRequests'
         '503':
           description: The embedding provider does not answer or refuses the call (code SEARCH_UNAVAILABLE).
           content:
@@ -210,6 +216,22 @@ paths:
                 $ref: '#/components/schemas/Error'
 components:
   responses:
+    TooManyRequests:
+      description: >
+        Too many requests from this client or from all clients together (code RATE_LIMITED). Only from Nginx in production.
+      headers:
+        Retry-After:
+          description: After how many seconds to try again.
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            status: 429
+            code: RATE_LIMITED
+            message: Too many questions. Try again in 20 seconds.
     UnsupportedMediaType:
       description: >
         The Content-Type of the body is not application/json (code BAD_REQUEST). A website may send plain text or a form
@@ -370,11 +392,11 @@ components:
         status:
           type: integer
           description: The HTTP status, repeated in the body.
-          examples: [400, 404, 415, 500, 503]
+          examples: [400, 404, 415, 429, 500, 503]
         code:
           type: string
           description: A stable machine-readable code.
-          examples: [BAD_REQUEST, NOT_FOUND, INTERNAL_ERROR, SEARCH_UNAVAILABLE, ANSWER_UNAVAILABLE]
+          examples: [BAD_REQUEST, NOT_FOUND, RATE_LIMITED, INTERNAL_ERROR, SEARCH_UNAVAILABLE, ANSWER_UNAVAILABLE]
         message:
           type: string
           description: A short message for a person; never the text of an exception.

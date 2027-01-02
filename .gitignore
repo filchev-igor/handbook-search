@@ -3,6 +3,13 @@
 .env.*
 !.env.example
 
+# Certificates and private keys, above all the key of the CA of mkcert (rootCA-key.pem)
+certs/
+*.pem
+*.key
+*.p12
+*.pfx
+
 # Dependencies
 node_modules/
 .pnpm-store/

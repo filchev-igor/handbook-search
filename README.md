@@ -158,12 +158,12 @@ When only the PHP container is recreated, Nginx may answer 502 or 504 for up to 
 [compose.production.yml](compose.production.yml) runs finished images instead of mounted code, with one of the two backends:
 
 ```
-browser ──▶ web (Nginx: the page, /api) ──▶ api-node (HTTP) or api-laravel (PHP-FPM) ──▶ db (PostgreSQL)
-            127.0.0.1:8080                  as handbook_reader                           ▲
-                                            flyway: runs once before the backend, ends ──┘ as the owner
+browser ──▶ web (Nginx: TLS, headers, rate limit, the page, /api) ──▶ api-node (HTTP) or api-laravel (PHP-FPM) ──▶ db (PostgreSQL)
+            https://localhost:8443                                    as handbook_reader                           ▲
+            http://localhost:8080 only redirects there                flyway: runs once before the backend, ends ──┘ as the owner
 ```
 
-Only Nginx has a port outside. HTTPS, security headers and a rate limit are still to come. At a larger scale a load balancer or an API gateway would take the place of this Nginx in front of several copies of a backend, and in Kubernetes an ingress.
+Only Nginx has a port outside. It ends HTTPS, adds the security headers (CSP, COOP, HSTS and others, decision 138) and limits the requests (decision 139), once for both backends. At a larger scale a load balancer or an API gateway would take the place of this Nginx in front of several copies of a backend, and in Kubernetes an ingress.
 
 | #   | Image                                    | Base                | User       | What is in it                                      |
 | --- | ---------------------------------------- | ------------------- | ---------- | -------------------------------------------------- |
@@ -174,13 +174,13 @@ Only Nginx has a port outside. HTTPS, security headers and a rate limit are stil
 
 Every image, here and in `docker-compose.yml`, is pinned by its tag and its digest, and every action of the CI by its commit. Dependabot proposes new ones once a week, 7 days after their release at the earliest (decision 134).
 
-The project has a name and a volume of its own, so its database is not the one of development and starts empty. It takes the same `.env`; set `HANDBOOK_READER_PASSWORD` there (`openssl rand -hex 32`). The first start, with the data from the newest [backup](#restore):
+The project has a name and a volume of its own, so its database is not the one of development and starts empty. It takes the same `.env`; set `HANDBOOK_READER_PASSWORD` there (`openssl rand -hex 32`). It also needs a [certificate](#https-on-this-machine). The first start, with the data from the newest [backup](#restore):
 
 ```bash
 docker compose -f compose.production.yml --profile node build                      # or --profile laravel, here and below
 docker compose -f compose.production.yml up -d --wait db
 COMPOSE_FILE=compose.production.yml pnpm restore:backup --database handbook        # before the first start of a backend
-docker compose -f compose.production.yml --profile node up -d                      # http://127.0.0.1:8080
+docker compose -f compose.production.yml --profile node up -d                      # https://localhost:8443
 docker compose -f compose.production.yml --profile node logs --tail 50
 docker compose -f compose.production.yml --profile node down                       # the data stays in the volume
 ```
@@ -193,6 +193,55 @@ The smoke test starts the built images as a project of its own, with fake provid
 BACKEND=node node --test docker/check-production.js
 BACKEND=laravel node --test docker/check-production.js
 ```
+
+It makes its own certificate with `openssl`, so it needs no mkcert.
+
+#### HTTPS on this machine
+
+[mkcert](https://github.com/FiloSottile/mkcert) makes a certificate authority (CA) that only this computer trusts, and certificates signed by it. Run in WSL, in the folder of the project:
+
+```bash
+mkcert -install                                   # makes the CA; WSL trusts it
+mkdir -m 700 certs                                # closed to other users; git and Docker builds ignore it
+mkcert -cert-file certs/certificate.pem -key-file certs/key.pem localhost 127.0.0.1
+chmod 600 certs/key.pem                           # only its owner can read the key
+sudo chown 101 certs/key.pem                      # the owner is the user of Nginx in the container
+```
+
+On a server it is the same: mode 600 and the owner 101, never a key that everyone can read. Compose ignores `uid`, `gid` and `mode` of a secret that is a file, so the owner is set on the file itself. A new certificate needs both commands again; delete the old `certs/key.pem` first, because mkcert cannot write into a file of another user.
+
+A browser in Windows does not look at the CAs of WSL. Give Windows the certificate of the CA, `rootCA.pem`, and never its key:
+
+1. In WSL: `cp ~/.local/share/mkcert/rootCA.pem /mnt/c/Users/Public/mkcert-wsl-ca.crt` (the folder is the one `mkcert -CAROOT` prints).
+2. In PowerShell, as yourself and not as an administrator: `Import-Certificate -FilePath C:\Users\Public\mkcert-wsl-ca.crt -CertStoreLocation Cert:\CurrentUser\Root`. Windows shows the name of the CA (it starts with `mkcert`) and asks for a confirmation.
+3. Delete the copy in `C:\Users\Public` and start the browser again. Firefox has a list of CAs of its own.
+
+To take the trust back: `certmgr.msc`, Trusted Root Certification Authorities, delete the entry `mkcert ...`; in WSL `mkcert -uninstall`.
+
+- `rootCA-key.pem` can sign a certificate for any website, and this computer would believe it. It stays in the folder of mkcert: never in the repository, a backup, a chat or on a server.
+- Never use `mkcert -pkcs12`: up to version 1.4.4, the newest release, it writes the private key into a file that every user of the computer can read, with a known password (CVE-2026-158245).
+- Another certificate, for example from Let's Encrypt on a server: `TLS_CERTIFICATE_FILE` and `TLS_KEY_FILE` in `.env`. After a change recreate the container of Nginx: `docker compose -f compose.production.yml --profile node up -d --force-recreate --no-deps web-node`.
+- `HSTS_MAX_AGE` stays 0 here: HSTS is for a name with all its ports, so every `http://localhost:<port>` would stop working.
+
+#### What limits the cost
+
+| #   | Guard                                 | Limit                                                                                                 | Where                                   |
+| --- | ------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1   | Rate limit for one client             | 3 requests a minute, 4 at once                                                                        | `apps/web/docker/default.conf.template` |
+| 2   | Rate limit for all clients together   | 5 requests a minute, 6 at once: at most about 7,200 a day                                             | the same file                           |
+| 3   | Spend cap of the project (monthly)    | an amount you choose; Google calls it experimental, and it may react about 10 minutes late            | Google AI Studio                        |
+| 4   | Daily request quota of the Gemini key | a number you choose, if Google lets you lower it (see below)                                          | Google Cloud console                    |
+| 5   | Prepaid balance without auto-reload   | the calls stop when it is empty, also with about 10 minutes of delay; all keys of the billing account | Google AI Studio, decision 35           |
+
+Guards 1 and 2 count in the memory of Nginx, so a restart sets them to zero. They cannot count a day: the longest unit of Nginx is a minute.
+
+The daily quota (4):
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), choose the project of the Gemini key, then **IAM & Admin → Quotas & System Limits**. You need the role Quota Administrator or Owner.
+2. Filter by the service **Generative Language API** and look for a quota of requests per day for `gemini-3.5-flash-lite` and for `gemini-embedding-2`.
+3. Select it, then **Edit**, enter a **New value** below the current one (for example 500), **Done**, **Submit request**. The day starts at midnight Pacific time.
+
+Google does not promise that this works for the Gemini API: its documentation says that AI Studio manages these quotas separately from Cloud Quotas, and that not every service allows a lower value. If there is no such quota or **Edit** is not offered, set the spend cap (3): in AI Studio open **Spend**, then **Monthly spend cap → Edit spend cap**. Either way keep auto-reload off: the balance (5) is the only guard that does not depend on these settings. Sources: [quotas](https://docs.cloud.google.com/docs/quotas/view-manage), [billing](https://ai.google.dev/gemini-api/docs/billing), read on 2027-01-02.
 
 ### Contract test
 

@@ -2,13 +2,11 @@
 // through Nginx as a browser would, and removes them. The two backends may run at the same time. It costs nothing.
 /* global fetch, TextDecoder, URL */
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
-import { get } from 'node:http';
 import { performance } from 'node:perf_hooks';
 import process from 'node:process';
-import { json } from 'node:stream/consumers';
 import { after, before, test } from 'node:test';
 
+import { createBorderChecks } from './border-checks.js';
 import { createSmokeStack } from './smoke-stack.js';
 
 const QUESTION = 'Who is on call?';
@@ -18,7 +16,8 @@ const MIN_PIECES = 5;
 const MIN_REST_MS = 100;
 const REQUEST_ID_PATTERN = /^[0-9a-f]{32}$/;
 
-const stack = createSmokeStack(process.env.BACKEND);
+const stack = await createSmokeStack(process.env.BACKEND);
+const { checkForeignHost, checkRedirect, checkSecurityHeaders, checkRateLimit } = createBorderChecks(stack);
 
 const PAGE_URL = new URL('/', stack.baseUrl);
 const ASK_URL = new URL('/api/ask', stack.baseUrl);
@@ -87,23 +86,14 @@ const checkUnknownPaths = async () => {
   assert.equal(projectFile.status, 404);
 };
 
-// Not with `fetch`: it sends the Host of the address and drops ours without a word.
-const checkForeignHost = async () => {
-  const request = get(HEALTH_URL, { headers: { Host: 'evil.example' } });
-  const [response] = await once(request, 'response');
-  const errorBody = await json(response);
-
-  assert.equal(response.statusCode, 400);
-  assert.equal(errorBody.code, 'BAD_REQUEST');
-};
-
 /** While the answer is written, the API has an open connection: it must be the one of handbook_reader. */
 const checkAnswer = async () => {
+  const watch = stack.watchDatabaseUsers();
+
+  await watch.started;
+
   const response = await askQuestion();
-  const [pieces, users] = await Promise.all([
-    readPieces(response.body),
-    stack.runSql('SELECT DISTINCT usename FROM pg_stat_activity WHERE client_addr IS NOT NULL')
-  ]);
+  const [pieces, users] = await Promise.all([readPieces(response.body), watch.users]);
   const text = pieces.join('');
   const hasManyPieces = pieces.length >= MIN_PIECES;
   const pieceCountMessage = `the answer came in ${String(pieces.length)} pieces`;
@@ -157,10 +147,14 @@ after(async () => {
   await stack.remove();
 });
 
+// The first one: it needs the whole limit and gives a new one to the tests below, which send 3 requests in all.
+test('one client gets 4 requests at once, all together 6, and the health check is free', checkRateLimit);
+test('HTTP sends the browser to the same address over HTTPS', checkRedirect);
+test('the page, the API and the errors have the security headers', checkSecurityHeaders);
 test('the page and its script are given out with the right cache times', checkPage);
 test('the health check reaches the database, and the answer has one id made by Nginx', checkHealth);
 test('an unknown route and a file of the project give 404', checkUnknownPaths);
-test('a foreign Host is refused', checkForeignHost);
+test('a foreign Host is refused, over HTTP too', checkForeignHost);
 test('the answer comes piece by piece, and the API uses handbook_reader', checkAnswer);
 test('handbook_reader cannot change the handbook', checkReaderRights);
 test('no container of ours runs as root', checkUsers);
