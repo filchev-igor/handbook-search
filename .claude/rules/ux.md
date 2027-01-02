@@ -26,5 +26,5 @@ Design goal: a calm, clear page that a new user understands in five seconds. Fir
 - Responsive: works from 360 px wide phones to desktop; the question box stays reachable on mobile.
 - Trust: each claim in the answer links to its source; a small note that answers can be wrong and the source is the truth.
 - Feedback: thumbs up/down on each answer, logged with the question (useful later for evals).
-- Performance: no layout shift while tokens stream; Lighthouse accessibility and best practices at 90+ (check in stage 8 and put the numbers in the PR).
+- Performance: no layout shift while tokens stream; Lighthouse accessibility and best practices at 90+ (measured on the production build over HTTPS, with the numbers in the PR).
 - States to design and check: empty, typing, searching, streaming, done with sources, not covered, error, rate-limited.

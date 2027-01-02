@@ -63,9 +63,12 @@ export const AnswerPanel = ({ status, answer, outcome, errorMessage, onRetry, on
           headerAction={hasCopy && <CopyButton text={plainAnswer} />}
           footer={warning}
         >
-          {/* `aria-busy` lets a screen reader wait for the whole answer instead of reading every piece. */}
-          <div aria-live="polite" aria-busy={isStreaming} className="wrap-break-word" data-testid="answer">
-            <AnswerText text={answer} />
+          {/* Hidden from a screen reader until the end, so it reads the whole answer once and not every piece. Not with
+              `aria-busy`: Chrome drops the changes made while it is true and never announces them. */}
+          <div aria-live="polite" className="wrap-break-word" data-testid="answer">
+            <div aria-hidden={isStreaming}>
+              <AnswerText text={answer} />
+            </div>
           </div>
           {isRefused && (
             <div className="space-y-2">
