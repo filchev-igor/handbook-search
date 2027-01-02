@@ -22,6 +22,9 @@ updates:
 
   # The images in docker-compose.yml and compose.production.yml. Nginx and Flyway are in the Dockerfiles too: merge both pull
   # requests together, so that development and production stay on the same versions.
+  # PostgreSQL stays on 18: in `pgvector:1.0.0-pg18` the version is the one of pgvector, and Dependabot keeps the ending
+  # `-pg18`. So no `ignore` here: semver-major would only hide pgvector 2. The move to another major version of PostgreSQL
+  # is made by hand, with a dump and a restore (decision 134).
   - package-ecosystem: docker-compose
     directory: /
     schedule:
