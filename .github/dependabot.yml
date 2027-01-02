@@ -19,6 +19,18 @@ updates:
     groups:
       base-images:
         patterns: ['*']
+    # Only fixes of the branch we are on; a move to another branch is a decision of its own (decision 136).
+    ignore:
+      # 1.30 is the stable branch of Nginx, 1.31 the mainline. Dependabot takes 1.31.0 for an update of 1.30.9, although it
+      # is older and has no fixes of November and December 2026.
+      - dependency-name: nginx
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # composer.json allows only PHP 8.5.
+      - dependency-name: php
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # package.json allows only Node 26.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
 
   # The images in docker-compose.yml and compose.production.yml. Nginx and Flyway are in the Dockerfiles too: merge both pull
   # requests together, so that development and production stay on the same versions.
@@ -34,6 +46,10 @@ updates:
     groups:
       compose-images:
         patterns: ['*']
+    # The stable branch only, as above.
+    ignore:
+      - dependency-name: nginx
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
 
   # The actions in .github/workflows; `/` is right for them.
   - package-ecosystem: github-actions
