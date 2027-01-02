@@ -1,6 +1,10 @@
 # What the image of production does not get.
 .env
 .env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
 vendor
 tests
 phpunit.xml

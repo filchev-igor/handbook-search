@@ -1,7 +1,12 @@
-# Nginx in production: gives out the page and passes /api to one of the two backends. At its start the image puts the settings
-# ALLOWED_HOSTNAMES and BACKEND in their places and writes the result to /etc/nginx/conf.d; names such as $uri stay
-# (NGINX_ENVSUBST_FILTER). The Nginx of development, only for Laravel, is in apps/api-laravel/docker/nginx.conf.
+# Nginx in production: ends HTTPS, gives out the page and passes /api to one of the two backends. At its start the image puts
+# the settings ALLOWED_HOSTNAMES, BACKEND, HSTS_MAX_AGE and HTTPS_PORT in their places and writes the result to
+# /etc/nginx/conf.d; names such as $uri stay (NGINX_ENVSUBST_FILTER). The Nginx of development, only for Laravel, is in
+# apps/api-laravel/docker/nginx.conf.
 server_tokens off;
+
+# TLS 1.2 and 1.3 are the default of Nginx. The files are secrets of compose.production.yml.
+ssl_certificate /run/secrets/tls-certificate;
+ssl_certificate_key /run/secrets/tls-key;
 
 # The DNS server that Docker gives to every container. A new container of the backend may get another address, so the name is
 # looked up again every 10 s, and 5 s after a failed lookup.
@@ -13,12 +18,56 @@ log_format json_access escape=json
   '{"time":"$time_iso8601","requestId":"$request_id","method":"$request_method","path":"$uri","status":$status,'
   '"bodyBytes":$body_bytes_sent,"seconds":$request_time}';
 
-# `always`: also with an error. No location below may have an add_header of its own: it would switch this one off.
-add_header X-Request-Id $request_id always;
+# Every question costs money. One client may send 3 requests a minute, all clients together 5; a request must fit into both.
+limit_req_zone $binary_remote_addr zone=api_client:1m rate=3r/m;
+limit_req_zone $server_name zone=api_total:32k rate=5r/m;
+limit_req_status 429;
+# Below the level of the error log: its lines hold the address of the client. The access log shows the 429 anyway.
+limit_req_log_level info;
 
-# Every other Host is refused, before the backend (DNS rebinding, decision 92).
+# Nginx does not send a header whose value is empty. 20 s: one client gets a new request every 60 / 3 s.
+map $status $retry_after {
+  429 20;
+  default '';
+}
+
+# Only over HTTPS, as the standard asks.
+map $https $strict_transport_security {
+  on 'max-age=${HSTS_MAX_AGE}';
+  default '';
+}
+
+# `always`: also with an error. No server or location below may have an add_header of its own: it would switch these off.
+add_header X-Request-Id $request_id always;
+add_header Retry-After $retry_after always;
+# The browser remembers for so many seconds to come only over HTTPS; 0 makes it forget.
+add_header Strict-Transport-Security $strict_transport_security always;
+# The page loads files and calls the API only on its own address. An injected script does not run, no form is sent, and no
+# other website shows the page in a frame.
+add_header Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+# A page of another website that opened ours, or was opened by it, cannot reach our window.
+add_header Cross-Origin-Opener-Policy same-origin always;
+# No other website may load our files.
+add_header Cross-Origin-Resource-Policy same-origin always;
+# The browser takes a file for what Content-Type says and does not guess.
+add_header X-Content-Type-Options nosniff always;
+# A link to a source does not tell the other website where the person came from.
+add_header Referrer-Policy same-origin always;
+add_header Permissions-Policy 'camera=(), geolocation=(), microphone=()' always;
+
+# HTTP only sends the browser to HTTPS. 307 and not 301 or 308: a browser keeps those for long, also when another project
+# runs on this port. On a server HSTS does the remembering.
+server {
+  listen 8080;
+  server_name ${ALLOWED_HOSTNAMES};
+  access_log /dev/stdout json_access;
+  return 307 https://$host:${HTTPS_PORT}$request_uri;
+}
+
+# Every other Host is refused, before the backend (DNS rebinding, decision 92), and is not sent to HTTPS.
 server {
   listen 8080 default_server;
+  listen 8443 ssl default_server;
   server_name _;
   # In each server and not above them: there it would be added to the log of the image, and every request would come twice.
   access_log /dev/stdout json_access;
@@ -30,7 +79,7 @@ server {
 }
 
 server {
-  listen 8080;
+  listen 8443 ssl;
   # Compared without the port, so the published port may change.
   server_name ${ALLOWED_HOSTNAMES};
   access_log /dev/stdout json_access;
@@ -55,14 +104,30 @@ server {
     try_files $uri =404;
   }
 
-  location /api/ {
-    # The errors of Nginx itself have the error format of the contract.
-    error_page 413 @too_large;
-    error_page 502 @backend_down;
-    error_page 504 @backend_silent;
+  # The errors of Nginx itself have the error format of the contract.
+  error_page 413 @too_large;
+  error_page 429 @too_many;
+  error_page 502 @backend_down;
+  error_page 504 @backend_silent;
 
+  # Every path but the health check is limited, not only /api/ask and /api/search: Laravel takes /api/ask/ for /api/ask, so
+  # a list of exact paths could be passed by. `burst`: so many requests may come at once on top of the first one; `nodelay`:
+  # they are answered at once, the next ones get a 429.
+  location /api/ {
+    limit_req zone=api_client burst=3 nodelay;
+    limit_req zone=api_total burst=5 nodelay;
     # How to talk to the backend: backends/node.conf or backends/laravel.conf. Nginx does not start with another name.
     include /etc/nginx/backends/${BACKEND}.conf;
+  }
+
+  # Free, and the healthcheck of Docker asks it every 5 s.
+  location = /api/health {
+    include /etc/nginx/backends/${BACKEND}.conf;
+  }
+
+  location @too_many {
+    default_type application/json;
+    return 429 '{"status":429,"code":"RATE_LIMITED","message":"Too many questions. Try again in 20 seconds."}';
   }
 
   location @too_large {

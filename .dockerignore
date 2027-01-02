@@ -12,6 +12,10 @@ apps/api-laravel
 **/dist
 **/.env
 **/.env.*
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
 **/*.log
 **/test-results
 **/playwright-report
