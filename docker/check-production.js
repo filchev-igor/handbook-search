@@ -20,12 +20,14 @@ const REQUEST_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 const stack = createSmokeStack(process.env.BACKEND);
 
-const buildUrl = (path) => {
-  return new URL(path, stack.baseUrl);
-};
+const PAGE_URL = new URL('/', stack.baseUrl);
+const ASK_URL = new URL('/api/ask', stack.baseUrl);
+const HEALTH_URL = new URL('/api/health', stack.baseUrl);
+const UNKNOWN_ROUTE_URL = new URL('/api/unknown', stack.baseUrl);
+const PROJECT_FILE_URL = new URL('/composer.json', stack.baseUrl);
 
 const askQuestion = async () => {
-  const response = await fetch(buildUrl('/api/ask'), {
+  const response = await fetch(ASK_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question: QUESTION })
@@ -48,7 +50,7 @@ const readPieces = async (body) => {
 };
 
 const checkPage = async () => {
-  const page = await fetch(buildUrl('/'));
+  const page = await fetch(PAGE_URL);
   const html = await page.text();
   const [, scriptPath] = /<script[^>]+src="(\/assets\/[^"]+\.js)"/.exec(html) ?? [];
 
@@ -56,7 +58,8 @@ const checkPage = async () => {
   assert.equal(page.headers.get('cache-control'), 'no-cache');
   assert.ok(scriptPath, 'the page names no script in /assets/');
 
-  const script = await fetch(buildUrl(scriptPath));
+  const scriptUrl = new URL(scriptPath, stack.baseUrl);
+  const script = await fetch(scriptUrl);
 
   await script.arrayBuffer();
   assert.equal(script.status, 200);
@@ -65,7 +68,7 @@ const checkPage = async () => {
 };
 
 const checkHealth = async () => {
-  const response = await fetch(buildUrl('/api/health'), { headers: { 'X-Request-Id': 'chosen-by-the-client' } });
+  const response = await fetch(HEALTH_URL, { headers: { 'X-Request-Id': 'chosen-by-the-client' } });
   const report = await response.json();
   const requestId = response.headers.get('x-request-id') ?? '';
 
@@ -75,9 +78,9 @@ const checkHealth = async () => {
 };
 
 const checkUnknownPaths = async () => {
-  const route = await fetch(buildUrl('/api/unknown'));
+  const route = await fetch(UNKNOWN_ROUTE_URL);
   const errorBody = await route.json();
-  const projectFile = await fetch(buildUrl('/composer.json'));
+  const projectFile = await fetch(PROJECT_FILE_URL);
 
   await projectFile.text();
   assert.deepEqual(errorBody, { status: 404, code: 'NOT_FOUND', message: 'This route does not exist.' });
@@ -86,7 +89,7 @@ const checkUnknownPaths = async () => {
 
 // Not with `fetch`: it sends the Host of the address and drops ours without a word.
 const checkForeignHost = async () => {
-  const request = get(buildUrl('/api/health'), { headers: { Host: 'evil.example' } });
+  const request = get(HEALTH_URL, { headers: { Host: 'evil.example' } });
   const [response] = await once(request, 'response');
   const errorBody = await json(response);
 
@@ -119,9 +122,11 @@ const checkReaderRights = async () => {
 
 const checkUsers = async () => {
   const services = [stack.service, stack.webService];
-  const userIds = await Promise.all(services.map((service) => stack.runCompose(['exec', '-T', service, 'id', '-u'])));
+  const userIdReads = services.map((service) => stack.runCompose(['exec', '-T', service, 'id', '-u']));
+  const userIds = await Promise.all(userIdReads);
+  const hasRoot = userIds.includes('0');
 
-  assert.ok(!userIds.includes('0'), 'a container runs as root');
+  assert.ok(!hasRoot, 'a container runs as root');
 };
 
 const checkStop = async () => {
