@@ -23,7 +23,8 @@ apps/web/           React + Vite + TypeScript, TanStack Query, Tailwind CSS
 contract/           openapi.yaml: endpoints, request and response shapes, the SSE event format
 evals/              one question set, run against either backend; reports in evals/reports/
 docs/decisions.md   the table of decisions
-docker-compose.yml  Postgres + pgvector, Flyway, Ollama, both APIs, web; profiles choose the backend
+docker-compose.yml  development: Postgres + pgvector, Flyway, Ollama, Laravel (Node and web run in WSL)
+compose.production.yml  the whole app from finished images; profiles choose the backend
 ```
 - Schema: Flyway applies `db/migrations/V<n>__<description>.sql` in order and records them in `flyway_schema_history`. `afterMigrate__reader_role.sql` runs after every `migrate` and gives `handbook_reader`, the role of both APIs in production, its rights: a new table must be named there (decision 129). Neither backend creates or changes tables. After a migration, the Drizzle schema in `apps/api-node/src/db/schema.ts` is regenerated with `drizzle-kit pull` (introspection), never written by hand and never migrated by drizzle-kit.
 - Data: only `api-node` writes documents, chunks and embeddings. `api-laravel` reads them through Eloquent models over the existing tables (no Laravel migrations); its cache and sessions use the `array` or `file` driver. The one table both backends write is `answer_cache` (decision 128), by the rules of `x-answer-cache` in the contract.
@@ -41,7 +42,7 @@ Scripts are created in the stage named in brackets; until then they do not exist
 - backup: made by itself after `ingest`, `embed` and `evals` that changed something; by hand `pnpm backup`; `pnpm restore:backup [<backup>] --database <name>` into a missing or empty database (stage 10, decision 130)
 - evals: `pnpm evals --backend node|laravel` (stage 7, costs money)
 - Laravel (stage 8): `docker compose run --rm api-laravel vendor/bin/phpunit`, `docker compose run --rm --no-deps api-laravel vendor/bin/pint`, `docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G`
-- the whole app with one backend: `docker compose --profile node up` or `docker compose --profile laravel up`
+- the whole app with one backend: `docker compose -f compose.production.yml --profile node up -d` or `--profile laravel` (stage 10; README.md, "Production layout"). In development only Laravel runs in Docker: `docker compose --profile laravel up`
 - dev servers (`pnpm dev ...`, `docker compose up` without `-d`): I run them in separate terminals; never start them in the session.
 
 ## Architecture
