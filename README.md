@@ -6,8 +6,6 @@ https://github.com/user-attachments/assets/e0cc1596-8d61-4290-88d9-c78b16e611ec
 
 Answers are generated from the GitLab Handbook (© GitLab); sources are linked in every answer.
 
-> Work in progress: the project is built in stages; this README follows what already works.
-
 The data is the public [GitLab Handbook](https://gitlab.com/gitlab-com/content-sites/handbook) (markdown).
 
 ## Why
@@ -19,7 +17,7 @@ A portfolio project that solves one task on two backend stacks:
 - one **React** app works with either backend;
 - answer quality is measured with **evals** (retrieval hit rate, answer correctness, refusals, cost and latency), so the two backends and the LLM providers can be compared on the same questions.
 
-## How it works (planned)
+## How it works
 
 1. **Ingest** (Node): read the handbook markdown with streams, split pages into chunks, store them with a content hash so a re-run skips unchanged pages.
 2. **Embeddings**: turn each chunk into a vector and store it in pgvector with an HNSW index.
@@ -27,7 +25,7 @@ A portfolio project that solves one task on two backend stacks:
 
 LLMs and embedders are behind provider interfaces chosen by config: **Gemini** (the default, paid Tier 1), **Ollama** (local, free) and **Claude** (paid, optional, answers only).
 
-## Planned stack
+## Stack
 
 | #   | Part     | Tools                                                        |
 | --- | -------- | ------------------------------------------------------------ |
@@ -38,7 +36,7 @@ LLMs and embedders are behind provider interfaces chosen by config: **Gemini** (
 | 5   | Quality  | Vitest, PHPUnit, ESLint, Prettier, Pint, PHPStan, Playwright |
 | 6   | DevOps   | pnpm workspaces, Docker Compose, GitHub Actions, Nginx       |
 
-## Layout (planned)
+## Layout
 
 ```
 db/migrations/      Flyway SQL migrations
