@@ -119,6 +119,12 @@ jobs:
           BACKEND: ${{ matrix.backend }}
         run: node --test docker/check-production.js
 
+      # Also a version that does not start and a rollback. Not in `publish`: it is about the script, not about the images.
+      - name: deploy.sh updates, refuses and goes back
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: node --test docker/check-deploy.js
+
   # After a merge: builds the four images once, checks exactly these and pushes them to GitHub Container Registry. The tag is the
   # SHA of the commit and there is no `latest`, so a deploy always names one version and a rollback names an older one.
   publish:
