@@ -18,7 +18,8 @@ const BACKENDS = {
 };
 // Not the default 0, so the check sees that the setting arrives.
 const HSTS_MAX_AGE = '300';
-const WEB_IMAGE = 'handbook-search-web';
+// The same tag as in compose.production.yml.
+const WEB_IMAGE = `ghcr.io/filchev-igor/handbook-search-web:${process.env.IMAGE_TAG || 'local'}`;
 const NGINX_USER_ID = '101';
 const SOURCE_PATH = 'check-production.md';
 

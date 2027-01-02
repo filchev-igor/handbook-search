@@ -1,6 +1,9 @@
 # Production: finished images, no mounted code, and only Nginx is reachable from outside. One backend at a time:
 #   docker compose -f compose.production.yml --profile node up -d      (or --profile laravel)
 # Settings come from .env, as in docker-compose.yml. README.md, "Production layout".
+#
+# IMAGE_TAG chooses the images: the SHA of a commit on main takes those that the CI built, checked and pushed to GitHub
+# Container Registry. Without it the tag is `local`, which exists only after a `build` on this machine.
 
 # A project of its own, so its database is another volume than the one of development.
 name: handbook-search-production
@@ -11,6 +14,10 @@ x-logging: &logging
   options:
     max-size: 10m
     max-file: '3'
+
+# Connects the package on GitHub with this repository. The images of Nginx and Flyway could bring an address of their own.
+x-labels: &labels
+  org.opencontainers.image.source: https://github.com/filchev-igor/handbook-search
 
 # For every container of ours.
 x-service: &service
@@ -37,10 +44,11 @@ x-after-migrations: &after-migrations
 
 x-web: &web
   <<: *service
-  image: handbook-search-web
+  image: ghcr.io/filchev-igor/handbook-search-web:${IMAGE_TAG:-local}
   build:
     context: .
     dockerfile: apps/web/Dockerfile
+    labels: *labels
   # It is stopped before the backend, so with the default 10 s it would cut the answers that are still written.
   stop_grace_period: 30s
   ports:
@@ -86,8 +94,10 @@ services:
   flyway:
     <<: *service
     restart: 'no'
-    image: handbook-search-flyway
-    build: ./db
+    image: ghcr.io/filchev-igor/handbook-search-flyway:${IMAGE_TAG:-local}
+    build:
+      context: ./db
+      labels: *labels
     environment:
       HANDBOOK_READER_PASSWORD: ${HANDBOOK_READER_PASSWORD:?set HANDBOOK_READER_PASSWORD in .env}
       FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
@@ -104,10 +114,11 @@ services:
 
   api-node:
     <<: *service
-    image: handbook-search-api-node
+    image: ghcr.io/filchev-igor/handbook-search-api-node:${IMAGE_TAG:-local}
     build:
       context: .
       dockerfile: apps/api-node/Dockerfile
+      labels: *labels
     profiles: ['node']
     # Above the 25 s that api-node gives to open answers (stop-app.ts).
     stop_grace_period: 30s
@@ -124,10 +135,11 @@ services:
 
   api-laravel:
     <<: *service
-    image: handbook-search-api-laravel-production
+    image: ghcr.io/filchev-igor/handbook-search-api-laravel:${IMAGE_TAG:-local}
     build:
       context: ./apps/api-laravel
       target: production
+      labels: *labels
     profiles: ['laravel']
     # Above the 25 s that PHP-FPM gives to open answers (docker/php-fpm.conf).
     stop_grace_period: 30s
