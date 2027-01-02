@@ -1,7 +1,7 @@
 // The server of these tests sends no Content-Security-Policy, so the page gets the one of Nginx, from its own file.
 import { readFile } from 'node:fs/promises';
 
-import { expect, type Page, test } from '@playwright/test';
+import { expect, type Page, type Route, test } from '@playwright/test';
 
 import { findAskButton, findQuestionBox, findSourceLink, ON_CALL_QUESTION } from './askPage';
 
@@ -19,47 +19,46 @@ const readNginxPolicy = async () => {
   return policy;
 };
 
-const openPageWithPolicy = async (page: Page) => {
+const handlePageRequest = async (route: Route) => {
   const policy = await readNginxPolicy();
+  const response = await route.fetch();
+  const headers = { ...response.headers(), 'content-security-policy': policy };
 
-  await page.route('/', async (route) => {
-    const response = await route.fetch();
-    const headers = { ...response.headers(), 'content-security-policy': policy };
+  await route.fulfill({ response, headers });
+};
 
-    await route.fulfill({ response, headers });
-  });
+/** Runs inside the page, so it can use nothing from this file. */
+const recordViolations = () => {
+  const violations: string[] = [];
 
-  // Before any script of the page: zod would try `new Function` while the page loads.
-  await page.addInitScript(() => {
-    const violations: string[] = [];
+  const handlePolicyViolation = (event: SecurityPolicyViolationEvent) => {
+    const violation = `${event.effectiveDirective}: ${event.blockedURI}`;
 
-    Object.assign(window, { violations });
-    document.addEventListener('securitypolicyviolation', (event) => {
-      const violation = `${event.effectiveDirective}: ${event.blockedURI}`;
+    violations.push(violation);
+  };
 
-      violations.push(violation);
-    });
-  });
+  Object.assign(window, { violations });
+  document.addEventListener('securitypolicyviolation', handlePolicyViolation);
+};
 
-  await page.goto('/');
+/** Runs inside the page. The policy refuses it: shows that the policy works and that the test sees what it refuses. */
+const addInlineScript = () => {
+  const script = document.createElement('script');
+
+  script.append('0');
+  document.head.append(script);
 };
 
 const readViolations = async (page: Page) => {
   return page.evaluate(() => Reflect.get(window, 'violations') as string[]);
 };
 
-/** Refused on purpose: shows that the policy works and that the test sees what it refuses. */
-const addInlineScript = async (page: Page) => {
-  await page.evaluate(() => {
-    const script = document.createElement('script');
-
-    script.append('0');
-    document.head.append(script);
-  });
-};
-
 test('does nothing that the policy of Nginx refuses, from the load to the answer', async ({ page }) => {
-  await openPageWithPolicy(page);
+  await page.route('/', handlePageRequest);
+  // Before any script of the page: zod would try `new Function` while the page loads.
+  await page.addInitScript(recordViolations);
+  await page.goto('/');
+
   await findQuestionBox(page).fill(ON_CALL_QUESTION);
   await findAskButton(page).click();
   await expect(findSourceLink(page)).toBeVisible();
@@ -68,6 +67,6 @@ test('does nothing that the policy of Nginx refuses, from the load to the answer
 
   expect(violations).toEqual([]);
 
-  await addInlineScript(page);
+  await page.evaluate(addInlineScript);
   await expect.poll(() => readViolations(page)).toHaveLength(1);
 });
