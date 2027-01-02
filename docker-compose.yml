@@ -59,7 +59,10 @@ services:
 
   # PHP-FPM with the code mounted: `docker compose --profile laravel up`. It speaks FastCGI, not HTTP, so Nginx is in front.
   api-laravel:
-    build: ./apps/api-laravel
+    build:
+      context: ./apps/api-laravel
+      # The image without the code; compose.production.yml builds `production` from the same file.
+      target: development
     profiles: ['laravel']
     # Above the 25 s that PHP-FPM gives to open answers (docker/php-fpm.conf).
     stop_grace_period: 30s
