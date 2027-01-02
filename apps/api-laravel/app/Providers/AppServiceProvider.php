@@ -24,6 +24,7 @@ use App\Services\Llm\OllamaLlm;
 use App\Services\ProviderClient;
 use App\Services\ProviderStreamClient;
 use App\Services\SearchService;
+use GuzzleHttp\TransportSharing;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 
@@ -90,10 +91,18 @@ final class AppServiceProvider extends ServiceProvider
         return new AnswerStream($isUsageExposed, $model);
     }
 
+    /** PREFER and not REQUIRE: without the support of curl every call gets a new connection, which is slower but works. */
+    private function getTransportSharing(): string
+    {
+        $isShared = filter_var(config('provider_connections.is_shared'), FILTER_VALIDATE_BOOLEAN);
+
+        return $isShared ? TransportSharing::PERSISTENT_PREFER : TransportSharing::NONE;
+    }
+
     private function createLlmClient(): LlmClient
     {
         $provider = LlmProvider::from(config()->string('answer.provider'));
-        $streamClient = new ProviderStreamClient;
+        $streamClient = new ProviderStreamClient($this->getTransportSharing());
 
         return match ($provider) {
             LlmProvider::Gemini => new GeminiLlm($streamClient, apiKey: trim(config()->string('answer.gemini_api_key'))),
@@ -106,7 +115,7 @@ final class AppServiceProvider extends ServiceProvider
     {
         $provider = EmbeddingProvider::from(config()->string('embedding.provider'));
         $textFormat = EmbeddingTextFormat::from(config()->string('embedding.text_format'));
-        $providerClient = new ProviderClient;
+        $providerClient = new ProviderClient($this->getTransportSharing());
 
         return match ($provider) {
             EmbeddingProvider::Gemini => new GeminiEmbedder(

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\UpstreamException;
+use GuzzleHttp\Handler\CurlHandler;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
@@ -26,6 +27,9 @@ final class ProviderClient
 
     private const int ERROR_TEXT_MAX_LENGTH = 300;
 
+    /** @param string $transportSharing a mode of GuzzleHttp\TransportSharing: are connections kept for the next calls */
+    public function __construct(private readonly string $transportSharing) {}
+
     /**
      * Repeats only on 429 and 5xx, so use it only for calls that are safe to repeat. A network error is not repeated.
      *
@@ -40,6 +44,7 @@ final class ProviderClient
     {
         $deadlineMs = now()->getTimestampMs() + (int) ($timeoutSeconds * self::MS_PER_SECOND);
         $attempt = 0;
+        $handler = new CurlHandler(['transport_sharing' => $this->transportSharing]);
 
         // Laravel asks this after every failed attempt; $request is the next one. A redirect comes without an exception.
         $prepareRetry = function (?Throwable $exception, PendingRequest $request) use ($deadlineMs, &$attempt): bool {
@@ -59,6 +64,7 @@ final class ProviderClient
 
         try {
             $response = Http::withHeaders($headers)
+                ->setHandler($handler)
                 // A redirect would carry our headers, and the API key in them, to another address.
                 ->withoutRedirecting()
                 ->timeout($timeoutSeconds)

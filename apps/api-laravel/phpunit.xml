@@ -34,6 +34,7 @@
         <!-- Off all the same, because of the fakes above; AnswerCacheTest turns it on. -->
         <server name="ANSWER_CACHE_TTL_SECONDS" value="86400" force="true"/>
         <server name="EXPOSE_USAGE" value="false" force="true"/>
+        <server name="SHARE_PROVIDER_CONNECTIONS" value="true" force="true"/>
         <server name="GEMINI_API_KEY" value="" force="true"/>
     </php>
 </phpunit>

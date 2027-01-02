@@ -76,6 +76,8 @@ final class ConfigChecker
         $textFormats = array_column(EmbeddingTextFormat::cases(), 'value');
         $llmProviders = array_column(LlmProvider::cases(), 'value');
         $isUsageExposed = filter_var(config('answer.is_usage_exposed'), FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        $sharingSetting = config('provider_connections.is_shared');
+        $isConnectionShared = filter_var($sharingSetting, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
 
         if (! in_array(config('embedding.provider'), $embeddingProviders, true)) {
             $problems[] = 'EMBEDDING_PROVIDER must be one of: '.implode(', ', $embeddingProviders);
@@ -91,6 +93,10 @@ final class ConfigChecker
 
         if ($isUsageExposed === null) {
             $problems[] = 'EXPOSE_USAGE must be true or false';
+        }
+
+        if ($isConnectionShared === null) {
+            $problems[] = 'SHARE_PROVIDER_CONNECTIONS must be true or false';
         }
 
         return $problems;

@@ -86,6 +86,7 @@ services:
       ANSWER_PART_LIMIT: ${ANSWER_PART_LIMIT:-5}
       ANSWER_CACHE_TTL_SECONDS: ${ANSWER_CACHE_TTL_SECONDS:-86400}
       EXPOSE_USAGE: ${EXPOSE_USAGE:-false}
+      SHARE_PROVIDER_CONNECTIONS: ${SHARE_PROVIDER_CONNECTIONS:-true}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       # Not OLLAMA_URL of .env: 127.0.0.1 inside this container is the container itself.
       OLLAMA_URL: http://ollama:11434
