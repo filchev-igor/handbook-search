@@ -167,12 +167,14 @@ browser ──▶ web (Nginx: TLS, headers, rate limit, the page, /api) ──�
 
 Only Nginx has a port outside. It ends HTTPS, adds the security headers (CSP, COOP, HSTS and others, decision 138) and limits the requests (decision 139), once for both backends. At a larger scale a load balancer or an API gateway would take the place of this Nginx in front of several copies of a backend, and in Kubernetes an ingress.
 
-| #   | Image                                    | Base                | User       | What is in it                                      |
-| --- | ---------------------------------------- | ------------------- | ---------- | -------------------------------------------------- |
-| 1   | `handbook-search-web`                    | `nginx` (alpine)    | `nginx`    | the built page and the settings of Nginx           |
-| 2   | `handbook-search-api-node`               | `node` (alpine)     | `node`     | one built JavaScript file and the runtime packages |
-| 3   | `handbook-search-api-laravel-production` | `php` (fpm, alpine) | `www-data` | the code and the packages without the test tools   |
-| 4   | `handbook-search-flyway`                 | `flyway` (alpine)   | a user id  | the migrations                                     |
+| #   | Image                         | Base                | User       | What is in it                                      |
+| --- | ----------------------------- | ------------------- | ---------- | -------------------------------------------------- |
+| 1   | `handbook-search-web`         | `nginx` (alpine)    | `nginx`    | the built page and the settings of Nginx           |
+| 2   | `handbook-search-api-node`    | `node` (alpine)     | `node`     | one built JavaScript file and the runtime packages |
+| 3   | `handbook-search-api-laravel` | `php` (fpm, alpine) | `www-data` | the code and the packages without the test tools   |
+| 4   | `handbook-search-flyway`      | `flyway` (alpine)   | a user id  | the migrations                                     |
+
+After every merge into `main` the CI builds the four images, checks exactly these and pushes them to GitHub Container Registry as `ghcr.io/filchev-igor/<image>:<SHA of the commit>`. There is no `latest`, so a deploy always names a version (decision 145). `IMAGE_TAG=<SHA>` before the commands below takes those images; without it the tag is `local`, the images that `build` makes on this machine.
 
 Every image, here and in `docker-compose.yml`, is pinned by its tag and its digest, and every action of the CI by its commit. Dependabot proposes new ones once a week, 7 days after their release at the earliest (decision 134).
 
@@ -197,6 +199,21 @@ BACKEND=laravel node --test docker/check-production.js
 ```
 
 It makes its own certificate with `openssl`, so it needs no mkcert.
+
+#### What is in the images
+
+Only code and packages. The texts of the handbook come from the database alone, and the settings from `.env` when a container starts. A public image cannot be taken back, so the CI checks this before it pushes:
+
+```bash
+node --test docker/check-image-contents.js   # all four; BACKEND=node or BACKEND=laravel for the images of one backend
+```
+
+It unpacks every layer, also what a later layer deletes, and fails on a file of ours that is not in the list of allowed ones, a `.env` or a dump, a private key or an API key, a password in the environment or the build history, or an expected answer of the evals. On a machine with the data it can look for the handbook itself as well, with pieces of the real pages from the database:
+
+```bash
+docker compose exec -T db sh -c 'psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT DISTINCT piece[1] FROM chunks, LATERAL (SELECT regexp_matches(content, \$\$[A-Za-z0-9 ,]{50,}\$\$, \$\$g\$\$) AS piece LIMIT 3) AS pieces"' > /tmp/handbook-texts.txt
+HANDBOOK_TEXTS_FILE=/tmp/handbook-texts.txt node --test docker/check-image-contents.js
+```
 
 #### HTTPS on this machine
 
@@ -259,7 +276,7 @@ pnpm --filter ./apps/api-node ingest ../gitlab-handbook/content/handbook/support
 
 The command can be repeated and stopped at any time: unchanged pages are skipped (content hash), a changed page replaces its chunks in one transaction, a page whose file is gone is deleted, but only inside the loaded folder. Broken pages are listed and the exit code is 1; an include nested deeper than one level is skipped with a warning.
 
-The handbook belongs to GitLab B.V.; its repository has an MIT-style [LICENSE](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE). Its text is not stored in this repository, and every stored page keeps the link to its source.
+The handbook belongs to GitLab B.V. The [LICENSE](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE) of its repository speaks only of the "GitLab Software", and the site says "All Rights Reserved", so it is not clear whether the texts may be published again. That is why there is no public demo (decision 146): the pages are neither in this repository nor in the images, and every stored page keeps the link to its source.
 
 ### Embedding provider
 

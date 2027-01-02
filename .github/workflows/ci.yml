@@ -10,7 +10,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A run on main is never cancelled: it would stop in the middle of pushing the images.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   node:
@@ -79,9 +80,11 @@ jobs:
       - name: End-to-end tests
         run: pnpm --filter ./apps/web test:e2e
 
-  # The images of compose.production.yml, once with each backend, at the same time.
+  # The images of compose.production.yml, once with each backend, at the same time. On main the job `publish` does the same
+  # checks with the images that it pushes.
   production:
     name: Production images (${{ matrix.backend }})
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -105,11 +108,71 @@ jobs:
           HANDBOOK_READER_PASSWORD: ci-only-password
         run: docker compose -f compose.production.yml --profile ${{ matrix.backend }} build
 
+      - name: No secrets, texts of the handbook or data of the evals in the images
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: node --test docker/check-image-contents.js
+
       # Starts and removes the stack itself, with passwords of its own, and prints the logs when the start fails.
       - name: The stack starts, answers and stops as it should
         env:
           BACKEND: ${{ matrix.backend }}
         run: node --test docker/check-production.js
+
+  # After a merge: builds the four images once, checks exactly these and pushes them to GitHub Container Registry. The tag is the
+  # SHA of the commit and there is no `latest`, so a deploy always names one version and a rollback names an older one.
+  publish:
+    name: Publish images
+    if: github.event_name == 'push'
+    needs: [node, laravel]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Only this job may write packages, and it never runs for a pull request.
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE_TAG: ${{ github.sha }}
+      # compose asks for these settings also when it only builds or pushes; the images do not get them.
+      POSTGRES_DB: handbook_test
+      POSTGRES_USER: handbook
+      POSTGRES_PASSWORD: ci-only-password
+      HANDBOOK_READER_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Otherwise the token, which may write packages here, would lie in .git/config during the build.
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      # Named one by one: web-node and web-laravel are the same image.
+      - name: Build the images
+        run: docker compose -f compose.production.yml --profile node --profile laravel build api-node api-laravel web-node flyway
+
+      - name: No secrets, texts of the handbook or data of the evals in the images
+        run: node --test docker/check-image-contents.js
+
+      - name: The stack works with api-node
+        env:
+          BACKEND: node
+        run: node --test docker/check-production.js
+
+      - name: The stack works with Laravel
+        env:
+          BACKEND: laravel
+        run: node --test docker/check-production.js
+
+      # The last steps, so nothing above runs with a login to the registry.
+      - name: Log in to GitHub Container Registry
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$REGISTRY_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      - name: Push the images
+        run: docker compose -f compose.production.yml --profile node --profile laravel push api-node api-laravel web-node flyway
 
   # Runs beside the Node job, in the same containers as local development.
   laravel:
