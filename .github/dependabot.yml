@@ -1,0 +1,19 @@
+# New versions of the base images in the Dockerfiles, the tag and the digest together. Security updates of the npm and
+# Composer packages are turned on in the settings of the repository and do not need this file.
+version: 2
+updates:
+  - package-ecosystem: docker
+    directories:
+      - /apps/api-node
+      - /apps/api-laravel
+      - /apps/web
+      - /db
+    schedule:
+      interval: weekly
+    # A bad or stolen release is usually found in its first days. An urgent fix is updated by hand, without the wait.
+    cooldown:
+      default-days: 7
+    # One pull request, because api-node and web must stay on the same Node.
+    groups:
+      base-images:
+        patterns: ['*']
