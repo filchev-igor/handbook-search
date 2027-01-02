@@ -1,16 +1,23 @@
-// The stack of compose.production.yml for check-production.js: a project, a port and passwords of its own, the database in
-// memory (docker-compose.drill.yml) and fake providers. The real databases and .env are not touched, and nothing is paid.
+// The stack of compose.production.yml for check-production.js: a project, ports, passwords and a certificate of its own, the
+// database in memory (docker-compose.drill.yml) and fake providers. The real databases and .env are not touched, and nothing
+// is paid.
 import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
+import { chmod, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import process from 'node:process';
+import { getCACertificates, setDefaultCACertificates } from 'node:tls';
 import { promisify } from 'node:util';
 
 const BACKENDS = {
-  node: { service: 'api-node', webService: 'web-node', port: '8091' },
-  laravel: { service: 'api-laravel', webService: 'web-laravel', port: '8092' }
+  node: { service: 'api-node', webService: 'web-node', httpPort: '8091', httpsPort: '8491' },
+  laravel: { service: 'api-laravel', webService: 'web-laravel', httpPort: '8092', httpsPort: '8492' }
 };
+// Not the default 0, so the check sees that the setting arrives.
+const HSTS_MAX_AGE = '300';
 const SOURCE_PATH = 'check-production.md';
 
 // The vector of the fake embedder for "on call": the second number is 1, the rest are 0.
@@ -31,13 +38,37 @@ const createPassword = () => {
   return randomBytes(32).toString('hex');
 };
 
-export const createSmokeStack = (backend) => {
+/**
+ * Makes a certificate for one day in a closed temporary folder, and this process trusts it: a wrong certificate fails the
+ * check, as it would in a browser.
+ */
+const createCertificate = async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'handbook-smoke-'));
+  const certificateFile = join(folder, 'certificate.pem');
+  const keyFile = join(folder, 'key.pem');
+  const openSslArguments = ['req', '-x509', '-newkey', 'ec', '-pkeyopt', 'ec_paramgen_curve:prime256v1', '-nodes'];
+
+  openSslArguments.push('-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1');
+  openSslArguments.push('-keyout', keyFile, '-out', certificateFile);
+  await runFile('openssl', openSslArguments);
+  // Nginx in the container is another user; the folder stays closed.
+  await chmod(keyFile, 0o644);
+
+  const certificate = await readFile(certificateFile, 'utf8');
+
+  setDefaultCACertificates([...getCACertificates('default'), certificate]);
+
+  return { folder, certificateFile, keyFile };
+};
+
+export const createSmokeStack = async (backend) => {
   const settings = BACKENDS[backend];
 
   assert.ok(settings, 'BACKEND must be node or laravel');
 
-  const { service, webService, port } = settings;
+  const { service, webService, httpPort, httpsPort } = settings;
   const readerPassword = createPassword();
+  const { folder: certificateFolder, certificateFile, keyFile } = await createCertificate();
 
   // Stronger than .env, so no key and no password of the real project gets into these containers.
   const environment = {
@@ -54,7 +85,11 @@ export const createSmokeStack = (backend) => {
     GEMINI_API_KEY: '',
     ANTHROPIC_API_KEY: '',
     LOG_LEVEL: 'info',
-    WEB_PORT: port
+    WEB_PORT: httpPort,
+    HTTPS_PORT: httpsPort,
+    HSTS_MAX_AGE,
+    TLS_CERTIFICATE_FILE: certificateFile,
+    TLS_KEY_FILE: keyFile
   };
 
   const composeArguments = ['compose', '--project-name', `handbook-smoke-${backend}`];
@@ -72,6 +107,24 @@ export const createSmokeStack = (backend) => {
     const command = 'psql -At --set ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "$1"';
 
     return runCompose(['exec', '-T', 'db', 'sh', '-c', command, 'sh', sql]);
+  };
+
+  /**
+   * Looks for connections to the database over the network, up to 5 s or until it sees one. `started` is the moment to ask a
+   * question: `docker exec` alone may take longer than the whole answer. `users` are the roles of these connections.
+   */
+  const watchDatabaseUsers = () => {
+    const sql = 'SELECT DISTINCT usename FROM pg_stat_activity WHERE client_addr IS NOT NULL';
+    const look = `users=$(psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "${sql}")`;
+    const command = `echo started; for i in $(seq 100); do ${look}; [ -n "$users" ] && break; sleep 0.05; done; echo "$users"`;
+    const watch = runFile('docker', [...composeArguments, 'exec', '-T', 'db', 'sh', '-c', command], {
+      env: environment
+    });
+
+    return {
+      started: once(watch.child.stdout, 'data'),
+      users: watch.then(({ stdout }) => stdout.replace('started', '').trim())
+    };
   };
 
   /** As the role of the APIs, with its password; gives the exit code and the error of PostgreSQL. */
@@ -93,9 +146,30 @@ export const createSmokeStack = (backend) => {
     await runSql(INSERT_PAGE_SQL);
   };
 
+  /** Nginx counts the requests in its memory, so after a restart it starts from zero. */
+  const resetRateLimit = async () => {
+    await runCompose(['restart', '--no-deps', '--timeout', '1', webService]);
+
+    // Not `up --wait`: the healthcheck of Docker asks only every 5 s. curl repeats while Nginx starts.
+    const curlArguments = [
+      '--silent',
+      '--fail',
+      '--insecure',
+      '--retry',
+      '50',
+      '--retry-delay',
+      '0',
+      '--retry-max-time',
+      '30'
+    ];
+
+    await runFile('curl', [...curlArguments, '--retry-all-errors', `https://127.0.0.1:${httpsPort}/api/health`]);
+  };
+
   /** The database lives in memory, so nothing is left. */
   const remove = async () => {
     await runCompose(['down', '--timeout', '5']);
+    await rm(certificateFolder, { recursive: true });
   };
 
   const printLogs = async () => {
@@ -112,11 +186,14 @@ export const createSmokeStack = (backend) => {
   return {
     service,
     webService,
-    baseUrl: `http://127.0.0.1:${port}`,
+    baseUrl: `https://127.0.0.1:${httpsPort}`,
+    httpUrl: `http://127.0.0.1:${httpPort}`,
+    hstsMaxAge: HSTS_MAX_AGE,
     runCompose,
-    runSql,
     runSqlAsReader,
+    watchDatabaseUsers,
     start,
+    resetRateLimit,
     remove,
     printLogs,
     stopContainer
