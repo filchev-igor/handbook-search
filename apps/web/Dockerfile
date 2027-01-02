@@ -3,7 +3,7 @@
 #
 # The digest after the tag names one exact image: a tag can be moved to another one, a digest cannot.
 # Dependabot updates both.
-FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS build
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS build
 WORKDIR /repository
 # The image has no pnpm; the version is the one of "packageManager" in package.json.
 COPY package.json ./
@@ -18,7 +18,7 @@ COPY apps/web apps/web
 # VITE_API_BASE_URL stays empty: the page calls /api on its own address (decision 54).
 RUN pnpm --filter ./apps/web build
 
-FROM nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
+FROM nginx:1.31.0-alpine@sha256:2f07d83bf561b506400dc183b1b2003803e39efbd22451f848adaba14d28c7c7
 COPY --from=build /repository/apps/web/dist /usr/share/nginx/html
 COPY apps/web/docker/default.conf.template /etc/nginx/templates/default.conf.template
 COPY apps/web/docker/backends /etc/nginx/backends
