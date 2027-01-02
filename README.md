@@ -128,6 +128,8 @@ The answers use the settings of api-node too (`LLM_PROVIDER`, `RELEVANCE_THRESHO
 curl -N http://127.0.0.1:8000/api/ask -H 'Content-Type: application/json' -d '{"question":"Who is on call at the weekend?"}'
 ```
 
+A PHP process keeps its connections to Gemini or Ollama open for the next calls, which saves 0.2 to 0.4 s an answer (decision 140). `SHARE_PROVIDER_CONNECTIONS=false` in `.env` and a new container (`up -d` again) bring a new connection for every call back, without a change of the code.
+
 One real search without a server, the twin of `smoke:search` in api-node (one paid call of a few tokens):
 
 ```bash
