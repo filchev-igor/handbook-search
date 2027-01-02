@@ -26,6 +26,9 @@ test-results/
 .phpstan.cache/
 .phpunit.cache/
 
+# Made by docker/deploy.sh: the running version and dumps of the database, which hold the text of the handbook
+deploy-state/
+
 # Logs and OS / IDE files
 *.log
 .DS_Store

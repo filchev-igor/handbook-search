@@ -43,6 +43,7 @@ Scripts are created in the stage named in brackets; until then they do not exist
 - evals: `pnpm evals --backend node|laravel` (stage 7, costs money)
 - Laravel (stage 8): `docker compose run --rm api-laravel vendor/bin/phpunit`, `docker compose run --rm --no-deps api-laravel vendor/bin/pint`, `docker compose run --rm --no-deps api-laravel vendor/bin/phpstan analyse --memory-limit=1G`
 - the whole app with one backend: `docker compose -f compose.production.yml --profile node up -d` or `--profile laravel` (stage 10; README.md, "Production layout"). In development only Laravel runs in Docker: `docker compose --profile laravel up`
+- deploy or rollback: `BACKEND=node docker/deploy.sh <SHA>` (stage 11; README.md, "Runbook"); its check: `BACKEND=node node --test docker/check-deploy.js`
 - dev servers (`pnpm dev ...`, `docker compose up` without `-d`): I run them in separate terminals; never start them in the session.
 
 ## Architecture
@@ -82,7 +83,7 @@ Use only these locations; create a folder when its first file appears. Web folde
 | Laravel tests | `apps/api-laravel/tests/Feature/`, `tests/Unit/` |
 | Web app | `apps/web/src/` (see `.claude/rules/react.md`) |
 | Eval dataset and reports | `evals/`, `evals/reports/` |
-| Docker | `docker-compose.yml` (development), `compose.production.yml`, `apps/*/Dockerfile`, `db/Dockerfile`; the check of the production images in `docker/` |
+| Docker | `docker-compose.yml` (development), `compose.production.yml`, `apps/*/Dockerfile`, `db/Dockerfile`; `docker/`: `deploy.sh` and the checks of the production images |
 | CI and deploy | `.github/workflows/` |
 
 ## Risky cases to test first

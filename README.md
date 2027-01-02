@@ -260,6 +260,89 @@ Guards 1 and 2 count in the memory of Nginx, so a restart sets them to zero. The
 
 To set the spend cap (3), open **Spend** in [Google AI Studio](https://aistudio.google.com/), then **Monthly spend cap → Edit spend cap**. Keep auto-reload off: the balance (4) is the last guard, and the most that can be lost is what is left on it. There is no limit of a day: AI Studio manages the quotas of the Gemini API, and the Google Cloud console shows none for the project of our key (decision 139). Source: [billing of the Gemini API](https://ai.google.dev/gemini-api/docs/billing), read on 2027-01-02.
 
+### Runbook
+
+How one version of the app is put on a machine and looked after there. The script is checked on a local machine and in the CI, with trial versions; what only a real server has is listed at the end and is **not tried yet**. All commands run in the folder with `compose.production.yml`. `<SHA>` is the full SHA of a commit on `main` whose CI run is green; `node` can be `laravel` everywhere.
+
+#### First setup
+
+The machine needs Docker with compose, and no copy of the repository, no Node and no `gh`.
+
+1. Make a folder and copy `compose.production.yml` and `docker/deploy.sh` into it, both from the commit that is deployed.
+2. Copy `.env.example` there as `.env`, fill it in and close it: `chmod 600 .env`. Required: `POSTGRES_*`, `HANDBOOK_READER_PASSWORD` (`openssl rand -hex 32`), `GEMINI_API_KEY`.
+3. Put the certificate and its key into `certs/` (mode 600 and the owner 101 for the key, see [HTTPS on this machine](#https-on-this-machine)).
+4. Load the data. Take `handbook.dump` from the newest [backup](#backups) and restore it into the still empty database, before the first deploy:
+
+```bash
+docker compose -f compose.production.yml up -d --wait db
+docker compose -f compose.production.yml exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --single-transaction --no-privileges' < handbook.dump
+```
+
+#### Deploy and rollback
+
+```bash
+BACKEND=node ./deploy.sh <SHA>      # in a copy of the repository: docker/deploy.sh
+cat deploy-state/version            # what is running now
+```
+
+| #   | Step                                       | When it fails                                       |
+| --- | ------------------------------------------ | --------------------------------------------------- |
+| 1   | Downloads the images                       | nothing was changed                                 |
+| 2   | Saves the database to `deploy-state/`      | the old version goes on                             |
+| 3   | Runs the migrations, starts the new images | the version before it is started again, exit code 1 |
+| 4   | Asks `/api/health` through Nginx           | the same                                            |
+
+There is one copy of each service, so the site is away for some seconds.
+
+A rollback is the same command with an older SHA; when `compose.production.yml` changed in between, take it from that commit too. A rollback does **not** take migrations back: the older code runs on the newer schema. So a migration must fit the version before it as well: first add the new column, and drop the old one only in a later version.
+
+To change the backend, stop the old one, then deploy the other:
+
+```bash
+docker compose -f compose.production.yml --profile node down      # the data stays in the volume; never add -v
+rm deploy-state/version
+BACKEND=laravel ./deploy.sh <SHA>
+```
+
+#### Logs, migrations, disk
+
+```bash
+docker compose -f compose.production.yml --profile node ps
+docker compose -f compose.production.yml --profile node logs --tail 100 api-node web-node
+docker compose -f compose.production.yml --profile node logs api-node web-node | grep <X-Request-Id>   # one request
+docker compose -f compose.production.yml logs flyway                                                  # the last migrations
+docker image ls 'ghcr.io/filchev-igor/*'                                                              # old versions stay; remove them with docker image rm
+```
+
+#### Backup and restore on the machine
+
+`deploy.sh` keeps the newest 5 dumps in `deploy-state/dumps/`, each from before a deploy. They are on the same disk, so they help against a bad migration and not against the loss of the machine; for that there are the [backups](#backups) of the computer where the data is made. The only thing that the site itself writes is the cache of answers.
+
+To go back to a dump, restore it into a second database, so nothing is deleted before the new one works:
+
+```bash
+docker compose -f compose.production.yml exec -T db sh -c 'createdb -U "$POSTGRES_USER" restored && pg_restore -U "$POSTGRES_USER" -d restored --single-transaction --no-privileges' < deploy-state/dumps/<file>
+```
+
+Then set `POSTGRES_DB=restored` in `.env` and deploy the version that fits it (this last step is not tried yet).
+
+#### When there is a real server
+
+Open, in this order (decisions 146 and 148); none of it is tried:
+
+1. Ubuntu with its own user, login only by SSH key, `ufw` with the ports 22, 80 and 443.
+2. Basic auth in Nginx for the whole site but the health check, **before** the port is opened: the handbook must not be public.
+3. The address of the ports: `compose.production.yml` publishes them on `127.0.0.1` only. Docker opens its ports past `ufw`.
+4. A certificate from Let's Encrypt with a renewal that recreates the container of Nginx; the name of the site in `ALLOWED_HOSTNAMES`; `HSTS_MAX_AGE=300` first.
+5. A job in the CI that runs `deploy.sh` over SSH with a key of its own.
+6. Lighthouse on the real address.
+
+The check of the script, with three trial versions of the built images (one with a new migration, one that does not start), fake providers and a database in memory:
+
+```bash
+BACKEND=node node --test docker/check-deploy.js      # and BACKEND=laravel; both may run at the same time
+```
+
 ### Contract test
 
 The same requests go to both backends, and both answers must be the one [the contract](contract/openapi.yaml) asks for: search, streamed answers, long texts with emoji, and everything that must be refused. It starts api-node itself and needs Laravel with fake providers and the test database, as `check-ask.js` above: run it between the same two commands. It costs nothing.
