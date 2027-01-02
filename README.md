@@ -172,7 +172,7 @@ Only Nginx has a port outside. HTTPS, security headers and a rate limit are stil
 | 3   | `handbook-search-api-laravel-production` | `php` (fpm, alpine) | `www-data` | the code and the packages without the test tools   |
 | 4   | `handbook-search-flyway`                 | `flyway` (alpine)   | a user id  | the migrations                                     |
 
-Every base image is pinned by its tag and its digest; Dependabot proposes new ones once a week, 7 days after their release at the earliest (decision 134).
+Every image, here and in `docker-compose.yml`, is pinned by its tag and its digest, and every action of the CI by its commit. Dependabot proposes new ones once a week, 7 days after their release at the earliest (decision 134).
 
 The project has a name and a volume of its own, so its database is not the one of development and starts empty. It takes the same `.env`; set `HANDBOOK_READER_PASSWORD` there (`openssl rand -hex 32`). The first start, with the data from the newest [backup](#restore):
 
