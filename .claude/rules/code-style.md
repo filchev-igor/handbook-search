@@ -31,7 +31,7 @@
 - External data before and after its check has different names (`rawAnswer`, `ParsedAnswer`); two names never differ only by a capital letter (`answer` and the type `Answer`).
 - A name says what the thing is; no vague names (`data`, `normalized`, `known`, `result` alone).
 - Parameters and callback arguments are whole words, never single letters. Only `e` for an event and `i` for a loop counter.
-- No abbreviations in any name (`request`, `response`, `error`, `directory`, `document`, not `req`, `res`, `err`, `dir`, `doc`), also inside compound names. Exceptions: names we do not own (Node.js, the DOM, a library, an external API).
+- No abbreviations in any name (`request`, `response`, `error`, `directory`, `document`, not `req`, `res`, `err`, `dir`, `doc`), also inside compound names. Exceptions: names we do not own (Node.js, the DOM, a library, an external API), and `props` and `utils`.
 - Handlers of a request or an event are named `handle` + thing + action (`handleQuestionAsk`); other functions are named by what they do, without `handle`.
 - Booleans (variables, props, state, functions returning a boolean) start with `is`, `has` or `are` only (no `can`, `should`, `did`: `isSubmitAllowed`, not `canSubmit`). DOM or library names (`disabled`) stay, but the value we pass follows the rule (`disabled={!isEnabled}`).
 - Names are positive: no `not`, `no`, `un-`, `dis-`, `non-`, `-less`, and no word that only means the opposite of another state (`isEmpty`, `isFailed`, `isStopped`). Name the state that holds and negate it where used (`hasSources`, `if (!hasSources)`). Action names are fine (`onCancel`, `handleStreamStop`).

@@ -8,7 +8,7 @@ paths:
 - Every new PHP file starts with `declare(strict_types=1);`. Parameters, properties and return types are always typed.
 - Follow PSR-12; run Pint on changed files only (`pint --dirty`) before committing, so starter files are not reformatted. Do not rewrite untouched framework files.
 - Controllers stay thin: validate with a Form Request, call a service, return a response. Business logic lives in `app/Services/`.
-- Constructor property promotion and `readonly` where the value does not change. Data passed between layers is a typed DTO, not an array.
+- Constructor property promotion and `readonly` (classes or properties) where the value does not change. Data passed between layers is a typed DTO, not an array.
 - Responses go through API Resources (`app/Http/Resources/`), not raw models, unless the project's API contract says otherwise.
 - Eloquent for ordinary reads and writes, the Query Builder for complex filters, `DB::select` with bindings for queries Eloquent cannot express. No raw SQL with interpolated input. Avoid N+1 with `with()`.
 - Models keep `$fillable` explicit; never `$guarded = []`.
@@ -27,7 +27,6 @@ paths:
 - The PHP version is the current stable one, checked when the app is created and written to `docs/decisions.md`; use only features of that version.
 - `enum` (backed when stored or sent) instead of string or int constants for a fixed set of values.
 - `match` instead of `switch`; it returns a value and compares strictly.
-- `readonly` classes or properties for DTOs and value objects; constructor property promotion.
 - Short closures `fn ($item) => $item->id` for one-expression callbacks; `function () use (...) { ... }` only when the body needs several lines.
 - First-class callable syntax (`$this->format(...)`, `strlen(...)`) instead of string callables.
 - Named arguments where they make a call clearer (several booleans or optional values).
