@@ -225,23 +225,16 @@ To take the trust back: `certmgr.msc`, Trusted Root Certification Authorities, d
 
 #### What limits the cost
 
-| #   | Guard                                 | Limit                                                                                                 | Where                                   |
-| --- | ------------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| 1   | Rate limit for one client             | 3 requests a minute, 4 at once                                                                        | `apps/web/docker/default.conf.template` |
-| 2   | Rate limit for all clients together   | 5 requests a minute, 6 at once: at most about 7,200 a day                                             | the same file                           |
-| 3   | Spend cap of the project (monthly)    | an amount you choose; Google calls it experimental, and it may react about 10 minutes late            | Google AI Studio                        |
-| 4   | Daily request quota of the Gemini key | a number you choose, if Google lets you lower it (see below)                                          | Google Cloud console                    |
-| 5   | Prepaid balance without auto-reload   | the calls stop when it is empty, also with about 10 minutes of delay; all keys of the billing account | Google AI Studio, decision 35           |
+| #   | Guard                               | Limit                                                                                                 | Where                                   |
+| --- | ----------------------------------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------- |
+| 1   | Rate limit for one client           | 3 requests a minute, 4 at once                                                                        | `apps/web/docker/default.conf.template` |
+| 2   | Rate limit for all clients together | 5 requests a minute, 6 at once: at most about 7,200 a day                                             | the same file                           |
+| 3   | Spend cap of the project (monthly)  | an amount you choose; Google calls it experimental, and it may react about 10 minutes late            | Google AI Studio                        |
+| 4   | Prepaid balance without auto-reload | the calls stop when it is empty, also with about 10 minutes of delay; all keys of the billing account | Google AI Studio, decision 35           |
 
 Guards 1 and 2 count in the memory of Nginx, so a restart sets them to zero. They cannot count a day: the longest unit of Nginx is a minute.
 
-The daily quota (4):
-
-1. Open the [Google Cloud console](https://console.cloud.google.com/), choose the project of the Gemini key, then **IAM & Admin → Quotas & System Limits**. You need the role Quota Administrator or Owner.
-2. Filter by the service **Generative Language API** and look for a quota of requests per day for `gemini-3.5-flash-lite` and for `gemini-embedding-2`.
-3. Select it, then **Edit**, enter a **New value** below the current one (for example 500), **Done**, **Submit request**. The day starts at midnight Pacific time.
-
-Google does not promise that this works for the Gemini API: its documentation says that AI Studio manages these quotas separately from Cloud Quotas, and that not every service allows a lower value. If there is no such quota or **Edit** is not offered, set the spend cap (3): in AI Studio open **Spend**, then **Monthly spend cap → Edit spend cap**. Either way keep auto-reload off: the balance (5) is the only guard that does not depend on these settings. Sources: [quotas](https://docs.cloud.google.com/docs/quotas/view-manage), [billing](https://ai.google.dev/gemini-api/docs/billing), read on 2027-01-02.
+To set the spend cap (3), open **Spend** in [Google AI Studio](https://aistudio.google.com/), then **Monthly spend cap → Edit spend cap**. Keep auto-reload off: the balance (4) is the last guard, and the most that can be lost is what is left on it. There is no limit of a day: AI Studio manages the quotas of the Gemini API, and the Google Cloud console shows none for the project of our key (decision 139). Source: [billing of the Gemini API](https://ai.google.dev/gemini-api/docs/billing), read on 2027-01-02.
 
 ### Contract test
 
