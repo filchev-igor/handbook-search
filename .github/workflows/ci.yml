@@ -95,6 +95,38 @@ jobs:
       - name: End-to-end tests
         run: pnpm --filter ./apps/web test:e2e
 
+  # The images of compose.production.yml, once with each backend, at the same time.
+  production:
+    name: Production images (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # A failure of one backend does not hide the result of the other.
+      fail-fast: false
+      matrix:
+        backend: [node, laravel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      # compose asks for these settings also when it only builds; the images do not get them.
+      - name: Build the images
+        env:
+          POSTGRES_DB: handbook_test
+          POSTGRES_USER: handbook
+          POSTGRES_PASSWORD: ci-only-password
+          HANDBOOK_READER_PASSWORD: ci-only-password
+        run: docker compose -f compose.production.yml --profile ${{ matrix.backend }} build
+
+      # Starts and removes the stack itself, with passwords of its own, and prints the logs when the start fails.
+      - name: The stack starts, answers and stops as it should
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: node --test docker/check-production.js
+
   # Runs beside the Node job, in the same containers as local development.
   laravel:
     name: Laravel checks
