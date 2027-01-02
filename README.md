@@ -362,7 +362,7 @@ pnpm --filter ./apps/api-node ingest ../gitlab-handbook/content/handbook/support
 
 The command can be repeated and stopped at any time: unchanged pages are skipped (content hash), a changed page replaces its chunks in one transaction, a page whose file is gone is deleted, but only inside the loaded folder. Broken pages are listed and the exit code is 1; an include nested deeper than one level is skipped with a warning.
 
-The handbook belongs to GitLab B.V. The [LICENSE](https://gitlab.com/gitlab-com/content-sites/handbook/-/blob/main/LICENSE) of its repository speaks only of the "GitLab Software", and the site says "All Rights Reserved", so it is not clear whether the texts may be published again. That is why there is no public demo (decision 146): the pages are neither in this repository nor in the images, and every stored page keeps the link to its source.
+The handbook belongs to GitLab B.V. and has a licence of its own, see [Licence](#licence). Its pages are neither in this repository nor in the images, and every stored page keeps the link to its source. There is no public demo (decision 146).
 
 ### Embedding provider
 
@@ -615,3 +615,10 @@ The API contract is in [contract/openapi.yaml](contract/openapi.yaml).
 ## Decisions
 
 See [docs/decisions.md](docs/decisions.md).
+
+## Licence
+
+1. **The code and the documentation of this project:** [MIT](LICENSE), © 2026 Igor Filchev. MIT does not cover the texts of the GitLab Handbook.
+2. **The GitLab Handbook:** © GitLab B.V., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), as GitLab says in [Handbook Usage](https://handbook.gitlab.com/handbook/about/handbook-usage/#external-use-of-the-handbook) (read on 2027-01-02). Source: [handbook.gitlab.com](https://handbook.gitlab.com/). Whoever shares its text must name GitLab, link the source and the licence, and say what was changed; an adapted text stays under the same licence.
+3. **Handbook text in this repository:** there are no whole pages. The expected facts in `evals/questions.json`, the answers in `evals/reports/` and the answers in the demo video hold short quotes from the handbook and text based on it. They were shortened and reworded, partly by a language model, and are shared under CC BY-SA 4.0 with the attribution of point 2. GitLab does not endorse this project.
+4. **Images and backups:** the published images hold no text of the handbook (decisions 147 and 151). The backups hold whole pages and lie only in a private repository.

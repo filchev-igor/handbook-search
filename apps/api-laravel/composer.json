@@ -2,7 +2,7 @@
   "name": "filchev-igor/handbook-search-api-laravel",
   "type": "project",
   "description": "Handbook Search API in Laravel, over the same contract and database as apps/api-node.",
-  "license": "proprietary",
+  "license": "MIT",
   "require": {
     "php": "~8.5.0",
     "laravel/framework": "13.49.0"
