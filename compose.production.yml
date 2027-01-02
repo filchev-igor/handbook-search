@@ -59,7 +59,7 @@ x-web-settings: &web-settings # Keep 127.0.0.1: the healthcheck asks under this 
 services:
   db:
     <<: *service
-    image: pgvector/pgvector:1.0.0-pg18
+    image: pgvector/pgvector:1.0.0-pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     # No ports: only the containers of this project reach it.
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
