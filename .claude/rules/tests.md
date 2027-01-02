@@ -17,8 +17,8 @@ paths:
 - No Redis or network in tests: bind in-memory implementations of the interfaces, `Http::fake()`, the `array` cache driver, `Queue::fake()` / `Bus::fake()`, or run a job synchronously when the test is about its effect.
 
 ## TypeScript / web
-- Two Vitest projects in a web app: `unit` (Node: pure functions) and `ui` (jsdom: hooks, context, components), see `react.md`.
-- External clients are fakes; a stream is tested with a fake `ReadableStream`; cancellation by aborting mid-stream.
+- Two Vitest projects in a web app: `unit` (Node: pure functions) and `ui` (jsdom: `ui/hooks`, `ui/context`, `ui/components`); the `test` script runs both. The folder decides the environment; in `ui/components` the extension does: `.test.tsx` runs in `ui`, `.test.ts` (the `utils.ts` of a component) in `unit`.
+- External clients are fakes; a stream is tested with a fake `fetch` that returns a `ReadableStream` of SSE events; cancellation by aborting mid-stream.
 
 ## Both
 - Cover the risky cases first (data loss, repeated runs, time windows, limits, cache expiry, aborted requests); the project's list of risky cases is in `CLAUDE.md`.

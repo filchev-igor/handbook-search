@@ -9,6 +9,13 @@
 - The Node version is written once: `engines` in `package.json`; the CI reads it. With `engine-strict=true` in `.npmrc` the install fails on another Node.
 - The package manager version is pinned in `packageManager` in the root `package.json` (for example `pnpm@12.30.1`); the CI reads it. The lockfile is committed; the CI installs with `pnpm install --frozen-lockfile` (with npm: `npm ci`), which fails when the lockfile does not match `package.json`.
 
+## CI (GitHub Actions)
+- Every action in `uses:` is pinned to a full commit SHA, with the version in a comment on the same line: `uses: <owner>/<action>@<40-character SHA> # v1.2.3`. A tag can be moved to other code, a SHA cannot. Take the SHA from GitHub, never from memory: `gh api repos/<owner>/<action>/commits/<tag> --jq .sha`.
+- Every workflow sets `permissions: contents: read` at the top level. A job that needs more (for example `packages: write` to push an image) gets it in that job only.
+- No secrets in the CI that the tests do not need. Tests use fakes (see Tests), so the usual number is zero; deploy secrets are used only in the deploy job.
+- `.github/dependabot.yml` updates the pinned actions weekly (`github-actions`), both the SHA and the version comment. Its PRs follow `workflow.md` like any Dependabot PR.
+- `cooldown: default-days: 7` in that file: a new release waits 7 days before Dependabot proposes it, so a hacked release is likely to be found first (the same idea as `minimumReleaseAge` in pnpm).
+
 ## Tests
 - Vitest for TypeScript; a test lies next to the file it tests (`<name>.test.ts`, `.test.tsx` for a component); import `describe`, `it`, `expect` from `vitest` (no globals). PHPUnit for PHP.
 - A test name tells the behaviour in English. Test data is made by a named arrow function at the top of the file (`createFile`), not copied in each test.
