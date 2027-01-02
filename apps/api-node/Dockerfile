@@ -3,7 +3,7 @@
 #
 # The digest after the tag names one exact image: a tag can be moved to another one, a digest cannot.
 # Dependabot updates both.
-FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS base
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33 AS base
 WORKDIR /repository
 # The image has no pnpm; the version is the one of "packageManager" in package.json.
 COPY package.json ./
@@ -25,7 +25,7 @@ RUN pnpm --filter ./apps/api-node build
 FROM base AS dependencies
 RUN pnpm install --frozen-lockfile --prod --filter ./apps/api-node
 
-FROM node:26.15.0-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3
+FROM node:26.15.1-alpine@sha256:5f34ae846dc28d3666d2929d94301a3cf79ca946c36f467525ee869dfb171e33
 ENV NODE_ENV=production
 WORKDIR /repository/apps/api-node
 # The packages of the app are links into the node_modules of the root, so both folders keep their places.
