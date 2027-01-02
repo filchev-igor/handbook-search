@@ -1,0 +1,157 @@
+# Production: finished images, no mounted code, and only Nginx is reachable from outside. One backend at a time:
+#   docker compose -f compose.production.yml --profile node up -d      (or --profile laravel)
+# Settings come from .env, as in docker-compose.yml. README.md, "Production layout".
+
+# A project of its own, so its database is another volume than the one of development.
+name: handbook-search-production
+
+# By default the logs of Docker grow without a limit. 30 MB for a container, the oldest lines go first.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: '3'
+
+# For every container of ours.
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  # A process can never get more rights than it started with.
+  security_opt: ['no-new-privileges:true']
+
+# The same settings for both backends.
+x-answer-settings: &answer-settings
+  EMBEDDING_PROVIDER: ${EMBEDDING_PROVIDER:-gemini}
+  EMBEDDING_TEXT_FORMAT: ${EMBEDDING_TEXT_FORMAT:-heading-content}
+  LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+  RELEVANCE_THRESHOLD: ${RELEVANCE_THRESHOLD:-0.65}
+  ANSWER_PART_LIMIT: ${ANSWER_PART_LIMIT:-5}
+  ANSWER_CACHE_TTL_SECONDS: ${ANSWER_CACHE_TTL_SECONDS:-86400}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+# A backend starts only after the migrations ended without an error.
+x-after-migrations: &after-migrations
+  flyway:
+    condition: service_completed_successfully
+
+x-web: &web
+  <<: *service
+  image: handbook-search-web
+  build:
+    context: .
+    dockerfile: apps/web/Dockerfile
+  # It is stopped before the backend, so with the default 10 s it would cut the answers that are still written.
+  stop_grace_period: 30s
+  ports:
+    - '127.0.0.1:${WEB_PORT:-8080}:8080'
+  # Through Nginx, the backend and the database.
+  healthcheck:
+    test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:8080/api/health']
+    interval: 5s
+    timeout: 5s
+    retries: 10
+
+x-web-settings: &web-settings # Keep 127.0.0.1: the healthcheck asks under this name.
+  ALLOWED_HOSTNAMES: ${ALLOWED_HOSTNAMES:-localhost 127.0.0.1}
+  NGINX_ENVSUBST_FILTER: ^(ALLOWED_HOSTNAMES|BACKEND)$$
+
+services:
+  db:
+    <<: *service
+    image: pgvector/pgvector:1.0.0-pg18
+    # No ports: only the containers of this project reach it.
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Runs the migrations once at every `up`, before the backend, and ends. It is the only one with the owner of the database.
+  flyway:
+    <<: *service
+    restart: 'no'
+    image: handbook-search-flyway
+    build: ./db
+    environment:
+      HANDBOOK_READER_PASSWORD: ${HANDBOOK_READER_PASSWORD:?set HANDBOOK_READER_PASSWORD in .env}
+      FLYWAY_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      FLYWAY_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+      FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      FLYWAY_LOCATIONS: filesystem:/flyway/sql
+      # `flyway clean` drops every object in the schema: never allowed here.
+      FLYWAY_CLEAN_DISABLED: 'true'
+      FLYWAY_VALIDATE_MIGRATION_NAMING: 'true'
+      REDGATE_DISABLE_TELEMETRY: 'true'
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api-node:
+    <<: *service
+    image: handbook-search-api-node
+    build:
+      context: .
+      dockerfile: apps/api-node/Dockerfile
+    profiles: ['node']
+    # Above the 25 s that api-node gives to open answers (stop-app.ts).
+    stop_grace_period: 30s
+    environment:
+      <<: *answer-settings
+      # handbook_reader writes only the cache of answers. Its password has only letters and digits, so it is safe in an address.
+      DATABASE_URL: postgresql://handbook_reader:${HANDBOOK_READER_PASSWORD:?set HANDBOOK_READER_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      # Every address of the container, so that Nginx reaches it. No port is published, so nobody else does.
+      API_HOST: 0.0.0.0
+      API_PORT: '3000'
+      ALLOWED_HOSTNAMES: ${ALLOWED_HOSTNAMES:-localhost 127.0.0.1}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    depends_on: *after-migrations
+
+  api-laravel:
+    <<: *service
+    image: handbook-search-api-laravel-production
+    build:
+      context: ./apps/api-laravel
+      target: production
+    profiles: ['laravel']
+    # Above the 25 s that PHP-FPM gives to open answers (docker/php-fpm.conf).
+    stop_grace_period: 30s
+    environment:
+      <<: *answer-settings
+      DB_HOST: db
+      DB_DATABASE: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      DB_USERNAME: handbook_reader
+      DB_PASSWORD: ${HANDBOOK_READER_PASSWORD:?set HANDBOOK_READER_PASSWORD in .env}
+      # Read by libpq, the PostgreSQL client: no writes (only AnswerCache.php allows them, for its own transaction),
+      # and 10 s for a query, as in api-node.
+      PGOPTIONS: -c default_transaction_read_only=on -c statement_timeout=10s
+    depends_on: *after-migrations
+
+  # The same image twice: BACKEND chooses how Nginx talks to the API. Both publish the same port, so the two profiles cannot
+  # run together by mistake.
+  web-node:
+    <<: *web
+    profiles: ['node']
+    environment:
+      <<: *web-settings
+      BACKEND: node
+    depends_on:
+      - api-node
+
+  web-laravel:
+    <<: *web
+    profiles: ['laravel']
+    environment:
+      <<: *web-settings
+      BACKEND: laravel
+    depends_on:
+      - api-laravel
+
+volumes:
+  db-data:
