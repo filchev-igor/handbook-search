@@ -1,8 +1,13 @@
 # Handbook Search
 
+Ask questions about a company handbook and get answers grounded in its pages, with links to the sources.
+
+https://github.com/user-attachments/assets/e0cc1596-8d61-4290-88d9-c78b16e611ec
+
+Answers are generated from the GitLab Handbook (© GitLab); sources are linked in every answer.
+
 > Work in progress: the project is built in stages; this README follows what already works.
 
-Ask questions about a company handbook and get answers grounded in its pages, with links to the sources.
 The data is the public [GitLab Handbook](https://gitlab.com/gitlab-com/content-sites/handbook) (markdown).
 
 ## Why
