@@ -1,6 +1,6 @@
 # Production readiness checklist
 
-The state on 2027-01-02, after PR #63. 35 items: 25 done, 6 partly, 4 deferred.
+The state on 2027-01-02, after PR #63. 35 items: 26 done, 5 partly, 4 deferred. Item 4 was checked again later that day.
 
 - `done` needs evidence: a place in the code together with a test, a PR or a decision. `deferred` is a decision of the owner.
 - "Not found" means that a search of the repository gave nothing.
@@ -12,7 +12,7 @@ The state on 2027-01-02, after PR #63. 35 items: 25 done, 6 partly, 4 deferred.
 | 1   | Tests and CI  | Unit and integration tests                                 | done     | `ci.yml:46,73,229`, with a real PostgreSQL; 549 Vitest tests (PR #57)                                                                                                                            |
 | 2   | Tests and CI  | End-to-end tests                                           | done     | `ci.yml:80`, `apps/web/e2e/ask.test.ts`; only Chromium (decision 59)                                                                                                                             |
 | 3   | Tests and CI  | Contract test of both backends                             | done     | `ci.yml:258`, `apps/api-node/src/contract/backends.contract.test.ts`, decision 106                                                                                                               |
-| 4   | Tests and CI  | A red PR cannot be merged                                  | partly   | The ruleset of `main` requires only `Node checks` and `Laravel checks`; the jobs `Production images` (`ci.yml:85`) are not required                                                              |
+| 4   | Tests and CI  | A red PR cannot be merged                                  | done     | The ruleset of `main` is active, nobody can bypass it, and it requires `Node checks`, `Laravel checks`, `Production images (node)` and `Production images (laravel)` (GitHub API)                |
 | 5   | Security      | Secrets                                                    | done     | Secret scanning and push protection are on (GitHub API); `ci.yml:111`, decision 147                                                                                                              |
 | 6   | Security      | HTTPS and headers                                          | done     | `default.conf.template:41-56`, `docker/check-production.js:152-153`, decisions 137 and 138                                                                                                       |
 | 7   | Security      | Rate limit                                                 | done     | `default.conf.template:22-26,117`, `docker/check-production.js:151`, decision 139                                                                                                                |
