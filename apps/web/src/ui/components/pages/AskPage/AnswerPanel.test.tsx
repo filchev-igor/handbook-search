@@ -29,16 +29,22 @@ const isHiddenFromScreenReader = () => {
 
 describe('AnswerPanel', () => {
   it.each(FINAL_STATUSES)('gives the text to a screen reader only after the writing ends: %s', (finalStatus) => {
-    const { rerender } = render(createPanel('streaming'));
+    const streamingPanel = createPanel('streaming');
+    const finalPanel = createPanel(finalStatus);
+
+    const { rerender } = render(streamingPanel);
 
     expect(isHiddenFromScreenReader()).toBe(true);
 
-    rerender(createPanel(finalStatus));
+    rerender(finalPanel);
+
     expect(isHiddenFromScreenReader()).toBe(false);
   });
 
   it('never marks the answer as busy: Chrome would not announce it', () => {
-    render(createPanel('streaming'));
+    const streamingPanel = createPanel('streaming');
+
+    render(streamingPanel);
 
     const answer = screen.getByTestId('answer');
 
