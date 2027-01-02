@@ -86,6 +86,14 @@ final class CheckConfigTest extends TestCase
         $this->assertStringContainsString($problem, Artisan::output());
     }
 
+    public function test_it_refuses_an_unclear_switch_of_the_shared_connections(): void
+    {
+        config(['provider_connections.is_shared' => 'maybe']);
+
+        $this->assertSame(1, Artisan::call('handbook:check-config'));
+        $this->assertStringContainsString('SHARE_PROVIDER_CONNECTIONS must be true or false', Artisan::output());
+    }
+
     /** @return array<string, array{string, string}> */
     public static function provideProviderSettings(): array
     {

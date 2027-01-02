@@ -133,6 +133,7 @@ services:
     stop_grace_period: 30s
     environment:
       <<: *answer-settings
+      SHARE_PROVIDER_CONNECTIONS: ${SHARE_PROVIDER_CONNECTIONS:-true}
       DB_HOST: db
       DB_DATABASE: ${POSTGRES_DB:?set POSTGRES_DB in .env}
       DB_USERNAME: handbook_reader

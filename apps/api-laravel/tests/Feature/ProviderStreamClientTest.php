@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Exceptions\UpstreamException;
 use App\Services\ProviderStreamClient;
 use Generator;
+use GuzzleHttp\TransportSharing;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
@@ -123,7 +124,8 @@ final class ProviderStreamClientTest extends TestCase
     /** @return Generator<int, string|null> */
     private function openStream(LocalServer $server, float $silenceTimeoutSeconds = 5.0): Generator
     {
-        $parts = new ProviderStreamClient()->postForStream($server->url, [], [], $silenceTimeoutSeconds);
+        $client = new ProviderStreamClient(TransportSharing::PERSISTENT_REQUIRE);
+        $parts = $client->postForStream($server->url, [], [], $silenceTimeoutSeconds);
 
         // The first step sends the request; the second is there in case the connection was not ready yet.
         $parts->current();
@@ -150,7 +152,8 @@ final class ProviderStreamClientTest extends TestCase
     /** @return list<string> */
     private function readAll(): array
     {
-        $parts = new ProviderStreamClient()->postForStream(self::URL, ['x-key' => 'secret'], ['a' => 1], 5.0);
+        $client = new ProviderStreamClient(TransportSharing::PERSISTENT_REQUIRE);
+        $parts = $client->postForStream(self::URL, ['x-key' => 'secret'], ['a' => 1], 5.0);
         $texts = array_filter(iterator_to_array($parts, preserve_keys: false), is_string(...));
 
         return array_values($texts);

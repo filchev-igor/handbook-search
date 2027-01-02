@@ -38,6 +38,9 @@ final class ProviderStreamClient
 
     private const int ERROR_TEXT_MAX_LENGTH = 300;
 
+    /** @param string $transportSharing a mode of GuzzleHttp\TransportSharing: are connections kept for the next calls */
+    public function __construct(private readonly string $transportSharing) {}
+
     /**
      * Gives the parts of the answer, and null when nothing has arrived for a moment.
      * Repeats (429 and 5xx) only before the first part: later the reader already has a piece of the answer.
@@ -78,7 +81,10 @@ final class ProviderStreamClient
      */
     private function streamAttempt(string $url, array $headers, array $body, float $silenceTimeoutSeconds): Generator
     {
-        $handler = new CurlMultiHandler(['select_timeout' => self::POLL_INTERVAL_MS / self::MS_PER_SECOND]);
+        $handler = new CurlMultiHandler([
+            'select_timeout' => self::POLL_INTERVAL_MS / self::MS_PER_SECOND,
+            'transport_sharing' => $this->transportSharing,
+        ]);
         // curl writes the answer here, and we read what is new after every step.
         $buffer = $this->openBuffer();
         $readLength = 0;
@@ -141,7 +147,7 @@ final class ProviderStreamClient
 
             return $this->readOutcome($outcome);
         } finally {
-            // Also runs when the caller stops reading in the middle: this closes the connection.
+            // Also runs when the caller stops reading in the middle: this closes the connection, a shared one too.
             $handler->close();
         }
     }
