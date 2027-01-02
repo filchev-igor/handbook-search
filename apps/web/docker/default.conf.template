@@ -1,0 +1,83 @@
+# Nginx in production: gives out the page and passes /api to one of the two backends. At its start the image puts the settings
+# ALLOWED_HOSTNAMES and BACKEND in their places and writes the result to /etc/nginx/conf.d; names such as $uri stay
+# (NGINX_ENVSUBST_FILTER). The Nginx of development, only for Laravel, is in apps/api-laravel/docker/nginx.conf.
+server_tokens off;
+
+# The DNS server that Docker gives to every container. A new container of the backend may get another address, so the name is
+# looked up again every 10 s, and 5 s after a failed lookup.
+resolver 127.0.0.11 valid=10s;
+resolver_timeout 5s;
+
+# One JSON object on a line, as in both backends. $uri is the path without the text after `?`, which may hold personal things.
+log_format json_access escape=json
+  '{"time":"$time_iso8601","requestId":"$request_id","method":"$request_method","path":"$uri","status":$status,'
+  '"bodyBytes":$body_bytes_sent,"seconds":$request_time}';
+
+# `always`: also with an error. No location below may have an add_header of its own: it would switch this one off.
+add_header X-Request-Id $request_id always;
+
+# Every other Host is refused, before the backend (DNS rebinding, decision 92).
+server {
+  listen 8080 default_server;
+  server_name _;
+  # In each server and not above them: there it would be added to the log of the image, and every request would come twice.
+  access_log /dev/stdout json_access;
+
+  location / {
+    default_type application/json;
+    return 400 '{"status":400,"code":"BAD_REQUEST","message":"The request is not valid."}';
+  }
+}
+
+server {
+  listen 8080;
+  # Compared without the port, so the published port may change.
+  server_name ${ALLOWED_HOSTNAMES};
+  access_log /dev/stdout json_access;
+  root /usr/share/nginx/html;
+
+  # The same limit as api-node (the default of Fastify, 1 MiB).
+  client_max_body_size 1m;
+
+  # Never add text/event-stream: packing joins the pieces of an answer into one (docker/check-production.js sees it).
+  gzip on;
+  gzip_types text/css text/javascript application/javascript image/svg+xml;
+
+  # The page names its assets, so it is asked for again each time; `expires` sets Cache-Control without an add_header.
+  location / {
+    expires -1;
+    try_files $uri $uri/ =404;
+  }
+
+  # Vite puts a hash of the content into these names: a changed file has a new name.
+  location /assets/ {
+    expires 1y;
+    try_files $uri =404;
+  }
+
+  location /api/ {
+    # The errors of Nginx itself have the error format of the contract.
+    error_page 413 @too_large;
+    error_page 502 @backend_down;
+    error_page 504 @backend_silent;
+
+    # How to talk to the backend: backends/node.conf or backends/laravel.conf. Nginx does not start with another name.
+    include /etc/nginx/backends/${BACKEND}.conf;
+  }
+
+  location @too_large {
+    default_type application/json;
+    return 413 '{"status":413,"code":"BAD_REQUEST","message":"The request is not valid."}';
+  }
+
+  location @backend_down {
+    default_type application/json;
+    return 502 '{"status":502,"code":"INTERNAL_ERROR","message":"Something went wrong on the server."}';
+  }
+
+  # Separate from 502: error_page keeps the first status, and the body has to repeat it.
+  location @backend_silent {
+    default_type application/json;
+    return 504 '{"status":504,"code":"INTERNAL_ERROR","message":"Something went wrong on the server."}';
+  }
+}

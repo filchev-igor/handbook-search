@@ -1,0 +1,44 @@
+# New versions of everything that is pinned by a digest or a commit SHA. Security updates of the npm and Composer packages are
+# turned on in the settings of the repository and do not need this file.
+#
+# The cooldown: a bad or stolen release is usually found in its first days. An urgent fix is updated by hand, without the wait.
+version: 2
+updates:
+  # The base images in the Dockerfiles, the tag and the digest together.
+  - package-ecosystem: docker
+    directories:
+      - /apps/api-node
+      - /apps/api-laravel
+      - /apps/web
+      - /db
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    # One pull request, because api-node and web must stay on the same Node.
+    groups:
+      base-images:
+        patterns: ['*']
+
+  # The images in docker-compose.yml and compose.production.yml. Nginx and Flyway are in the Dockerfiles too: merge both pull
+  # requests together, so that development and production stay on the same versions.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      compose-images:
+        patterns: ['*']
+
+  # The actions in .github/workflows; `/` is right for them.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']

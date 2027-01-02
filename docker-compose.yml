@@ -1,8 +1,9 @@
 # Local development. Ports are published on 127.0.0.1 only.
 # Settings come from .env (copy .env.example); compose stops with a clear message when one is missing.
+# The digest after a tag names one exact image: a tag can be moved to another one, a digest cannot. Dependabot updates both.
 services:
   db:
-    image: pgvector/pgvector:1.0.0-pg18
+    image: pgvector/pgvector:1.0.0-pg18@sha256:63e9cea029fb69c2afb405eadc3e39e40d0619028d7745d203c04fd3352d3f2d
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
@@ -20,7 +21,7 @@ services:
 
   # One-off tool: `docker compose run --rm flyway migrate` (or info, validate).
   flyway:
-    image: flyway/flyway:13.15.0-alpine
+    image: flyway/flyway:13.15.0-alpine@sha256:56ecd1448d433845255ef64c7f467bc549c6ede036dcdd25761e8b1f6598662d
     # Checks the password below, then starts Flyway.
     entrypoint: ['sh', '/flyway/run-flyway.sh']
     command: ['migrate']
@@ -45,7 +46,7 @@ services:
   # The spare embedder, off by default: `docker compose --profile ollama up -d ollama`.
   # Ollama has no authentication, so its port must stay on 127.0.0.1.
   ollama:
-    image: ollama/ollama:0.40.26
+    image: ollama/ollama:0.40.26@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
     profiles: ['ollama']
     ports:
       - '127.0.0.1:11434:11434'
@@ -59,7 +60,10 @@ services:
 
   # PHP-FPM with the code mounted: `docker compose --profile laravel up`. It speaks FastCGI, not HTTP, so Nginx is in front.
   api-laravel:
-    build: ./apps/api-laravel
+    build:
+      context: ./apps/api-laravel
+      # The image without the code; compose.production.yml builds `production` from the same file.
+      target: development
     profiles: ['laravel']
     # Above the 25 s that PHP-FPM gives to open answers (docker/php-fpm.conf).
     stop_grace_period: 30s
@@ -94,7 +98,7 @@ services:
         condition: service_healthy
 
   api-laravel-nginx:
-    image: nginx:1.30.9-alpine
+    image: nginx:1.30.9-alpine@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce
     profiles: ['laravel']
     # It is stopped before PHP, so with the default 10 s it would cut the answers that PHP still writes.
     stop_grace_period: 30s

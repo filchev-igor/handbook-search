@@ -153,6 +153,47 @@ docker compose --profile laravel up -d --wait --no-deps --force-recreate api-lar
 
 When only the PHP container is recreated, Nginx may answer 502 or 504 for up to about 10 s, until it asks Docker for the new address; after a failed lookup it asks again in 5 s (`resolver_timeout`, decision 131). After a change of `docker/nginx.conf` recreate its container: `docker compose --profile laravel up -d --force-recreate --no-deps api-laravel-nginx`.
 
+### Production layout
+
+[compose.production.yml](compose.production.yml) runs finished images instead of mounted code, with one of the two backends:
+
+```
+browser ──▶ web (Nginx: the page, /api) ──▶ api-node (HTTP) or api-laravel (PHP-FPM) ──▶ db (PostgreSQL)
+            127.0.0.1:8080                  as handbook_reader                           ▲
+                                            flyway: runs once before the backend, ends ──┘ as the owner
+```
+
+Only Nginx has a port outside. HTTPS, security headers and a rate limit are still to come. At a larger scale a load balancer or an API gateway would take the place of this Nginx in front of several copies of a backend, and in Kubernetes an ingress.
+
+| #   | Image                                    | Base                | User       | What is in it                                      |
+| --- | ---------------------------------------- | ------------------- | ---------- | -------------------------------------------------- |
+| 1   | `handbook-search-web`                    | `nginx` (alpine)    | `nginx`    | the built page and the settings of Nginx           |
+| 2   | `handbook-search-api-node`               | `node` (alpine)     | `node`     | one built JavaScript file and the runtime packages |
+| 3   | `handbook-search-api-laravel-production` | `php` (fpm, alpine) | `www-data` | the code and the packages without the test tools   |
+| 4   | `handbook-search-flyway`                 | `flyway` (alpine)   | a user id  | the migrations                                     |
+
+Every image, here and in `docker-compose.yml`, is pinned by its tag and its digest, and every action of the CI by its commit. Dependabot proposes new ones once a week, 7 days after their release at the earliest (decision 134).
+
+The project has a name and a volume of its own, so its database is not the one of development and starts empty. It takes the same `.env`; set `HANDBOOK_READER_PASSWORD` there (`openssl rand -hex 32`). The first start, with the data from the newest [backup](#restore):
+
+```bash
+docker compose -f compose.production.yml --profile node build                      # or --profile laravel, here and below
+docker compose -f compose.production.yml up -d --wait db
+COMPOSE_FILE=compose.production.yml pnpm restore:backup --database handbook        # before the first start of a backend
+docker compose -f compose.production.yml --profile node up -d                      # http://127.0.0.1:8080
+docker compose -f compose.production.yml --profile node logs --tail 50
+docker compose -f compose.production.yml --profile node down                       # the data stays in the volume
+```
+
+To change the backend, run `down` with the old profile, then `up` with the other: both use the same port. The logs of each container are limited to 3 files of 10 MB.
+
+The smoke test starts the built images as a project of its own, with fake providers and a database in memory, and removes them. It costs nothing, and both backends may run at the same time:
+
+```bash
+BACKEND=node node --test docker/check-production.js
+BACKEND=laravel node --test docker/check-production.js
+```
+
 ### Contract test
 
 The same requests go to both backends, and both answers must be the one [the contract](contract/openapi.yaml) asks for: search, streamed answers, long texts with emoji, and everything that must be refused. It starts api-node itself and needs Laravel with fake providers and the test database, as `check-ask.js` above: run it between the same two commands. It costs nothing.

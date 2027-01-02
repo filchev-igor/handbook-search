@@ -1,0 +1,18 @@
+# What `docker build .` never sees (the images of api-node and web). First everything, then only what they need: a new file
+# with secrets is left out by itself.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!.npmrc
+!tsconfig.base.json
+!apps
+apps/api-laravel
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+**/*.log
+**/test-results
+**/playwright-report
+apps/web/e2e

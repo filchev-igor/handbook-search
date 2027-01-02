@@ -1,0 +1,15 @@
+# What the image of production does not get.
+.env
+.env.*
+vendor
+tests
+phpunit.xml
+phpstan.neon
+pint.json
+.phpunit.cache
+.phpstan.cache
+Dockerfile
+docker/*.js
+# Made on the host with the packages for the tests, which the image does not have.
+bootstrap/cache/*.php
+storage/logs/*.log

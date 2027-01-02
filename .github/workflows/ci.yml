@@ -18,21 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # A throwaway database for the CI only; the password is not a secret.
-    services:
-      db:
-        image: pgvector/pgvector:1.0.0-pg18
-        env:
-          POSTGRES_DB: handbook
-          POSTGRES_USER: handbook
-          POSTGRES_PASSWORD: ci-only-password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U handbook -d handbook"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
     env:
+      POSTGRES_DB: handbook
+      POSTGRES_USER: handbook
+      POSTGRES_PASSWORD: ci-only-password
       DATABASE_URL: postgresql://handbook:ci-only-password@127.0.0.1:5432/handbook
       TEST_DATABASE_URL: postgresql://handbook:ci-only-password@127.0.0.1:5432/handbook_test
     steps:
@@ -48,21 +37,16 @@ jobs:
           node-version-file: package.json
           cache: pnpm
 
-      - name: Create the test database
-        run: psql "$DATABASE_URL" -c 'CREATE DATABASE handbook_test'
+      # Not as `services:` of the job: Dependabot does not update an image named in a workflow, so none is named here.
+      - name: Start the database
+        run: docker compose up -d --wait db
 
       # The same migrations build the main database and the one the tests write to.
-      - name: Flyway migrate
+      - name: Create the test database and migrate both
         run: |
+          docker compose exec -T db createdb -U handbook handbook_test
           for database in handbook handbook_test; do
-            docker run --rm --network host \
-              -v "$PWD/db/migrations:/flyway/sql:ro" \
-              -v "$PWD/db/run-flyway.sh:/flyway/run-flyway.sh:ro" \
-              -e REDGATE_DISABLE_TELEMETRY=true \
-              --entrypoint sh flyway/flyway:13.15.0-alpine /flyway/run-flyway.sh \
-              -url="jdbc:postgresql://127.0.0.1:5432/$database" -user=handbook -password=ci-only-password \
-              -locations=filesystem:/flyway/sql -cleanDisabled=true -validateMigrationNaming=true \
-              migrate
+            docker compose run --rm -e "FLYWAY_URL=jdbc:postgresql://db:5432/$database" flyway migrate
           done
 
       - name: Install dependencies
@@ -94,6 +78,38 @@ jobs:
       # After the other tests, not beside them: both use the test database. Playwright builds the web app itself.
       - name: End-to-end tests
         run: pnpm --filter ./apps/web test:e2e
+
+  # The images of compose.production.yml, once with each backend, at the same time.
+  production:
+    name: Production images (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      # A failure of one backend does not hide the result of the other.
+      fail-fast: false
+      matrix:
+        backend: [node, laravel]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: package.json
+
+      # compose asks for these settings also when it only builds; the images do not get them.
+      - name: Build the images
+        env:
+          POSTGRES_DB: handbook_test
+          POSTGRES_USER: handbook
+          POSTGRES_PASSWORD: ci-only-password
+          HANDBOOK_READER_PASSWORD: ci-only-password
+        run: docker compose -f compose.production.yml --profile ${{ matrix.backend }} build
+
+      # Starts and removes the stack itself, with passwords of its own, and prints the logs when the start fails.
+      - name: The stack starts, answers and stops as it should
+        env:
+          BACKEND: ${{ matrix.backend }}
+        run: node --test docker/check-production.js
 
   # Runs beside the Node job, in the same containers as local development.
   laravel:
