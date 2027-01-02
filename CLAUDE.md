@@ -81,7 +81,7 @@ Use only these locations; create a folder when its first file appears. Web folde
 | Laravel tests | `apps/api-laravel/tests/Feature/`, `tests/Unit/` |
 | Web app | `apps/web/src/` (see `.claude/rules/react.md`) |
 | Eval dataset and reports | `evals/`, `evals/reports/` |
-| Docker | `docker-compose.yml`, `apps/*/Dockerfile` |
+| Docker | `docker-compose.yml` (development), `compose.production.yml`, `apps/*/Dockerfile`, `db/Dockerfile`; the check of the production images in `docker/` |
 | CI and deploy | `.github/workflows/` |
 
 ## Risky cases to test first
