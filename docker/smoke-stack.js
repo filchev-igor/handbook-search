@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { execFile, spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { chmod, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import process from 'node:process';
@@ -18,6 +18,8 @@ const BACKENDS = {
 };
 // Not the default 0, so the check sees that the setting arrives.
 const HSTS_MAX_AGE = '300';
+const WEB_IMAGE = 'handbook-search-web';
+const NGINX_USER_ID = '101';
 const SOURCE_PATH = 'check-production.md';
 
 // The vector of the fake embedder for "on call": the second number is 1, the rest are 0.
@@ -51,8 +53,11 @@ const createCertificate = async () => {
   openSslArguments.push('-days', '1', '-subj', '/CN=localhost', '-addext', 'subjectAltName=DNS:localhost,IP:127.0.0.1');
   openSslArguments.push('-keyout', keyFile, '-out', certificateFile);
   await runFile('openssl', openSslArguments);
-  // Nginx in the container is another user; the folder stays closed.
-  await chmod(keyFile, 0o644);
+
+  // openssl gives the key mode 600. As on a real machine, its owner is the user of Nginx; a container needs no sudo for that.
+  const chownArguments = ['run', '--rm', '--network', 'none', '--user', '0', '--entrypoint', 'chown'];
+
+  await runFile('docker', [...chownArguments, '--volume', `${folder}:/tls`, WEB_IMAGE, NGINX_USER_ID, '/tls/key.pem']);
 
   const certificate = await readFile(certificateFile, 'utf8');
 

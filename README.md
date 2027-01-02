@@ -204,8 +204,11 @@ It makes its own certificate with `openssl`, so it needs no mkcert.
 mkcert -install                                   # makes the CA; WSL trusts it
 mkdir -m 700 certs                                # closed to other users; git and Docker builds ignore it
 mkcert -cert-file certs/certificate.pem -key-file certs/key.pem localhost 127.0.0.1
-chmod 644 certs/key.pem                           # Nginx in the container is another user
+chmod 600 certs/key.pem                           # only its owner can read the key
+sudo chown 101 certs/key.pem                      # the owner is the user of Nginx in the container
 ```
+
+On a server it is the same: mode 600 and the owner 101, never a key that everyone can read. Compose ignores `uid`, `gid` and `mode` of a secret that is a file, so the owner is set on the file itself. A new certificate needs both commands again; delete the old `certs/key.pem` first, because mkcert cannot write into a file of another user.
 
 A browser in Windows does not look at the CAs of WSL. Give Windows the certificate of the CA, `rootCA.pem`, and never its key:
 

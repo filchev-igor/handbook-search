@@ -162,8 +162,8 @@ services:
     depends_on:
       - api-laravel
 
-# Made with mkcert (README.md, "HTTPS on this machine"). Nginx does not run as root, so the files must be readable for
-# everyone; the folder is closed instead (mode 700), which a container does not notice.
+# Made with mkcert (README.md, "HTTPS on this machine"). Nginx does not run as root, so the key belongs to its user, 101, with
+# mode 600. Not with `uid` and `mode` here: compose ignores them for a secret that is a file.
 secrets:
   tls-certificate:
     file: ${TLS_CERTIFICATE_FILE:-./certs/certificate.pem}
